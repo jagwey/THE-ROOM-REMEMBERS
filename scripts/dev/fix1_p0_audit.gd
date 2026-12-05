@@ -5,6 +5,7 @@ extends SceneTree
 ##  2) AN2-002: dokunarak etkileşim (HUD _resolve_world_tap → interact_with) EchoAltar kaydına "interact" yazar.
 ##  3) AN2-003: Android geri → açık sayfa bulmacası kapanır, UiGate NONE'a döner.
 ##  4) V2-001: yankı plakası zeminde duran oyuncuyu algılar.
+##  5) AN2-006: ters (invert_x) bölgede atılma, joystick ve kaydırmada yürüme gibi ters yöne gider.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/fix1_p0_audit.gd
 var failures := 0
 
@@ -85,6 +86,7 @@ func _run() -> void:
 	await _scenario_tap_altar(dm, gate, rm, player)
 	await _scenario_echo_plate(dm, gate, rm, player)
 	await _scenario_back(dm, gate, pm, rm, mi)
+	await _scenario_invert_dash(mi, player)
 
 	print("FIX1 done, failures=%d" % failures)
 	quit(failures)
@@ -258,3 +260,31 @@ func _scenario_back(dm: Node, gate: Node, pm: Node, rm: Node, mi: Node) -> void:
 	await create_timer(0.1).timeout
 	check(not pp.visible, "AN2-003: back closes the page puzzle")
 	check(int(gate.current_layer()) == 0, "AN2-003: gate back to NONE", gate.current_layer())
+
+
+## 5) AN2-006
+func _dash_case(mi: Node, player: CharacterBody2D, invert: bool, stick: float, swipe: float) -> float:
+	player.invert_x = invert
+	player.set("_state", &"idle")
+	player.set("_dash_cd", 0.0)
+	mi.set("_need_neutral", false)
+	mi.set_move_vector(Vector2(stick, 0.0))
+	## Beklenen yönün tersine bak: atılma yön okuyamazsa _facing'e düşer ve test FAIL verir.
+	var expect := (-1.0 if invert else 1.0) * signf(stick if swipe == 0.0 else swipe)
+	player.face_direction(-expect)
+	if swipe != 0.0:
+		player.set_swipe_dash_dir(swipe)
+	player._on_dash()
+	var got := float(player.get("_dash_dir"))
+	mi.set_move_vector(Vector2.ZERO)
+	player.set("_state", &"idle")
+	player.velocity = Vector2.ZERO
+	return got
+
+
+func _scenario_invert_dash(mi: Node, player: CharacterBody2D) -> void:
+	check(_dash_case(mi, player, false, 1.0, 0.0) == 1.0, "AN2-006: normal room, stick right dashes right")
+	check(_dash_case(mi, player, true, 1.0, 0.0) == -1.0, "AN2-006: inverted room, stick right dashes left (like walking)")
+	check(_dash_case(mi, player, true, -1.0, 0.0) == 1.0, "AN2-006: inverted room, stick left dashes right")
+	check(_dash_case(mi, player, true, 0.0, 1.0) == -1.0, "AN2-006: inverted room, swipe right dashes left")
+	player.invert_x = false
