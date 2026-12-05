@@ -69,6 +69,8 @@ func press(step_id: String, source: Node = null) -> void:
 			_burst(source)
 			_spawn_bridge()
 			_add_evidence()
+			if evidence_id == "":
+				SaveManager.save_game()
 			if success_line != "":
 				DialogueManager.say("Noroi", success_line)
 		return

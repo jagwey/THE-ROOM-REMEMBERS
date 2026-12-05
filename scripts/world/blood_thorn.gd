@@ -20,6 +20,7 @@ extends Area2D
 @export var solve_on_death: PackedStringArray = PackedStringArray()
 
 var _armed: bool = false
+var _dying_walk: bool = false
 var _marker: Node2D
 var _marker_poll: float = 0.0
 var _ellipse := PackedVector2Array()
@@ -37,14 +38,18 @@ func _ready() -> void:
 		spr = Sprite2D.new()
 		spr.name = "Sprite2D"
 		add_child(spr)
-	spr.texture = load("res://assets/props/crystal.png")
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.modulate = Color(1.0, 0.25, 0.32, 1.0)
-	spr.scale = Vector2(0.55, 0.7)
-	spr.position = Vector2(0, -18)
-	var tw := spr.create_tween().set_loops()
-	tw.tween_property(spr, "modulate", Color(1.3, 0.35, 0.4, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(spr, "modulate", Color(0.85, 0.2, 0.28, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
+	## an3 #8: kristal yerine kendine ait piksel diken (yanlışlıkla sunak/kristal sanılmasın).
+	## Sprite2D düğümü dış referanslar için kalır ama boş/gizli.
+	spr.texture = null
+	spr.visible = false
+	var art := Node2D.new()
+	art.name = "ThornArt"
+	add_child(art)
+	art.draw.connect(_draw_thorn.bind(art))
+	art.queue_redraw()
+	var tw := art.create_tween().set_loops()
+	tw.tween_property(art, "modulate", Color(1.35, 1.15, 1.15, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(art, "modulate", Color(0.85, 0.8, 0.8, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
 	_build_marker()
 	if hold_corpse and bridge_plank_width > 0.0:
 		_build_plank()
@@ -69,6 +74,19 @@ func _build_plank() -> void:
 	add_child(_plank)
 	var fy := anchor_y if anchor_y >= 0.0 else global_position.y
 	_plank.global_position = Vector2(anchor_x, fy - 10.0)
+
+
+## Üç dikenli küme: DARK_RED gövde, CRIMSON uç; tamsayı köşeler (piksel netliği).
+func _draw_thorn(art: Node2D) -> void:
+	for sp in [[-7.0, 5.0, 22.0], [7.0, 5.0, 20.0], [0.0, 6.0, 34.0]]:
+		var x: float = sp[0]
+		var w: float = sp[1]
+		var h: float = sp[2]
+		art.draw_colored_polygon(PackedVector2Array([Vector2(x - w, 0), Vector2(x + w, 0), Vector2(x, -h)]), Palette.DARK_RED)
+		var ty := roundf(-h * 0.62)
+		var tw := roundf(w * 0.38)
+		art.draw_colored_polygon(PackedVector2Array([Vector2(x - tw, ty), Vector2(x + tw, ty), Vector2(x, -h)]), Palette.CRIMSON)
+	art.draw_rect(Rect2(-12, -2, 24, 2), Palette.DARK_RED.darkened(0.35))
 
 
 func _draw_plank() -> void:
@@ -140,16 +158,39 @@ func _process(delta: float) -> void:
 		return
 	_marker_poll = 0.0
 	_update_plank()
-	var done := PuzzleManager.is_solved(puzzle_hint) or PuzzleManager.is_live(puzzle_hint)
+	var done := _occupied()
 	if not done and hold_corpse:
 		done = _bridge_exists()
 	_marker.visible = not done
 
 
+## AN2-001: plakalı dikende yalnız plakanın ŞU AN basılı olması (is_live) yeniden ölümü reddeder.
+## Ceset sınırı (_trim_excess) plakadaki bedeni başka odada kırparsa bulmaca "çözülü" kalsa da
+## oyuncu yeniden ölüp plakayı doldurabilir (EchoTrial hold_live / sarnıç tahliyesi kilitlenmez).
+## Köprü (hold_corpse) ve plakasız dikenlerde çözülmüş hal yeterli.
+func _occupied() -> bool:
+	if puzzle_hint == &"":
+		return false
+	if PuzzleManager.is_live(puzzle_hint):
+		return true
+	if not PuzzleManager.is_solved(puzzle_hint):
+		return false
+	return hold_corpse or not _has_matching_plate()
+
+
+func _has_matching_plate() -> bool:
+	if not is_inside_tree():
+		return false
+	for p in get_tree().get_nodes_in_group("pressure_plate"):
+		if "puzzle_id" in p and p.get("puzzle_id") == puzzle_hint:
+			return true
+	return false
+
+
 func on_interact(by: Node) -> void:
-	if DeathManager.is_dying:
+	if DeathManager.is_dying or _dying_walk:
 		return
-	if PuzzleManager.is_solved(puzzle_hint) or PuzzleManager.is_live(puzzle_hint):
+	if _occupied():
 		DialogueManager.say("Noroi", solved_line)
 		return
 	if hold_corpse and _bridge_exists():
@@ -163,17 +204,25 @@ func on_interact(by: Node) -> void:
 		await DialogueManager.dialogue_finished
 		return
 	_armed = false
+	_dying_walk = true
 	var player := by as Node2D
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node2D
+	var prev_locked := false
 	if player:
+		if "_input_locked" in player:
+			prev_locked = bool(player.get("_input_locked"))
+			player.set("_input_locked", true)
 		var tw := player.create_tween()
 		tw.tween_property(player, "global_position:x", anchor_x, 0.22).set_trans(Tween.TRANS_QUAD)
 		await tw.finished
+	if not is_inside_tree():
+		_dying_walk = false
+		return
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.5)
-	if player != null and player.has_method("note_safe_floor"):
+	if player != null and is_instance_valid(player) and player.has_method("note_safe_floor"):
 		## Beden her zaman anchor_x'e düşsün (anchor_y yoksa son güvenli zemin yüksekliği).
 		var fy := anchor_y
 		if fy < 0.0:
@@ -181,6 +230,9 @@ func on_interact(by: Node) -> void:
 		player.note_safe_floor(Vector2(anchor_x, fy))
 	var before := _corpse_ids()
 	DeathManager.request_death(&"thorn")
+	_dying_walk = false
+	if not DeathManager.is_dying and player != null and is_instance_valid(player) and "_input_locked" in player:
+		player.set("_input_locked", prev_locked)
 	if DeathManager.is_dying:
 		var changed := false
 		for pid in solve_on_death:

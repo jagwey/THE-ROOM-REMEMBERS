@@ -116,11 +116,18 @@ func receive_sword_hit(_from: Node, _dir: float, _combo: int) -> void:
 		return
 	_hint_done = true
 	if bool(GameState.player_progress_knowledge.get("ability_soul_slash", false)):
-		DialogueManager.whisper("Noroi", "Kılıç taşı keser ama bu mühür ruh istiyor: Yıldız ya da Q.")
+		DialogueManager.whisper("Noroi", "Kılıç taşı keser ama bu mühür ruh istiyor: %s." % MobileInputManager.control_name(&"skill"))
 	elif refusal_line != "":
 		DialogueManager.whisper("Noroi", refusal_line)
 	else:
 		DialogueManager.whisper("Noroi", "Kılıç işe yaramıyor, mühür ruh istiyor. O gücü henüz tanımıyorum.")
+
+
+func set_trial_ghost(on: bool) -> void:
+	if not PuzzleManager.is_solved(puzzle_id) or _vis == null:
+		return
+	_vis.visible = on
+	_vis.modulate = Color(0.85, 0.55, 1.0, 0.55) if on else Color(1.0, 1.0, 1.0, 0.0)
 
 
 func _open(animate: bool) -> void:

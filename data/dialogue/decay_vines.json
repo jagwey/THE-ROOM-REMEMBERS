@@ -3,10 +3,10 @@
   "sets": {
     "vine_hold": [
       {"s": "Noroi", "t": "Sarmaşıklar çiçekleri sarmış. Boğmuyor, tutuyor."},
-      {"s": "@shilda", "t": "Tutmakla boğmak arasındaki fark ince."},
-      {"s": "Noroi", "t": "Bunu bilen biri gibi konuşuyorsun."},
-      {"s": "@shilda", "t": "Bildiğimden değil, gördüğümden."},
-      {"s": "Noroi", "t": "Görmek de bir şey."}
+      {"s": "@shilda", "t": "Kökleri koparmaya çalışma. Daha sıkı sarar."},
+      {"s": "Noroi", "t": "Sen mi ektin bunları?"},
+      {"s": "@shilda", "t": "Hayır. Kendiliğinden büyüdüler."},
+      {"s": "Noroi", "t": "Çiçekler de mi?"}
     ]
   }
 }

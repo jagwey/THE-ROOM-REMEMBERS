@@ -62,6 +62,7 @@ var _far_hint_until: int = 0
 ## Son basış kılıç olarak mı başladı (bırakırken doğru giriş bırakılsın).
 var _action_pressed_attack: bool = false
 var _attack_cooldown: float = 0.0
+var _skill_cooldown: float = 0.0
 var _interact_tex: Texture2D
 var _attack_tex: Texture2D
 ## Sağ yarıda yatay kaydırma = Atıl. Parmak indeksi -> [başlangıç konumu, ms, tetiklendi].
@@ -102,7 +103,7 @@ var _hint_chip_target: Node2D = null
 var _hint_chip_text: String = ""
 var _hint_chip_tween: Tween
 ## Arkasında etkileşim nesnesi / Noroi kalan düğme saydamlaşır (çalışmaya devam eder).
-const OCCLUDED_ALPHA := 0.32
+const OCCLUDED_ALPHA := 0.45
 const FADE_SPEED := 8.0
 var _hint_tick: float = 0.0
 ## Masaüstünde sanal joystick/düğmeler gizli; ilk gerçek dokunuşta açılır.
@@ -485,6 +486,8 @@ func _set_header_hidden_for_dialogue(hidden: bool) -> void:
 	var box := get_node_or_null("SafeArea/RoomHeader") as Control
 	if box:
 		box.visible = not hidden
+	if hearts_row:
+		hearts_row.visible = not hidden
 
 
 func _on_typing_finished() -> void:
@@ -502,6 +505,7 @@ func _on_choices_shown(options: PackedStringArray) -> void:
 	for i in options.size():
 		var b := Button.new()
 		b.text = options[i]
+		GothicModalPanel.style_button(b, UiTheme.HINT)
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 40)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -542,8 +546,17 @@ func _refresh_choice_highlight(sel: int) -> void:
 		return
 	for i in _choice_box.get_child_count():
 		var b := _choice_box.get_child(i) as Button
-		b.text = ("> " if i == sel else "  ") + String(b.text).lstrip("> ").strip_edges()
-		b.modulate = Color(1, 1, 1) if i == sel else Color(0.75, 0.75, 0.75)
+		var active := i == sel
+		b.text = ("> " if active else "  ") + String(b.text).lstrip("> ").strip_edges()
+		b.modulate = Color.WHITE
+		## V3-001: menülerle aynı gotik buton; seçili olanın kenarı ve yazısı GOLD.
+		GothicModalPanel.style_button(b, UiTheme.HINT)
+		b.focus_mode = Control.FOCUS_NONE
+		if active:
+			var sb := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.border_color = Palette.GOLD
+			b.add_theme_stylebox_override("normal", sb)
+			b.add_theme_color_override("font_color", Palette.GOLD)
 
 
 func _hide_choices() -> void:
@@ -728,7 +741,7 @@ func _set_action_drop(v: bool) -> void:
 		return
 	_action_drop = v
 	btn_interact.texture_normal = _interact_tex if v else _attack_tex
-	btn_interact.cooldown = 0.0 if v else _attack_cooldown
+	btn_interact.cooldown = 0.0 if v else maxf(_attack_cooldown, _skill_cooldown if _has_soul_slash() else 0.0)
 
 
 func _has_soul_slash() -> bool:
@@ -871,7 +884,9 @@ func _update_swipe(event: InputEventScreenDrag) -> void:
 	s[2] = true
 	_world_taps.erase(event.index)
 	var pl := get_tree().get_first_node_in_group("player")
-	if pl and pl.has_method("face_direction") and absf(MobileInputManager.get_move_axis().x) < 0.1:
+	if pl and pl.has_method("set_swipe_dash_dir"):
+		pl.set_swipe_dash_dir(signf(d.x))
+	elif pl and pl.has_method("face_direction") and absf(MobileInputManager.get_move_axis().x) < 0.1:
 		pl.face_direction(signf(d.x))
 	MobileInputManager.press_dash()
 
@@ -899,8 +914,10 @@ func set_button_cooldown(button_name: StringName, ratio: float) -> void:
 		b.cooldown = ratio
 	if key == &"attack":
 		_attack_cooldown = ratio
-		if not _action_drop:
-			btn_interact.cooldown = ratio
+	elif key == &"skill":
+		_skill_cooldown = ratio
+	if (key == &"attack" or key == &"skill") and not _action_drop:
+		btn_interact.cooldown = maxf(_attack_cooldown, _skill_cooldown if _has_soul_slash() else 0.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -1405,8 +1422,8 @@ func _setup_guidance() -> void:
 	_chooser = VBoxContainer.new()
 	_chooser.name = "InteractChooser"
 	_chooser.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_chooser.offset_left = -96.0
-	_chooser.offset_right = 96.0
+	_chooser.offset_left = -150.0
+	_chooser.offset_right = 150.0
 	_chooser.offset_top = -14.0
 	_chooser.offset_bottom = -14.0
 	_chooser.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1420,7 +1437,7 @@ func _setup_guidance() -> void:
 	_soul_label.position = Vector2(12, 98)
 	_soul_label.size = Vector2(220, 20)
 	_soul_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.apply_outlined(_soul_label, UiTheme.HINT, false, Color(0.7, 0.85, 1.0))
+	UiTheme.apply_outlined(_soul_label, UiTheme.HINT, false, Palette.PALE_LILAC)
 	_soul_label.visible = false
 	safe_area.add_child(_soul_label)
 	GameState.room_changed.connect(_refresh_souls)
@@ -1583,10 +1600,10 @@ func _setup_hint_chip() -> void:
 	_hint_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.05, 0.08, 0.82)
-	sb.border_color = Color(0.95, 0.75, 0.4, 0.95)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.bg_color = Color(0.08, 0.05, 0.11, 0.90)
+	sb.border_color = Palette.GOLD_DIM
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8.0
 	sb.content_margin_right = 12.0
 	sb.content_margin_top = 6.0
@@ -1704,8 +1721,24 @@ func _friendly_target(node_name: String) -> String:
 		return "Ağırlığı it"
 	if "lever" in n or "reset" in n:
 		return "Kolu çek"
+	if "plate" in n:
+		return "Plakaya bas"
+	if "dial" in n:
+		return "Kadranı çevir"
 	if "clock" in n or "watch" in n:
 		return "Saati incele"
+	if "mirror" in n:
+		return "Aynaya bak"
+	if "shrine" in n:
+		return "Anıya dokun"
+	if "record" in n or "nook" in n:
+		return "Kaydı dinle"
+	if "thorn" in n:
+		return "Dikeni incele"
+	if "corpse" in n or "body" in n:
+		return "Bedeni incele"
+	if "scroll" in n or "page" in n or "book" in n:
+		return "Sayfayı oku"
 	if "flower" in n:
 		return "Çiçeği incele"
 	return "İncele / konuş"

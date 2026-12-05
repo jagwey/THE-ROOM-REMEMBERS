@@ -98,3 +98,22 @@ func apply_outlined(label: Control, size: int, bold: bool = false, color: Color 
 		label.add_theme_color_override("font_shadow_color", shadow)
 		label.add_theme_constant_override("shadow_offset_x", 1)
 		label.add_theme_constant_override("shadow_offset_y", 2)
+
+
+## V3-003: karanlık odada CanvasModulate, LIGHT_MODE_UNSHADED etiketi de karartır.
+## Etiketin self_modulate'ini odanın dark_color tersine çeker (kanal başına ≤ 4).
+## Oda grubu (_ready sırası) hazır olsun diye çağıranlar bunu call_deferred ile çağırır.
+func compensate_dark_room(item: CanvasItem) -> void:
+	if item == null or not is_instance_valid(item) or not item.is_inside_tree():
+		return
+	var n: Node = item.get_parent()
+	while n:
+		if n.is_in_group("dark_room") and "dark_color" in n:
+			var c: Color = n.get("dark_color")
+			item.self_modulate = Color(
+				minf(1.0 / maxf(c.r, 0.25), 4.0),
+				minf(1.0 / maxf(c.g, 0.25), 4.0),
+				minf(1.0 / maxf(c.b, 0.25), 4.0), 1.0)
+			return
+		n = n.get_parent()
+	item.self_modulate = Color.WHITE

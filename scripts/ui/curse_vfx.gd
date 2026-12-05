@@ -6,7 +6,6 @@ extends CanvasLayer
 signal stagger_pulse
 
 @onready var veil: ColorRect = $Veil
-@onready var halo: TextureRect = $Halo
 @onready var seal: TextureRect = $SealIndicator
 @onready var whisper_label: Label = $Whisper
 
@@ -46,7 +45,8 @@ float vnoise(vec2 p) {
 }
 
 void fragment() {
-	vec2 c = (UV - 0.5) * vec2(aspect, 1.0);
+	vec2 q_uv = (floor(UV * vec2(320.0, 180.0)) + 0.5) / vec2(320.0, 180.0);
+	vec2 c = (q_uv - 0.5) * vec2(aspect, 1.0);
 	float d = length(c) / (0.5 * sqrt(aspect * aspect + 1.0));
 	float n = vnoise(c * 5.0 + vec2(t_anim * 0.05, 0.0)) * 0.6 + vnoise(c * 11.0 - vec2(0.0, t_anim * 0.04)) * 0.4;
 	float ridge = 1.0 - abs(vnoise(c * 7.0 + vec2(3.1, 1.7)) * 2.0 - 1.0);
@@ -68,24 +68,26 @@ func _ready() -> void:
 	# Dünya atmosferi HUD'un altında; okunur UI üstte kalsın.
 	layer = 8
 	veil.color = Color(Palette.CRIMSON.r, Palette.CRIMSON.g, Palette.CRIMSON.b, 0.0)
-	halo.texture = load("res://assets/props/halo.png")
-	halo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	halo.modulate = Color(Palette.CRIMSON.r, Palette.CRIMSON.g, Palette.CRIMSON.b, 0.0)
 	whisper_label.add_theme_color_override("font_color", Palette.IVORY)
 	whisper_label.add_theme_color_override("font_outline_color", Palette.VOID)
 	whisper_label.add_theme_constant_override("outline_size", 3)
 	UiTheme.apply_label(whisper_label, UiTheme.BODY, false)
 	seal.texture = load("res://assets/hud/diamond_selected.png")
 	seal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	seal.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	seal.offset_left = -106.0
+	seal.offset_top = 14.0
+	seal.offset_right = -82.0
+	seal.offset_bottom = 38.0
 	seal.visible = false
 	whisper_label.text = ""
 	whisper_label.visible = false
-	# Üst orta — diyalog paneliyle alt bölgede çakışmasın
+	# Oda başlığının hemen altında — RoomHeader ve alt diyalogla çakışmasın
 	whisper_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	whisper_label.offset_left = -180.0
-	whisper_label.offset_top = 8.0
+	whisper_label.offset_top = 44.0
 	whisper_label.offset_right = 180.0
-	whisper_label.offset_bottom = 36.0
+	whisper_label.offset_bottom = 72.0
 	whisper_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_vignette()
 	CurseManager.curse_changed.connect(_on_curse)
@@ -110,9 +112,6 @@ func _process(delta: float) -> void:
 	_update_vignette(delta, t, _band_intensity(c))
 	var wobble := 0.02 * sev * sin(_pulse * (2.0 + t * 4.0))
 	veil.color.a = clampf(0.14 + sev * 0.24 + wobble if band > 0 else 0.0, 0.0, 0.45) ## band 50 girişinde bile belirgin kırmızı ton
-	halo.modulate.a = clampf(0.32 + sev * 0.38 if band > 0 else 0.0, 0.0, 0.7)
-	halo.rotation = sin(_pulse * 0.7) * 0.08 * sev
-	halo.scale = Vector2.ONE * (1.0 + 0.15 * sev + 0.05 * sin(_pulse * 3.0))
 	_stagger_cd = maxf(0.0, _stagger_cd - delta)
 	## Takılma yalnız 70+ ve seyrek (kritik bantta biraz sık); oyuncu tarafı tehlike/havada ise yok sayar.
 	if band >= CurseManager.Band.DANGER and _stagger_cd <= 0.0 and sin(_pulse * 1.3) > 0.92:

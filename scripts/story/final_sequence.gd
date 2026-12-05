@@ -1,7 +1,7 @@
 class_name FinalSequence
 extends RefCounted
 ## BÖLÜM I SONU — tek final (spec §8, §31, §32): Ruh Kesimi ile ana mühür kırılır, Shilda insan formuna
-## döner, X belirir, ekranlar BÖLGE 01-04'ü gösterir, X çekirdek parçasını alır ve geçide girer.
+## döner, X belirir, ekranlar BOYUT 01-04'ü gösterir, X çekirdek parçasını alır ve geçide girer.
 ## Sonra THE ROOM REMEMBERS / BÖLÜM I SONU, jenerik, game_completed, commit_save(&"final"), başlık.
 ##
 ## YER TUTUCU görseller (sprite yok): Shilda insan formu = soluk/doygunsuz ton + parıltı geçişi,
@@ -18,6 +18,7 @@ const DOMAIN_SCREENS := [
 
 ## Son çalıştırmanın kaydı (denetim için): bayrak sırası ve görülen aşamalar.
 static var last_run: Dictionary = {}
+static var is_running: bool = false
 
 var fast: bool = false
 var _tree: SceneTree
@@ -54,6 +55,7 @@ static func mark_final_seen() -> void:
 
 
 func play(tree: SceneTree, fast_mode: bool = false) -> void:
+	is_running = true
 	_tree = tree
 	fast = fast_mode
 	_was_seen = final_seen()
@@ -91,7 +93,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["X", "Merhaba, Shilda."],
 		["Shilda", "Yaşıyorsunuz…"],
 		["X", "Elbette."],
-		["Shilda", "Yıllarca sizi aradım; ölenler arasında ben de varım."],
+		["Shilda", "Yıllarca sizi aradım. İnsanlar öldü, ben burada kaldım."],
 		["X", "Biliyorum."],
 		["Shilda", "Ne?"],
 		["X", "Her şeyi kaydettim."],
@@ -118,8 +120,8 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["X", "İhtiyacım olan şeyi aldım."],
 		["Shilda", "Bizi neden kurtarmadınız?"],
 		["X", "Çünkü henüz işiniz bitmemişti."],
-		["Noroi", "Biz sadece insanız; ne işimiz kalır?"],
-		["X", "Bölüm iki sizsiz açılmaz."],
+		["Noroi", "Artık gölge değiliz. Bizden ne istiyorsun?"],
+		["X", "Diğer kapılar sizsiz açılmaz."],
 	])
 	await _portal_leave()
 	if last_run["variant"] == "together":
@@ -299,8 +301,8 @@ func _domain_screens() -> void:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
 		label.name = "Domain%d" % (i + 1)
-		label.text = "BÖLGE %02d" % (i + 1)
-		label.position = Vector2(16, 78)
+		label.text = "BOYUT %02d" % (i + 1)
+		label.position = Vector2(16, 62)
 		label.size = Vector2(96, 20)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		UiTheme.apply_outlined(label, UiTheme.HINT, true, Palette.IVORY)
@@ -478,6 +480,7 @@ func _credits() -> void:
 
 
 func _finish() -> void:
+	is_running = false
 	_stage(&"finish")
 	_flag(&"game_completed")
 	SaveManager.commit_save(&"final")

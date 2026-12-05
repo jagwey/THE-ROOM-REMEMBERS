@@ -142,7 +142,7 @@ texture_path = "res://assets/props/mirror_cracked.png"
 sprite_scale = 0.45
 dialogue_room = &"mirrors_gallery"
 dialogue_set = &"gallery_cracks"
-repeat_line = "Noroi|Çatlaklar bir yüz oluşturuyor. Üzgün, ama güzel."
+repeat_line = "Noroi|Çatlaklar bir kadın yüzü oluşturuyor."
 
 [node name="GalleryCount" type="Area2D" parent="Interactive"]
 position = Vector2(760, 288)
@@ -152,7 +152,7 @@ texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.45
 dialogue_room = &"mirrors_gallery"
 dialogue_set = &"gallery_count"
-repeat_line = "Noroi|On iki ölüm, her cama bir tane. Hepsini o sayıyormuş."
+repeat_line = "Noroi|Senden önce on iki ölüm, her cama bir tane. Hepsini o saymış."
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(400,170)

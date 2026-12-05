@@ -18,8 +18,8 @@ func on_interact(_by: Node) -> void:
 			DialogueManager.say("Noroi", "Yarıktaki yankı üç, bir, dört dedi; mührü bununla açacağım.")
 			return
 		&"past_life":
-			DialogueManager.say("Noroi", "Oyuğa bakınca aklımda üç hane beliriyor: 3 — 1 — 4.")
-			DialogueManager.say("Noroi", "Bunu hiç duymadım, ama ellerim biliyor.")
+			DialogueManager.say("Noroi", "Oyuğa bakınca aklıma üç hane geliyor: 3-1-4.")
+			DialogueManager.say("Noroi", "Bunu ne zaman duydum, hatırlamıyorum.")
 			return
 	var seen: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 	if seen.has("awakening_rift_echo"):

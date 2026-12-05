@@ -163,7 +163,7 @@ texture_path = "res://assets/props/red_flower.png"
 sprite_scale = 0.45
 dialogue_room = &"decay_greenhouse"
 dialogue_set = &"greenhouse_roots"
-repeat_line = "Noroi|Kökler camı çatlatmış. Burası bekleyerek büyümüş."
+repeat_line = "Noroi|Kökler camı çatlatmış."
 
 [node name="GreenhouseGlass" type="Area2D" parent="Interactive"]
 position = Vector2(940, 288)
@@ -173,7 +173,7 @@ texture_path = "res://assets/props/mirror_cracked.png"
 sprite_scale = 0.45
 dialogue_room = &"decay_greenhouse"
 dialogue_set = &"greenhouse_glass"
-repeat_line = "Noroi|Camın öbür tarafı daha canlı görünüyor. Hep öyle olur."
+repeat_line = "Noroi|Camın öbür tarafında kırmızı yapraklar var."
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(400,180)

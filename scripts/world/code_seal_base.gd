@@ -77,10 +77,10 @@ func on_interact(_by: Node) -> void:
 				DialogueManager.say("Noroi", "Yankıdaki sayı buydu: %s." % _spaced(entered))
 			&"past_life":
 				DialogueManager.say("Noroi", "Bu sembollerin anlamını bilmiyorum.")
-				DialogueManager.say("Noroi", "Ellerim bu şifreyi nereden biliyor?!")
+				DialogueManager.say("Noroi", "Bu şifreyi nereden biliyorum?")
 			_:
 				DialogueManager.say("Noroi", "Bunu hiç görmedim.")
-				DialogueManager.say("Noroi", "Zihnimde başka biri var. Parmaklarımı kim yönetiyor?!")
+				DialogueManager.say("Noroi", "Bunu hiç öğrenmedim. Parmaklarım kendiliğinden bastı.")
 		DialogueManager.say("Noroi", solved_line)
 		var confirm_ok: bool = await DialogueManager.dialogue_finished
 		if session != _session or not confirm_ok:

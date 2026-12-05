@@ -18,25 +18,25 @@
       {"s": "Noroi", "t": "Palto bana göre dikilmiş. Yakası hâlâ özenle katlı."},
       {"s": "@shilda", "t": "Kabul günü ben katlamıştım. Üşümezsin diye."},
       {"s": "Noroi", "t": "Gölgeler palto katlamaz."},
-      {"s": "@shilda", "t": "Gölge olmadan önce katlamıştım."},
+      {"s": "@shilda", "t": "Gölgeyken de katlanır. Uzun sürer, o kadar."},
       {"s": "@shilda", "t": "Dosyayı imzalayan adını kazıtmış. Sadece bir iz kalmış."},
       {"s": "Noroi", "t": "Ötedeki devre odası beni tanıyor olmalı."}
     ],
     "intake_ledger": [
-      {"s": "Noroi", "t": "Kabul defterinde on üç satır dolu. On dördüncüsü benim."},
+      {"s": "Noroi", "t": "Bu kabul defterinde on üç satır dolu. On dördüncüsü benim."},
       {"s": "Noroi", "t": "Önceki on üç denekten hiçbirinin çıkış kaydı yok."},
       {"s": "@shilda", "t": "Onlar çıkamadı. Kapı yalnızca seni geri gönderdi."},
       {"s": "Noroi", "t": "Neden ben?"},
       {"s": "@shilda", "t": "Çünkü sen unutsan da dönüyorsun. Ötekiler dönmedi."},
-      {"s": "Noroi", "t": "Bu iltifat mı, yoksa lanet mi?"},
-      {"s": "@shilda", "t": "İkisi de. Burada çoğu şey öyle."}
+      {"s": "Noroi", "t": "Bunu övgü diye mi söylüyorsun?"},
+      {"s": "@shilda", "t": "Hayır. Öyle olduğu için."}
     ],
     "intake_slip": [
       {"s": "Noroi", "t": "Kabul formunun arka yüzünde küçük bir çizim: iki el."},
       {"s": "Noroi", "t": "Biri diğerinin cebine bir şey koyuyor."},
-      {"s": "@shilda", "t": "Kimse görmesin diye arka yüze çizdim."},
-      {"s": "Noroi", "t": "Neden saklıyorsun? Çiçek koymak suç mu?"},
-      {"s": "@shilda", "t": "Burada her şey suçtu. Özellikle sana iyi davranmak."},
+      {"s": "@shilda", "t": "Ön yüz kayıt içindi. Arkaya ben çizdim."},
+      {"s": "Noroi", "t": "Neden arka yüze?"},
+      {"s": "@shilda", "t": "Eski alışkanlık. Burada her şey kayıt altındaydı."},
       {"s": "Noroi", "t": "O zaman sana bir teşekkür borcum var."},
       {"s": "@shilda", "t": "Borç değil. Sen hatırla yeter; hatırlayamazsan ben hatırlarım."}
     ]

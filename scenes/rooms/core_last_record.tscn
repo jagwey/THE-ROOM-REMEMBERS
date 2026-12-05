@@ -177,7 +177,7 @@ fail_line = "Yanlış sayfa. Kasa sıfırlandı."
 success_line = "Sayfalar sırayla çevrildi. Son kayıt açıldı."
 evidence_id = "ev_last_record_x"
 evidence_title = "X'in Son Notu"
-evidence_body = "Her şeyi kaydettim; bırakmadım, izledim. Son satır: kayıt açık kalsın, biri hatırlasın."
+evidence_body = "Her şeyi kaydettim; bırakmadım, izledim. Denek 14 döngüden çıkmadan dosya kapanmaz."
 require_live = PackedStringArray("core_last_record_corpse", "core_last_record_echo", "core_last_record_seal", "core_last_record_cross")
 require_line = "Kasa hâlâ beden, yankı, kesim ve atılış bekliyor."
 

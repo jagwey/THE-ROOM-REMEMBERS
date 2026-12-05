@@ -18,12 +18,12 @@ const SOLVED_GREEN := Color(0.6, 0.9, 0.7, 1.0)
 
 ## Sıra taşı ipuçları: renk körlüğü için hem ton hem parlaklık değişir.
 const SEQUENCE_TINTS: Array[Color] = [
-	Color(1.0, 0.82, 0.35),
-	Color(0.3, 0.45, 1.0),
-	Color(0.5, 1.0, 0.55),
-	Color(0.7, 0.18, 0.25),
-	Color(0.6, 1.0, 1.0),
-	Color(0.5, 0.3, 0.75),
-	Color(1.0, 0.5, 0.15),
-	Color(0.95, 0.9, 1.0),
+	Color(0.82, 0.70, 0.45),
+	Color(0.52, 0.56, 0.72),
+	Color(0.54, 0.68, 0.58),
+	Color(0.72, 0.34, 0.40),
+	Color(0.56, 0.68, 0.74),
+	Color(0.62, 0.48, 0.70),
+	Color(0.78, 0.54, 0.36),
+	Color(0.84, 0.78, 0.82),
 ]

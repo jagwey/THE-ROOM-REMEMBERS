@@ -444,7 +444,7 @@ func _bloom_garden() -> void:
 	var parts := _parts("core_bloom_garden")
 	var rule := _any_match(parts, "önce en çok, sonra en az, sonra kalan")
 	check(rule != "", "bloom: Shilda states rule most -> least -> remaining", rule)
-	check(_any_match(parts, "taçlardaki çiçek sayısına") != "", "bloom: journal says stones wake by crown count")
+	check(_any_match(parts, "taçlardaki çiçek sayısına") != "" or _any_match(parts, "üstlerindeki nokta sayısına") != "", "bloom: journal says stones wake by crown count")
 	# kural: en cok=4, en az=1, kalan=2
 	var vals := []
 	for k in labels.keys():

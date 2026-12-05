@@ -5,9 +5,9 @@
       {"s": "Noroi", "t": "Eşik taşı ikiye bölünmüş. Bir yarısı sıcak, öbürü buz gibi."},
       {"s": "@shilda", "t": "Sıcak olan sensin. Soğuk olan ben."},
       {"s": "Noroi", "t": "Bu taş ikimizi de mi tutuyor?"},
-      {"s": "@shilda", "t": "Bizi birbirimize bağlıyor. Kırarsak ikimiz de dağılırız."},
-      {"s": "Noroi", "t": "O zaman kırmadan geçeriz. Bir yolu vardır."},
-      {"s": "@shilda", "t": "Vardır. Yan yana yürürsek."}
+      {"s": "@shilda", "t": "Bu taş değil, içerideki mühür bağlıyor bizi. Onu kırmadan çıkamayız."},
+      {"s": "Noroi", "t": "O zaman içeri girelim."},
+      {"s": "@shilda", "t": "Önce bu eşiği geç."}
     ]
   }
 }

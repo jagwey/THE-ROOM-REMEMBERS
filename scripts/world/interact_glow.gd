@@ -185,25 +185,25 @@ func _ready() -> void:
 	scale = _base_scale
 	_color = COLORS.get(kind_for(get_parent()), COLORS[&"normal"])
 	self_modulate = Color(_color, 0.0)
-	## Kapıların kendi büyük etiketi var; diğerlerine küçük isim etiketi (yalnız hedefken).
-	if get_parent().get_node_or_null("DoorLabel") == null:
+	## Kapıların ve yankı odaklarının kendi etiketi var; diğerlerine küçük isim etiketi (yalnız hedefken).
+	var p_node := get_parent()
+	if p_node.get_node_or_null("DoorLabel") == null and not p_node.is_in_group("echo_altar") and not p_node.is_in_group("echo_trial"):
 		_label = Label.new()
 		_label.name = LABEL_NAME
-		_label.text = label_for(get_parent())
+		_label.text = label_for(p_node)
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_label.clip_text = false
-		_label.add_theme_font_size_override("font_size", UiTheme.HINT)
-		_label.add_theme_color_override("font_color", _color.lerp(Color.WHITE, 0.55))
-		_label.add_theme_color_override("font_shadow_color", Color.BLACK)
-		_label.add_theme_constant_override("shadow_offset_x", 1)
-		_label.add_theme_constant_override("shadow_offset_y", 1)
+		UiTheme.apply_outlined(_label, UiTheme.HINT, false, _color.lerp(Color.WHITE, 0.7))
+		var um := CanvasItemMaterial.new()
+		um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_label.material = um
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_label.z_index = 20
 		_label.visible = false
 		_label.modulate.a = 0.0
 		_label_local = Vector2(0, top - label_gap)
-		get_parent().add_child.call_deferred(_label)
+		p_node.add_child.call_deferred(_label)
 
 
 func is_current_target() -> bool:
@@ -287,7 +287,7 @@ func _process(delta: float) -> void:
 		if c != _color:
 			_color = c
 			if _label:
-				_label.add_theme_color_override("font_color", _color.lerp(Color.WHITE, 0.55))
+				_label.add_theme_color_override("font_color", _color.lerp(Color.WHITE, 0.7))
 		if _label and _is_target:
 			_label.text = label_for(p)
 	_boost = move_toward(_boost, 1.0 if _is_target else 0.0, delta * 5.0)

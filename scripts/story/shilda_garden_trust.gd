@@ -24,7 +24,7 @@ func on_interact(_by: Node) -> void:
 
 	if bool(GameState.player_progress_knowledge.get("shilda_garden_beat", false)):
 		if trusted:
-			DialogueManager.say(keeper_name, "Burada güvendesin. Çiçekler fısıldıyor.")
+			DialogueManager.say(keeper_name, "Burada kökler çekmez. Durabilirsin.")
 		else:
 			DialogueManager.say(keeper_name, "Adımlarına dikkat et. Kökler hâlâ huzursuz.")
 		await DialogueManager.dialogue_finished
@@ -34,12 +34,12 @@ func on_interact(_by: Node) -> void:
 	# İlk derin diyalog — oyuncunun eylemlerini tartar
 	DialogueManager.say(keeper_name, "Kökler seni de çeker. Yanımda dur.")
 	if trusted:
-		DialogueManager.say("Noroi", "Seni dinliyorum. Çiçeklere zarar vermedim.")
-		DialogueManager.say(keeper_name, "Fark ettim, aceleci değilsin. Sana inanmak istiyorum.")
+		DialogueManager.say("Noroi", "Çiçeklere dokunmadım.")
+		DialogueManager.say(keeper_name, "Gördüm. Yavaş yürüyorsun, iyi.")
 		GameState.add_vigil_trust(1)
 	else:
 		DialogueManager.say("Noroi", "Buradan nasıl çıkarım?")
-		DialogueManager.say(keeper_name, "Acele ediyorsun. Burada güven adım adım kazanılır.")
+		DialogueManager.say(keeper_name, "Acele ediyorsun. Kökler acele edeni çeker.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 	if ok:

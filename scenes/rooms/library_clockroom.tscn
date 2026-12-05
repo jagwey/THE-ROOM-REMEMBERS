@@ -47,9 +47,10 @@ evidence_title = "1995 Saati"
 evidence_body = "İkinci saatin akrebi dokuzda durmuş (1995). Kadranlar sırayla üç, dokuz, altı."
 
 [node name="ClockDials" type="Node2D" parent="Interactive"]
-position = Vector2(840, 280)
+position = Vector2(860, 280)
 script = ExtResource("dial")
 puzzle_id = &"library_clock_dials"
+spacing = 150.0
 targets = PackedInt32Array(3, 9, 6)
 labels = PackedStringArray("1927", "1995", "BUGÜN")
 also_solve = PackedStringArray("library_clockroom")

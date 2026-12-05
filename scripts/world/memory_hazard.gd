@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		var mystery_ok: bool = (
 			bool(pk.get("awakening_mystery_seen", false))
 			or bool(pk.get("pocket_watch_seen", false))
-			or bool(GameState.get_world_flag(&"intro_completed", false))
+			or GameState.has_story_flag(&"intro_completed")
 			or bool(GameState.get_world_flag(&"pocket_watch_seen", false))
 			or bool(GameState.get_world_flag(&"awakening_mystery_seen", false))
 		)

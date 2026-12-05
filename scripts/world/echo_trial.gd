@@ -116,14 +116,18 @@ func _ready() -> void:
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.modulate = Color(0.95, 0.78, 0.45, 1.0)
 	_label = Label.new()
-	_label.position = Vector2(-90, -78)
+	_label.position = Vector2(-90, -54)
 	_label.size = Vector2(180, 24)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if UiTheme.has_method("apply_outlined"):
 		UiTheme.call("apply_outlined", _label, 14)
 	else:
 		UiTheme.apply_label(_label, 14)
+	var um := CanvasItemMaterial.new()
+	um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_label.material = um
 	add_child(_label)
+	UiTheme.compensate_dark_room.call_deferred(_label)
 	RoomManager.room_changed.connect(_on_room_changed)
 	PuzzleManager.puzzle_solved.connect(_on_puzzle_solved)
 	SaveManager.game_loaded.connect(_on_game_loaded)
@@ -244,6 +248,7 @@ func begin() -> bool:
 		dl.begin_trial(dial_index)
 	if sh and sh.has_method("_set_all_lit"):
 		sh._set_all_lit(false)
+	_set_soul_seal_ghosts(ability_kind == &"soul_slash")
 	_build_hud()
 	_update_hud("")
 	set_process(true)
@@ -252,7 +257,7 @@ func begin() -> bool:
 
 
 func _process(delta: float) -> void:
-	if DialogueManager.is_open:
+	if DialogueManager.is_open or UiGate.pauses_world_threats():
 		return
 	tick(delta)
 
@@ -331,7 +336,17 @@ func note_ability(kind: StringName, _src: Node = null) -> void:
 		return
 	if not _ability_done:
 		_ability_done = true
+		_set_soul_seal_ghosts(false)
 		_flash("%s tamam." % (twist_label if twist_label != "" else "Yetenek"))
+
+
+func _set_soul_seal_ghosts(on: bool) -> void:
+	var par := get_parent()
+	if par == null:
+		return
+	for c in par.get_children():
+		if c.has_method("set_trial_ghost"):
+			c.call("set_trial_ghost", on)
 
 
 func _get_dial() -> Node:
@@ -374,6 +389,7 @@ func _end(result: StringName) -> void:
 	## Odanın çözülü hali: tüm adımlar yanık.
 	if sh and is_instance_valid(sh) and sh.has_method("_set_all_lit") and sh.is_inside_tree():
 		sh._set_all_lit(PuzzleManager.is_solved(sh.get("puzzle_id")))
+	_set_soul_seal_ghosts(false)
 	_free_hud()
 	if result == &"success":
 		_reward()

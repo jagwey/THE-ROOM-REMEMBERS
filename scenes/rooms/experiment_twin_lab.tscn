@@ -155,7 +155,7 @@ fail_line = "Yanlış aşama. Tezgâh sıfırlandı."
 success_line = "Aşamalar sırayla işlendi. Dosya açıldı."
 evidence_id = "ev_twin_denek14_extra"
 evidence_title = "Denek 14 Dosyası, Ek Sayfa"
-evidence_body = "Denek 14 ek sayfası: tartı, kesim, dosya. Altta el yazısı: kayıt silinmeyecek, biri hatırlamak zorunda."
+evidence_body = "Denek 14 ek sayfası: tartı, kesim, dosya. Altta el yazısı: tartı 14'te iki kez ölçtü, ikincisi doğruydu."
 require_live = PackedStringArray("experiment_twin_lab_corpse", "experiment_twin_lab_echo", "experiment_twin_lab_seal")
 require_line = "Tezgâh hâlâ ağırlık ve mühür bekliyor."
 
@@ -196,4 +196,4 @@ time_limit = 60.0
 wrong_penalty = 6.0
 intro_line = "Terazi hatayı kayda geçiriyor; her yanlış adım süreni yer."
 reward_title = "Yankı Sınavı: İkiz Laboratuvarı"
-reward_body = "Terazi bu kez hatayı affetmedi ama doğruyu iki kez tarttı. İkiz deney sonunda tek ses oldu."
+reward_body = "Terazi iki kez tarttı; ikisi de aynı çıktı."

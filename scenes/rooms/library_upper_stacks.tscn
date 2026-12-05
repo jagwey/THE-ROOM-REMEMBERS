@@ -25,7 +25,7 @@ npc_id = &"librarian"
 idle_anim = "librarian_idle"
 walk_anim = "librarian_walk"
 wander = 20.0
-dialogue_sets = PackedStringArray("Arşivci|Yine mi sen? Raflar adımlarını ezberlemiş.;;Noroi|Beni tanıyor musun?;;Arşivci|Ciltlediğim kitaplar senin elinden geçti, gezgin.", "Arşivci|Kitapların bir sırası var. Sırayı raf bilir, ben değil.;;Arşivci|Yere düşenlere bak. Birinde not kalmış.", "Arşivci|Yasak kanatta mühürler var.;;Arşivci|Kılıç bedenleri keser; mühürleri ancak ruh keser.")
+dialogue_sets = PackedStringArray("Arşivci|Yine mi sen? Raflar adımlarını ezberlemiş.;;Noroi|Beni tanıyor musun?;;Arşivci|Ciltlediğim kitaplar senin elinden geçti, on dört.", "Arşivci|Kitapların bir sırası var. Sırayı raf bilir, ben değil.;;Arşivci|Yere düşenlere bak. Birinde not kalmış.", "Arşivci|Yasak kanatta mühürler var.;;Arşivci|Bu mühürler kılıçla açılmaz. Yasak kanatta başka bir güç var.")
 
 [node name="FallenBooks" type="Area2D" parent="Interactive"]
 position = Vector2(280.0, 288.0)
@@ -81,4 +81,4 @@ texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.45
 dialogue_room = &"library_upper_stacks"
 dialogue_set = &"stacks_note"
-repeat_line = "Noroi|Üst raflarda mürekkep kokusu var. Çok yazılmış, az doğru."
+repeat_line = "Noroi|Merdiven gıcırdıyor. Raflar yerli yerinde."

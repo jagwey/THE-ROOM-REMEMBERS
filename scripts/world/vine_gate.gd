@@ -18,6 +18,7 @@ var _hint_cooldown: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("vine_gate")
 	collision_layer = 1
 	collision_mask = 0
 	GameState.world_flag_changed.connect(_on_flag)

@@ -88,7 +88,7 @@ texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
 lines = PackedStringArray("Noroi|İkinci sayfa: “Kayıt Kasım'da kapatıldı. Son iş Temmuz'da düzeltildi.”", "Noroi|Altı çizili: “Sıra, ayların akışıdır; defterin sırası değil.”")
 evidence_title = "Kayıt Defteri, İkinci Sayfa"
-evidence_body = "Kayıt Kasım'da kapatıldı, Son iş Temmuz'da düzeltildi. Sıra ayların akışıdır."
+evidence_body = "Kayıt Kasım'da kapatıldı; «Son» işi Temmuz'da düzeltildi. Sıra ayların akışıdır."
 evidence_section = "izler"
 
 [node name="VaultEcho" type="Area2D" parent="Interactive"]
@@ -120,7 +120,7 @@ texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
 lines = PackedStringArray("Noroi|Üçüncü sayfa: “Her kadran bir işin ayını tutar: Mühür, Kayıt, Son.”", "Noroi|Raflar da aynı adları taşıyor. En eski ay ilk açılır herhalde.")
 evidence_title = "Kayıt Defteri, Üçüncü Sayfa"
-evidence_body = "Üç ad: Mühür, Kayıt, Son. Kadranlar bu sırayla ay ister; raflar tarih sırasıyla çalınır."
+evidence_body = "Üç ad: Mühür, Kayıt, Son. Kadranlar bu sırayla ay ister; raflar tarih sırasıyla açılır."
 evidence_section = "izler"
 
 [node name="VaultDials" type="Node2D" parent="Interactive"]

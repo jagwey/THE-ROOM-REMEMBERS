@@ -218,7 +218,7 @@ const HINTS: Dictionary = {
 		"explicit": "Sayfalar dipte, sağ rafta, sol rafta. Dibe inmek için suyu boşalt."
 	},
 	&"decay_catacomb_seal": {
-		"goal": "Karanlıkta yolu ölülerin ışığı gösterir.",
+		"goal": "Karanlıkta çiçekli ceset ışık verir.",
 		"orientation": "Üç kristal, üç çiçekli ceset; her biri bir sembolün yanında kalmalı.",
 		"explicit": "Çiçekle her kristalde öl: sol, orta, köprü. 5-8-6'yı mühre gir."
 	},
@@ -409,7 +409,7 @@ const HINTS: Dictionary = {
 	},
 	&"core_bloom_order": {
 		"goal": "Üç taş uyanmadan çiçek konuşmaz.",
-		"orientation": "Taşlardaki noktaları say: önce en çok, sonra en az, sonra kalan.",
+		"orientation": "Taçlardaki noktaları say: önce en çok, sonra en az, sonra kalan.",
 		"explicit": "Perdeden gölgeyle geç; sıra dört, bir, iki, yanlışta başa sarar."
 	},
 	&"core_bloom_weight": {
@@ -700,12 +700,12 @@ const HINTS: Dictionary = {
 	&"experiment_cell_c": {
 		"goal": "C hücresinin kapısı kapalı; son kayıt içeride.",
 		"orientation": "Son plaka için de bir beden bırakmalısın.",
-		"explicit": "Üçüncü dikene iki kez dokun; son kaydı okuyunca çıkış açılır."
+		"explicit": "Üçüncü dikene iki kez dokun; C hücresindeki kaydı oku."
 	},
 	&"experiment_cells_seen": {
-		"goal": "Üç hücrenin kayıtlarını incelemeden ilerleyemem.",
+		"goal": "Hücre A ve B kayıtları okunmadan sağ kapı açılmaz.",
 		"orientation": "Her hücrenin kapısını plakadaki bedenle açıp kaydı oku.",
-		"explicit": "A, B ve C hücrelerindeki üç kaydı da oku; sağ kapı açılır."
+		"explicit": "A ve B hücrelerindeki kayıtları oku; sağ kapı açılır."
 	}
 }
 

@@ -292,7 +292,7 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 			fade.queue_free()
 		DoorScript.reset_transition_lock()
 		return
-	if DeathManager.is_dying:
+	if DeathManager.is_dying or CurseManager.possessing:
 		_abort_travel(player, fade, door)
 		return
 	enter_room(target_room, target_spawn)
@@ -369,7 +369,7 @@ func fast_travel_block_reason(room_id: StringName) -> String:
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	if DoorScript and DoorScript.is_transitioning():
 		return "Geçiş sürüyor."
-	if DeathManager.is_dying:
+	if DeathManager.is_dying or CurseManager.possessing:
 		return "Şimdi olmaz."
 	for d in get_tree().get_nodes_in_group("core_defense"):
 		if d.has_method("is_active") and d.is_active():
@@ -399,7 +399,7 @@ func fast_travel(room_id: StringName) -> bool:
 	var tw := tree.create_tween()
 	tw.tween_property(rect, "color:a", 1.0, float(DoorScript.FADE_OUT) * 1.4)
 	await tw.finished
-	if DeathManager.is_dying:
+	if DeathManager.is_dying or CurseManager.possessing:
 		_abort_travel(tree.get_first_node_in_group("player"), fade)
 		MobileInputManager.clear_held_inputs()
 		return false
@@ -528,6 +528,7 @@ func apply_initial_room(room_id: StringName, spawn_id: StringName = &"default", 
 		_set_room_physics(root, true)
 		_set_room_canvas_layers(root, true)
 		_setup_m3_mechanics(room_id, root, entry["spawns"])
+		SoulManager.ensure_room(room_id, root)
 
 	var bounds: Rect2 = entry["bounds"]
 	if teleport_to_spawn:

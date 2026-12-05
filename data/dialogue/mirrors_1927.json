@@ -13,14 +13,14 @@
       {"s": "@shilda", "t": "Yüzünü hiç görmedim. Yalnız sesini."},
       {"s": "X", "t": "Not: denek geceyi izledi, müdahale etmedi."},
       {"s": "Noroi", "t": "Seni duyuyorum, kimsin sen?"},
-      {"s": "X", "t": "Geri dönün. Sizi izlemeye devam edeceğim."},
+      {"s": "X", "t": "İzlemeye devam edeceğim."},
       {"s": "Noroi", "t": "Hâlâ adını söylemiyorsun."},
-      {"s": "X", "t": "Kayıt tutan görünmemeli. İmzamı bile kazıttım."},
-      {"s": "Noroi", "t": "Kazınmış imza senindi demek."},
-      {"s": "X", "t": "Evet, yetki kaydındaki imza benim. Bana X deyin."}
+      {"s": "X", "t": "Kayıt tutan görünmez. Belgedeki imzamı bile kazıttım."},
+      {"s": "Noroi", "t": "Yetki kaydındaki kazınmış imza… seninmiş."},
+      {"s": "X", "t": "Adım gerekmez. X yeter."}
     ],
     "night_window": [
-      {"s": "Noroi", "t": "Pencerede ay yok, ama oda aydınlık. Gece kendi ışığını taşıyor."},
+      {"s": "Noroi", "t": "Ay yok ama oda aydınlık. Işık nereden geliyor?"},
       {"s": "@shilda", "t": "1927 gecesi böyle başladı. Işık önce geldi, çığlık sonra."},
       {"s": "Noroi", "t": "O gece bu odada kaç kişi vardı?"},
       {"s": "@shilda", "t": "Üç. Ben, bir yığın evrak ve camın ardındaki biri."},

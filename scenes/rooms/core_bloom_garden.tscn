@@ -26,7 +26,7 @@ texture_path = "res://assets/layers/flowers.png"
 sprite_scale = 0.35
 lines = PackedStringArray("Noroi|Çekirdeğin içinde bir bahçe açmış.", "Shilda|Her ölümüne bir çiçek. Taçları say.", "Shilda|Önce en çok, sonra en az, sonra kalan.")
 evidence_title = "Çiçek Bahçesi"
-evidence_body = "Shilda her ölüm için bir çiçek saklamış. Taşlar taçlardaki çiçek sayısına göre uyanıyor: önce en çok, sonra en az, sonra kalan."
+evidence_body = "Shilda her ölüm için bir çiçek saklamış. Taçlar üstlerindeki nokta sayısına göre uyanıyor: önce en çok, sonra en az, sonra kalan."
 evidence_section = "notlar"
 
 [node name="BloomShrine" type="Node2D" parent="Interactive"]

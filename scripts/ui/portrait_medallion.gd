@@ -68,7 +68,7 @@ func show_key(new_key: StringName, animate: bool) -> void:
 	elif new_key == &"shilda":
 		tint = Vector3(1.05, 0.94, 0.9)
 	elif new_key == &"shilda_unknown":
-		tint = Vector3(0.55, 0.5, 0.7)
+		tint = Vector3(0.76, 0.72, 0.86)
 	elif new_key == &"x_unknown":
 		tint = Vector3(0.75, 0.85, 1.0)
 	(rect.material as ShaderMaterial).set_shader_parameter(&"tint", tint)

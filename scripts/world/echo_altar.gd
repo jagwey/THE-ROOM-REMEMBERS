@@ -30,9 +30,65 @@ var _frames: Array = [] ## [t, pos, facing, anim]
 var _events: Array = [] ## [t, "interact"]
 var _twin: Node2D
 var _switches: Array = []
+var _mirror_levers: Array = []
 var _label: Label
 var _intro_done: bool = false
 var _start_pos: Vector2
+var _last_rec_interact_frame: int = -1
+
+
+## Aynalı yankı odalarında kolun simetrik dokunma noktası (dokunmatik + kayıtta aktif).
+class MirrorLever extends Area2D:
+	var altar: Node = null
+	## an3 #16 / V3-002: kristal değil, kendi silueti olan kol (çubuk + topuz), PALE_LILAC.
+	var _art: Node2D
+
+	func _ready() -> void:
+		collision_layer = 8
+		collision_mask = 0
+		monitoring = false
+		monitorable = true
+		visible = false
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(36, 56)
+		cs.shape = rect
+		add_child(cs)
+		_art = Node2D.new()
+		_art.name = "LeverArt"
+		_art.position = Vector2(0, 14)
+		add_child(_art)
+		_art.draw.connect(_draw_lever)
+		_art.queue_redraw()
+
+	func _draw_lever() -> void:
+		_art.draw_rect(Rect2(-9, -3, 18, 5), Palette.DEEP_STONE)
+		_art.draw_rect(Rect2(-9, -3, 18, 1), Palette.STONE)
+		_art.draw_rect(Rect2(-1, -34, 3, 32), Palette.PALE_LILAC)
+		_art.draw_rect(Rect2(1, -34, 1, 32), Color(Palette.PALE_LILAC.darkened(0.35)))
+		_art.draw_circle(Vector2(0.5, -37), 5.0, Palette.PALE_LILAC)
+		_art.draw_rect(Rect2(-2, -40, 2, 2), Palette.IVORY)
+
+	func can_interact() -> bool:
+		return altar != null and is_instance_valid(altar) and bool(altar.get("_recording"))
+
+	func get_interact_label() -> String:
+		return "Yansıma Kolu"
+
+	func get_glow_kind() -> StringName:
+		return &"memory"
+
+	func on_interact(_by: Node) -> void:
+		if not can_interact():
+			return
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx(&"plate_press")
+		if _art:
+			var tw := create_tween()
+			tw.tween_property(_art, "rotation", -0.35, 0.08)
+			tw.tween_property(_art, "rotation", 0.0, 0.2)
+		altar.call("notify_player_interact")
 
 
 func _ready() -> void:
@@ -53,12 +109,17 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.position = Vector2(-80, -78)
 	_label.size = Vector2(160, 24)
+	_label.clip_text = false
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if UiTheme.has_method("apply_outlined"):
 		UiTheme.call("apply_outlined", _label, 14)
 	else:
 		UiTheme.apply_label(_label, 14)
+	var um := CanvasItemMaterial.new()
+	um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_label.material = um
 	add_child(_label)
+	UiTheme.compensate_dark_room.call_deferred(_label)
 	RoomManager.room_changed.connect(_on_room_changed)
 	if not DeathManager.death_started.is_connected(_on_death_started):
 		DeathManager.death_started.connect(_on_death_started)
@@ -84,6 +145,15 @@ func _build_switches() -> void:
 				sw.set_meta("room_physics_suspended", true)
 			sw.collision_layer = 0
 			sw.collision_mask = 0
+		if mirror_axis_x >= 0.0 and switch_kinds[i] == "lever":
+			var mirror_pos_x := 2.0 * mirror_axis_x - sw.global_position.x
+			if absf(mirror_pos_x - sw.global_position.x) > 24.0:
+				var ml := MirrorLever.new()
+				ml.name = "MirrorLever_%d" % i
+				ml.altar = self
+				ml.position = Vector2(sw.position.x + (mirror_pos_x - sw.global_position.x), sw.position.y)
+				get_parent().add_child(ml)
+				_mirror_levers.append(ml)
 	if PuzzleManager.is_solved(puzzle_id):
 		for sw in _switches:
 			sw.call("set_locked_on")
@@ -124,13 +194,22 @@ func _start_recording(player: Node2D) -> void:
 	if not MobileInputManager.skill_pressed.is_connected(_on_rec_skill):
 		MobileInputManager.skill_pressed.connect(_on_rec_skill)
 	_sfx(&"echo_record")
+	_set_mirror_levers_active(true)
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.12)
 
 
+func notify_player_interact() -> void:
+	_on_rec_interact()
+
+
 func _on_rec_interact() -> void:
 	if _recording and _elapsed > 0.05:
+		var frame := Engine.get_process_frames()
+		if frame == _last_rec_interact_frame:
+			return
+		_last_rec_interact_frame = frame
 		_events.append([_elapsed, "interact"])
 
 
@@ -153,8 +232,15 @@ func _cleanup_recording_signals() -> void:
 		MobileInputManager.skill_pressed.disconnect(_on_rec_skill)
 
 
+func _set_mirror_levers_active(on: bool) -> void:
+	for ml in _mirror_levers:
+		if is_instance_valid(ml):
+			ml.visible = on and not PuzzleManager.is_solved(puzzle_id)
+
+
 func _cancel_recording() -> void:
 	_recording = false
+	_set_mirror_levers_active(false)
 	_cleanup_recording_signals()
 	_frames.clear()
 	_events.clear()
@@ -196,13 +282,14 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	var spr := player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	_frames.append([_elapsed, player.global_position, spr.flip_h if spr else false, String(spr.animation) if spr else "idle"])
-	_label.text = "● Kayıt Süresi %.1f" % maxf(0.0, record_seconds - _elapsed)
+	_set_label_text("● Kayıt Süresi %.1f" % maxf(0.0, record_seconds - _elapsed))
 	if _elapsed >= record_seconds:
 		_finish_recording()
 
 
 func _finish_recording() -> void:
 	_recording = false
+	_set_mirror_levers_active(false)
 	_cleanup_recording_signals()
 	if _frames.size() < 4:
 		_refresh_label()
@@ -221,13 +308,13 @@ func _finish_recording() -> void:
 	_twin.call("play_recording", _frames.duplicate(), _events.duplicate())
 	_twin.connect("finished", _on_twin_finished)
 	_sfx(&"echo_playback")
-	_label.text = "Yankın hareket ediyor"
+	_set_label_text("Yankın hareket ediyor")
 
 
 func _on_twin_finished() -> void:
 	_twin = null
 	if not PuzzleManager.is_solved(puzzle_id):
-		_label.text = "Yankı söndü · yeniden kaydet"
+		_set_label_text("Yankı söndü · yeniden kaydet")
 
 
 func _on_switch_changed(_active: bool) -> void:
@@ -263,13 +350,26 @@ func _clear_twin() -> void:
 	_twin = null
 
 
+## AN3-003: uzun metin (ör. "Yankı söndü · yeniden kaydet") 160 px'e sığmazsa kutu genişler, ortada kalır.
+func _set_label_text(t: String) -> void:
+	if _label == null:
+		return
+	_label.text = t
+	var font := _label.get_theme_font("font")
+	var w := 160.0
+	if font:
+		w = maxf(160.0, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _label.get_theme_font_size("font_size")).x + 8.0)
+	_label.size = Vector2(w, 24)
+	_label.position = Vector2(-w * 0.5, -78)
+
+
 func _refresh_label() -> void:
 	if _label == null:
 		return
 	if PuzzleManager.is_solved(puzzle_id):
-		_label.text = "Yankı Sunağı · çözüldü"
+		_set_label_text("Yankı Sunağı · çözüldü")
 	else:
-		_label.text = "Yankı Sunağı · %s: kaydet" % MobileInputManager.control_name(&"interact")
+		_set_label_text("Yankı Sunağı · %s: kaydet" % MobileInputManager.control_name(&"interact"))
 
 
 func _room_id() -> StringName:

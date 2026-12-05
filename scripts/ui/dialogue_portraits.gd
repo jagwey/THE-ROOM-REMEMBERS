@@ -5,6 +5,9 @@ const PATHS := {
 	&"noroi": "res://assets/portraits/portrait_noroi.png",
 	&"noroi_sad": "res://assets/portraits/portrait_noroi_sad.png",
 	&"shilda": "res://assets/portraits/portrait_shilda.png",
+	## Shilda ifade varyantları (beyaz tasarım): hüzün / sert.
+	&"shilda_sad": "res://assets/portraits/portrait_shilda_sad.png",
+	&"shilda_stern": "res://assets/portraits/portrait_shilda_stern.png",
 	## Adı bilinmeyen Shilda ("???"): ayrı siluet asset.
 	&"shilda_unknown": "res://assets/portraits/portrait_unknown.png",
 	## Kurucu X / X? — soğuk siluet.
@@ -25,7 +28,7 @@ static func key_for(speaker: String, sad: bool = false) -> StringName:
 		"???":
 			return &"shilda_unknown"
 		"Shilda":
-			return &"shilda"
+			return &"shilda_sad" if sad else &"shilda"
 		"X?", "X":
 			return &"x_unknown"
 	return &""

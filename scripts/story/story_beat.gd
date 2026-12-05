@@ -83,7 +83,7 @@ func _library_hall() -> void:
 	else:
 		DialogueManager.say("Arşivci", "Yine geldin, Noroi. Bu sefer hangi rafa bakacaksın?")
 
-	DialogueManager.say("Arşivci", "Bir kayda göre kurtarıcı, ötekine göre kapıyı kilitleyen. İmza kazınmış.")
+	DialogueManager.say("Arşivci", "Kurucu için iki kayıt var: birinde kurtarıcı, ötekinde kapıyı kilitleyen. İmza kazınmış.")
 
 	DialogueManager.say("Noroi", "Hangisine inanayım?")
 
@@ -95,7 +95,7 @@ func _library_hall() -> void:
 
 		return
 
-	_evidence("ev_catalog_conflict", "Kazınmış imzalar", "Sayısız kişi bu yere girmiş. Hepsinin kaydında imza kazınmış. En sonda bir yıl var: 1995.", "open_question", "notlar")
+	_evidence("ev_catalog_conflict", "Kazınmış imzalar", "Birçok kişi bu yere girmiş. Hepsinin kaydında imza kazınmış. En sonda bir yıl var: 1995.", "open_question", "notlar")
 
 	SaveManager.save_game()
 
@@ -226,7 +226,7 @@ func _experiment_authority() -> void:
 	DialogueManager.say("Shilda", "Çok fazla insan. Çoğunun adını oda unuttu.")
 	DialogueManager.say("Noroi", "Hepsini tanıyor muydun?")
 	DialogueManager.say("Shilda", "Bazılarını tanıyacak kadar zamanım oldu.")
-	DialogueManager.say("Shilda", "Seni unutturmak istediler. Ben hatırlamayı seçtim.")
+	DialogueManager.say("Shilda", "Dosyanı kazıdılar. Ben satırı ezberledim, söz vermiştim.")
 	DialogueManager.say("Shilda", "Altmış sekiz yıl oldu. Kapı 1927'den beri kilitli.")
 	DialogueManager.say("Shilda", "Sen 1995'te geldin.")
 	DialogueManager.say("Noroi", "Bu kez kaçmayacağım, devam edelim.")
@@ -251,7 +251,7 @@ func _mirrors_unbroken() -> void:
 		DialogueManager.say("Noroi", "Önce yansımanın yürüdüğü yolu yankımla yürümeliyim.")
 		return
 	DialogueManager.say("Noroi", "Bu çiçekleri kime bırakıyorsun, Shilda?")
-	DialogueManager.say("Shilda", "Bahçe işini bilir. Sen yürüdün, yansıman da yürüdü.")
+	DialogueManager.say("Shilda", "Çiçekleri boş ver. Sen yürüdün, yansıman da yürüdü.")
 	DialogueManager.say("Noroi", "Soruyu değiştirme. Kimi bekliyorsun?")
 	DialogueManager.say("Shilda", "Bekleyen ben değilim. Hatırlayan biri olmalı, o kadar.")
 	DialogueManager.say("Noroi", "Hatırlamakla saklamak aynı şey değil.")

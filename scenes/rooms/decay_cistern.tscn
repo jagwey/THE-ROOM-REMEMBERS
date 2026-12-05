@@ -152,7 +152,6 @@ anchor_x = 300.0
 puzzle_hint = &"decay_cistern_drain"
 body_line = "Dokunursam ölürüm; bedenim plakayı tutar, sarnıç boşalır."
 solved_line = "Diken durdu; tahliye plakası bedeni tutuyor."
-solve_on_death = PackedStringArray("decay_cistern_drain")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/DrainThorn"]
 shape = SubResource("Interact")
@@ -216,7 +215,7 @@ frag_id = "nook_cistern_a"
 need_line = "Devamı burada; ama önce sarnıç kenarındaki ıslak defteri okumalıyım."
 texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Çizginin ardında suya düşmemiş bir kâğıt: “Pompa kapatıldı, 1927.”", "Noroi|Altında bir dilek: “S. uyanınca su çekilsin.”", "Shilda|Su çekilsin… Çocukken de böyle şeyler dilerdim galiba.")
+lines = PackedStringArray("Noroi|Duvar dibinde suya düşmemiş bir kâğıt: “Pompa kapatıldı, 1927.”", "Noroi|Altında bir dilek: “S. uyanınca su çekilsin.”", "Shilda|Su çekilsin… Çocukken de böyle şeyler dilerdim galiba.")
 evidence_title = "Pompa Kâğıdı"
 evidence_body = "Pompanın 1927'de kapatıldığı yazıyor. Araştırma Yardımcısı S. uyanınca suyun çekilmesini dilemiş."
 evidence_section = "izler"

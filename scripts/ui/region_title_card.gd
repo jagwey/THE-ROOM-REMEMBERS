@@ -6,10 +6,10 @@ extends CanvasLayer
 const REGION_CARDS := {
 	"awakening": {"name": "Uyanış Odası", "title": "UYANIŞ ODASI", "sub": "İlk Anı"},
 	"decay": {"name": "Çürüme Bahçesi", "title": "ÇÜRÜME BAHÇESİ", "sub": "Zamanın Çürüttüğü Kökler"},
-	"library": {"name": "Hafıza Kütüphanesi", "title": "HAFIZA KÜTÜPHANESİ", "sub": "Yazılı Günahlar"},
+	"library": {"name": "Hafıza Kütüphanesi", "title": "HAFIZA KÜTÜPHANESİ", "sub": "Kazınmış Kayıtlar"},
 	"experiment": {"name": "Kara Deney Mahzeni", "title": "KARA DENEY MAHZENİ", "sub": "Ruhun Parçalandığı Yer"},
 	"mirrors": {"name": "Aynalar Salonu", "title": "AYNALAR SALONU", "sub": "Ters Yansımalar"},
-	"core": {"name": "Hafıza Çekirdeği", "title": "HAFIZA ÇEKİRDEĞİ", "sub": "Son Karar"},
+	"core": {"name": "Hafıza Çekirdeği", "title": "HAFIZA ÇEKİRDEĞİ", "sub": "Son Mühür"},
 }
 
 

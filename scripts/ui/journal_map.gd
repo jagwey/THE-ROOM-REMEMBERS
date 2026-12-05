@@ -413,9 +413,26 @@ func _draw() -> void:
 		var bx := 0.0 if col == 0 else right_x + 4.0
 		var bw := page_w - 24.0 if col == 0 else page_w - 14.0
 		cell_rect[String(reg["id"])] = Rect2(bx, gy + row * (ch + VGAP), bw, ch)
+	var uniform_name_size: int = UiTheme.HINT
 	for i in REGIONS.size():
 		var reg: Dictionary = REGIONS[i]
-		_draw_region(reg, cell_rect[String(reg["id"])], visited, corpses_by_room)
+		var rect: Rect2 = cell_rect[String(reg["id"])]
+		var rooms: Array = _rooms_by_region.get(String(reg["id"]), [])
+		var any_seen := false
+		for rid in rooms:
+			if visited.has(rid):
+				any_seen = true
+				break
+		var rname := RegionCard.region_name(String(reg["id"]))
+		var name_max := rect.size.x - 8.0 - 26.0
+		var avail_h := rect.size.y - NODE_ZONE - 3.0
+		var sz := uniform_name_size
+		while sz > 9 and (_text_w(rname, sz, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(sz, any_seen) > avail_h):
+			sz -= 1
+		uniform_name_size = mini(uniform_name_size, sz)
+	for i in REGIONS.size():
+		var reg: Dictionary = REGIONS[i]
+		_draw_region(reg, cell_rect[String(reg["id"])], visited, corpses_by_room, uniform_name_size)
 	# Kısayol çizgileri (altın kesikli): kartların ÜSTÜNE değil, kartlar arasındaki boşluğa.
 	for key in shortcuts:
 		var found: Array = []
@@ -484,15 +501,15 @@ func _dashed(a: Vector2, b: Vector2, col: Color) -> void:
 		t += 11.0
 
 
-func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room: Dictionary) -> void:
+func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room: Dictionary, uniform_name_size: int = -1) -> void:
 	var rooms: Array = _rooms_by_region.get(String(reg["id"]), [])
 	var seen := 0
 	for rid in rooms:
 		if visited.has(rid):
 			seen += 1
 	var any_seen := seen > 0
-	var tone := 1.0 if any_seen else 0.45
-	draw_rect(rect, Color(INK, 0.07 if any_seen else 0.02), true)
+	var tone := 1.0 if any_seen else 0.62
+	draw_rect(rect, Color(INK, 0.07 if any_seen else 0.03), true)
 	draw_rect(rect, Color(INK, tone), false, 2.0)
 	_dbg("card", String(reg["id"]), rect)
 	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
@@ -501,7 +518,7 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 	# Ad: genişlik (mühür elmasına değmeden) VE yükseklik (düğüm bölgesine inmeden) sınırına göre küçülür.
 	var name_max := rect.size.x - 8.0 - 26.0
 	var avail_h := rect.size.y - NODE_ZONE - 3.0
-	var name_size: int = UiTheme.HINT
+	var name_size: int = uniform_name_size if uniform_name_size > 0 else UiTheme.HINT
 	while name_size > 9 and (_text_w(rname, name_size, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(name_size, any_seen) > avail_h):
 		name_size -= 1
 	rname = _fit_text(rname, name_size, name_max, any_seen)

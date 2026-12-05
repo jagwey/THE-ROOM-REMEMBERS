@@ -68,10 +68,12 @@ func _draw() -> void:
 			corpses.append(to_local((c as Node2D).global_position).x)
 	for p in _puffs:
 		var pos: Vector2 = p[0] + Vector2(sin(_t * 0.6 + p[2]) * 8.0, cos(_t * 0.4 + p[2]) * 4.0)
-		var a := 0.22 + 0.08 * sin(_t * 1.3 + p[2])
+		## an3 #5: eşmerkezli, düşük alfa (dış 0.06 / iç 0.18); üst üste binince düz kırmızı leke olmaz.
+		var k := 1.0 + 0.3 * sin(_t * 1.3 + p[2])
 		for cx in corpses:
 			var d := absf(pos.x - float(cx))
 			if d < safe_radius:
-				a *= clampf((d - safe_radius * 0.6) / (safe_radius * 0.4), 0.0, 1.0)
-		if a > 0.01:
-			draw_circle(pos, float(p[1]), Color(0.72, 0.08, 0.16, a))
+				k *= clampf((d - safe_radius * 0.6) / (safe_radius * 0.4), 0.0, 1.0)
+		if k > 0.05:
+			draw_circle(pos, float(p[1]), Color(Palette.CRIMSON, 0.06 * k))
+			draw_circle(pos, float(p[1]) * 0.55, Color(Palette.CRIMSON, 0.18 * k))

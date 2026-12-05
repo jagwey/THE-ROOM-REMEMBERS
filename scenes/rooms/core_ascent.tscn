@@ -54,7 +54,7 @@ relic_id = "ascent_echo"
 dialogue_room = &"core_ascent"
 dialogue_set = &"echo"
 evidence_title = "Son Basamak"
-evidence_body = "Son merdiven aynı anda yankıyı, iki yeteneği ve gölgenin tuttuğu mührü istiyor."
+evidence_body = "Son merdiven Ruh Kesimi, Gölge Atılması ve yankıyı birlikte istiyor."
 
 [node name="EchoAltar" type="Area2D" parent="Interactive"]
 position = Vector2(810, 288)
@@ -117,7 +117,7 @@ locked_line = "Önce yankının durduğu basamağı dinlemeliyim."
 soul_refusal_line = "Ruh Kesimi olmadan bu basamaktan geçemem. Yasak Kanat'ta öğrenmeliyim."
 dash_refusal_line = "Gölge Atılması olmadan perdeye varamam. Ayna Tapınağı'nda öğrenmeliyim."
 evidence_title = "Gidelim"
-evidence_body = "İki yetenek ve yankı birleşince gölge son mührü tuttu. Birlikte mühür odasına geçeriz."
+evidence_body = "İki yetenek ve yankıyla kapı açıldı. Shilda ile mühür odasına geçeriz."
 
 [node name="AscentStairs" type="Area2D" parent="Interactive"]
 position = Vector2(440, 288)

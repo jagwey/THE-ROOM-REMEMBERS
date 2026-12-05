@@ -506,7 +506,7 @@ const LIFE_LINES := [
 	"Çiçeği bırakanı hatırlamıyorum.",
 	"Bu beden benim ama ben içinde değilim.",
 	"Yine unuttum ama oda unutmadı.",
-	"Bir ses, bir dahaki sefere sağa bakma, dedi.",
+	"Bir ses, bir dahaki sefere yavaş yürü, dedi.",
 ]
 
 
@@ -714,6 +714,8 @@ func _persist_position() -> void:
 			c["position"] = {"x": global_position.x, "y": global_position.y}
 			break
 	_recompute_plates()
+	if is_inside_tree():
+		get_tree().call_group("vine_gate", "_check_burn")
 	SaveManager.save_game()
 
 

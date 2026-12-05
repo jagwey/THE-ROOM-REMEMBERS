@@ -10,6 +10,7 @@ var _verifying: bool = false
 
 
 func _ready() -> void:
+	add_to_group("page_puzzle")
 	layer = 25
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -65,6 +66,12 @@ func open_puzzle() -> void:
 	visible = true
 	UiGate.set_story(true)
 	_sync_labels()
+
+
+func close_puzzle() -> void:
+	if _verifying:
+		return
+	_hide_puzzle()
 
 
 func _hide_puzzle() -> void:
@@ -149,7 +156,7 @@ func _success_flow() -> void:
 	UiGate.set_story(false)
 	DialogueManager.say("Noroi", "Kaydı sen mi sildin?")
 	DialogueManager.say("Shilda", "Hayır. Kazıyan ben değilim, kopyasını sakladım.")
-	DialogueManager.say("Noroi", "O zaman neden sakladın?")
+	DialogueManager.say("Noroi", "Neden kopyasını tuttun?")
 	DialogueManager.say("Shilda", "Biri gelip soracak diye.")
 	DialogueManager.say("Shilda", "Yetki kaydı sağdaki kapının ardında.")
 	var heard: bool = await DialogueManager.dialogue_finished

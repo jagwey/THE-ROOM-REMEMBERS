@@ -4,8 +4,8 @@
     "balcony_rail": [
       {"s": "Noroi", "t": "Korkuluk soğuk. Aşağıda hiçbir şey yok, yalnız sis."},
       {"s": "@shilda", "t": "Düşme. Seni tutacak halim yok."},
-      {"s": "Noroi", "t": "Sanki bir şey söylemek istiyorsun ama söylemiyorsun."},
-      {"s": "@shilda", "t": "Yanlış anladın. Burada seslenecek kimse yok."}
+      {"s": "Noroi", "t": "Bir şey diyecek gibisin."},
+      {"s": "@shilda", "t": "Demeyeceğim. Aşağıya bakma."}
     ]
   }
 }

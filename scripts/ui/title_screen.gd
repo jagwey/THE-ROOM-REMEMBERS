@@ -294,8 +294,6 @@ func _build_settings_page(parent: Control) -> void:
 	p.add_theme_constant_override("separation", 6)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(p)
-	if menu != null:
-		_page_label(p, menu.how_to_play_text(), UiTheme.HINT)
 	var audio_row := HBoxContainer.new()
 	audio_row.add_theme_constant_override("separation", 6)
 	p.add_child(audio_row)
@@ -320,6 +318,8 @@ func _build_settings_page(parent: Control) -> void:
 		refresh_settings())
 	_fs_button = _button(p, "Tam Ekran (F11)", func(): menu.toggle_fullscreen())
 	_fs_button.visible = not OS.has_feature("mobile") and not MobileInputManager.is_touch_ui()
+	if menu != null:
+		_page_label(p, menu.how_to_play_text(), UiTheme.HINT)
 	_button(page, "< Geri", func(): _show_page(&"main"))
 
 
@@ -341,12 +341,6 @@ func _build_confirm_page(parent: Control) -> void:
 func _build_credits_panel() -> void:
 	_credits_panel = GothicModalPanel.new()
 	_credits_panel.setup("JENERİK", Vector2(460, 320), &"menu", 0.7)
-	var inner := _credits_panel.get_node_or_null("Frame/Inner") as Control
-	if inner:
-		inner.offset_left = 26
-		inner.offset_right = -26
-		inner.offset_top = 32
-		inner.offset_bottom = -26
 	_credits_panel.body.clip_contents = true
 	add_child(_credits_panel)
 	_credits_scroll = CreditsScroll.new()
@@ -551,7 +545,7 @@ class _Atmos extends Control:
 		for i in 7:
 			_fog.append({"x": randf(), "y": randf_range(0.55, 0.95), "w": randf_range(0.35, 0.6), "v": randf_range(0.006, 0.016), "ph": randf() * TAU})
 		for i in 9:
-			_flowers.append({"x": 0.42 + 0.58 * float(i) / 8.0 + randf_range(-0.03, 0.03), "s": randf_range(0.42, 0.62), "ph": randf() * TAU})
+			_flowers.append({"x": 0.42 + 0.40 * float(i) / 8.0 + randf_range(-0.02, 0.02), "s": randf_range(0.42, 0.62), "ph": randf() * TAU})
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():

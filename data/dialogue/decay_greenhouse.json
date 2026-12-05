@@ -9,7 +9,7 @@
       {"s": "Noroi", "t": "Yani orada ölmem gerek."},
       {"s": "@shilda", "t": "Bir beden yeter. Bu serayı birlikte açarız."},
       {"s": "Noroi", "t": "Tamam. Gölgeyi izliyorum."},
-      {"s": "@shilda", "t": "Duvarın ötesinde benden kaçacaksın. Şimdilik değil."}
+      {"s": "@shilda", "t": "İlerideki duvarda beni aşman gerekecek. Şimdilik yürü."}
     ],
     "greenhouse_roots": [
       {"s": "Noroi", "t": "Saksıların dibi çatlamış. Kökler camdan dışarı sızmış."},
@@ -17,7 +17,7 @@
       {"s": "Noroi", "t": "Bana bakan biri var gibi. Sen misin, çiçekler mi?"},
       {"s": "@shilda", "t": "İkisi de. Bakmayı hiç bırakmadım, sen fark etmedin."},
       {"s": "Noroi", "t": "Neden hep ışığın kenarındasın?"},
-      {"s": "@shilda", "t": "Işığa girersem sönerim. Bana kalan tek yer kenar."},
+      {"s": "@shilda", "t": "Işık bana iyi gelmiyor. Kenarda dururum."},
       {"s": "Noroi", "t": "Çiçekleri neden bu kadar iyi biliyorsun?"},
       {"s": "@shilda", "t": "Biri bana sulamayı öğretmişti. Sonra bırakmayı da öğretti."}
     ],
@@ -26,10 +26,10 @@
       {"s": "@shilda", "t": "Dışarıdan her şey canlı görünür. İçeri girince anlarsın."},
       {"s": "Noroi", "t": "Bu seraya ilk gelişim değil, değil mi?"},
       {"s": "@shilda", "t": "Senin için ilk değil. Benim için de."},
-      {"s": "Noroi", "t": "Ölsem de buraya dönüyorum. Seni bulmak için mi?"},
-      {"s": "@shilda", "t": "Yolun buraya çıkıyor çünkü ben buradayım. Başka türlü olamazdı."},
-      {"s": "Noroi", "t": "Yalnız hissetmediğimi söylemek istedim."},
-      {"s": "@shilda", "t": "Bunu bana söyleme. Alışırım."}
+      {"s": "Noroi", "t": "Hep buraya dönüyorum."},
+      {"s": "@shilda", "t": "Yol buraya çıkıyor. Benim suçum değil."},
+      {"s": "Noroi", "t": "En azından burada biri var."},
+      {"s": "@shilda", "t": "Alışma. İleride işin zorlaşacak."}
     ]
   }
 }

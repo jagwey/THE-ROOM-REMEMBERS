@@ -607,7 +607,7 @@ func on_interact(_by: Node) -> void:
 	if st["weight"] and st["code"] and st["echo"] and not st["trusted"] and not bool(GameState.player_progress_knowledge.get("keeper_trust_offered", false)):
 		DialogueManager.say(GameState.keeper_speaker_name(), "Bana… güvenebilir misin?")
 		DialogueManager.say("Noroi", "…Güveniyorum.")
-		DialogueManager.say(GameState.keeper_speaker_name(), "O zaman Çekirdek'e git. Birlikte mühürleyelim.")
+		DialogueManager.say(GameState.keeper_speaker_name(), "O zaman Çekirdek'e git. Mührü birlikte kıralım.")
 		await _await_dialogue_or_smoke()
 		GameState.player_progress_knowledge["keeper_trust_offered"] = true
 		GameState.add_vigil_trust(1)
@@ -650,7 +650,7 @@ func _queue_stage_talk(room: String) -> void:
 	elif room.begins_with("core"):
 		DialogueManager.say("Shilda", "Sona yaklaştık.")
 		DialogueManager.say("Noroi", "Korkuyor musun?")
-		DialogueManager.say("Shilda", "Evet. Ama bu sefer yalnız değilim.")
+		DialogueManager.say("Shilda", "Evet. Bu sefer sen varsın.")
 	else:
 		DialogueManager.say("Shilda", "Buradan uzak dur.")
 		DialogueManager.say("Noroi", "Neden?")

@@ -200,19 +200,28 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+const _FINAL_SEQUENCE := preload("res://scripts/story/final_sequence.gd")
+
+
+func _is_ending_active() -> bool:
+	return EndingManager.current != EndingManager.Ending.NONE or _FINAL_SEQUENCE.is_running or UiGate.current_layer() == UiGate.Layer.ENDING
+
+
 func _on_go_back() -> void:
 	var frame := Engine.get_process_frames()
 	if frame - _last_back_frame < 3:
 		return
 	_last_back_frame = frame
+	if _is_ending_active():
+		return
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("cancel_seal_code") and hud.has_method("is_seal_code_open") and hud.is_seal_code_open():
 		hud.cancel_seal_code()
 		return
-	var page_puzzle := get_tree().get_first_node_in_group("page_puzzle")
-	if page_puzzle and page_puzzle.visible and page_puzzle.has_method("close_puzzle"):
-		page_puzzle.close_puzzle()
-		return
+	for page_puzzle in get_tree().get_nodes_in_group("page_puzzle"):
+		if page_puzzle.visible and page_puzzle.has_method("close_puzzle"):
+			page_puzzle.close_puzzle()
+			return
 	var menu := get_tree().get_first_node_in_group("session_menu")
 	var journal := get_tree().get_first_node_in_group("journal_ui")
 	if journal and journal.visible:
@@ -314,7 +323,7 @@ func _try_autosave(open_menu: bool) -> bool:
 	var menu := get_tree().get_first_node_in_group("session_menu")
 	if menu and menu.has_method("is_title_open") and menu.is_title_open():
 		return false
-	if DeathManager.is_dying or UiGate.current_layer() == UiGate.Layer.ENDING:
+	if DeathManager.is_dying or _is_ending_active():
 		return false
 	if _unsafe_to_autosave():
 		_schedule_pending_save()

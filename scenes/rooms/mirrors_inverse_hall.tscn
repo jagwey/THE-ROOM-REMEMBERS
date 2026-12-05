@@ -116,9 +116,9 @@ script = ExtResource("lore")
 lore_id = &"inverse_3"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üçüncü satır silik: “Yanlış sırada bütün aynalar söner.”", "Noroi|Çizgiyi geçmeden aynalar ışımaz.")
+lines = PackedStringArray("Noroi|Üçüncü satır silik: “Yanlış sırada bütün aynalar söner.”", "Noroi|Salonun sonundaki taşa basmadan aynalar ışımaz.")
 evidence_title = "Ters Salon Notu, Üçüncü Satır"
-evidence_body = "Üç adım: Ayna, Yansıma, Gölge. Çizgiyi geçmeden aynalar ışımaz."
+evidence_body = "Üç adım: Ayna, Yansıma, Gölge. Salonun sonundaki taşa basmadan aynalar ışımaz."
 evidence_section = "izler"
 
 [node name="InverseGate" type="StaticBody2D" parent="Interactive"]
@@ -190,4 +190,4 @@ recall_line = "Ayna beni sunağa geri çağırıyor."
 twist_label = "Sunağa dönüş"
 intro_line = "Yansımadan sonra ayna beni sunağa geri çağıracak. Ana ayna ondan sonra yanar."
 reward_title = "Yankı Sınavı: Ters Salon"
-reward_body = "Ayna sırayı tersten okudu ve seni tanıdı. Yansıma bu kez senden önce yürümedi."
+reward_body = "Ayna sırayı tersten okudu. Yansıma bu kez arkanda kaldı."

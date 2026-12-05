@@ -139,7 +139,7 @@ layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 128.0
-offset_bottom = -4.0
+offset_bottom = -8.0
 horizontal_scroll_mode = 0
 
 [node name="DetailBody" type="RichTextLabel" parent="BookRoot/RightPage/Scroll"]
@@ -147,7 +147,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.239, 0.071, 0.125, 1)
-theme_override_constants/line_separation = 4
+theme_override_constants/line_separation = 2
 theme_override_font_sizes/normal_font_size = 16
 bbcode_enabled = true
 fit_content = true

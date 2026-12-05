@@ -65,6 +65,7 @@ var _last_interact_ms: int = -10000
 var _chosen_target: Node2D = null
 var _last_safe_floor_pos: Vector2 = Vector2.ZERO
 var _safe_floor_pos: Vector2 = Vector2.ZERO
+var _queued_swipe_dir: float = 0.0
 ## Giriş yönü (çarpışma sonrası hız değil): taşlar omuz itişi için bunu okur.
 var input_x: float = 0.0
 ## control_invert bölgesi: yatay eksen ters. Oda çıkışı/ölüm/yeniden doğuşta sıfırlanır.
@@ -652,10 +653,16 @@ func _on_attack() -> void:
 	CurseManager.add_curse(CURSE_PER_SWING)
 
 
+func set_swipe_dash_dir(screen_dir: float) -> void:
+	_queued_swipe_dir = signf(screen_dir)
+
+
 func _on_dash() -> void:
 	if _input_locked or UiGate.blocks_combat():
+		_queued_swipe_dir = 0.0
 		return
 	if _state == &"dash" or _state == &"attack" or _dash_cd > 0.0:
+		_queued_swipe_dir = 0.0
 		return
 	_state = &"dash"
 	_dash_timer = DASH_TIME
@@ -665,7 +672,14 @@ func _on_dash() -> void:
 	_play_sfx(&"dash")
 	## v1.19.5: yetenek kullanımı laneti besler.
 	CurseManager.add_curse(CURSE_PER_SHADOW_DASH if has_shadow_dash() else CURSE_PER_DASH)
-	_dash_dir = _facing if absf(MobileInputManager.get_move_axis().x) < 0.1 else signf(MobileInputManager.get_move_axis().x)
+	if _queued_swipe_dir != 0.0:
+		_dash_dir = -_queued_swipe_dir if invert_x else _queued_swipe_dir
+		_queued_swipe_dir = 0.0
+	else:
+		var mx := MobileInputManager.get_move_axis().x
+		if invert_x:
+			mx = -mx
+		_dash_dir = _facing if absf(mx) < 0.1 else signf(mx)
 	if _dash_dir == 0.0:
 		_dash_dir = _facing
 	face_direction(_dash_dir)
@@ -704,6 +718,8 @@ func _on_interact() -> void:
 			return
 		_last_interact_target = target
 		_last_interact_ms = now
+		if not target.is_in_group("echo_altar"):
+			get_tree().call_group("echo_altar", "notify_player_interact")
 		if target.has_method("on_interact"):
 			target.on_interact(self)
 		elif target.has_method("apply_push"):

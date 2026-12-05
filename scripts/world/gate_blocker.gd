@@ -183,6 +183,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _apply(open: bool) -> void:
+	var was_visible := visible
 	collision_layer = 0 if open else 1
 	if has_meta("room_saved_layer"):
 		set_meta("room_saved_layer", 0 if open else 1)
@@ -190,7 +191,45 @@ func _apply(open: bool) -> void:
 		shape.set_deferred("disabled", open)
 	visible = not open
 	if sprite:
+		if open and was_visible and is_inside_tree() and get_parent() != null and sprite.texture != null:
+			_spawn_open_ghost()
 		sprite.modulate = Color(1, 1, 1, 0.0) if open else Color(1, 1, 1, 1)
+
+
+func _spawn_open_ghost() -> void:
+	var par := get_parent()
+	if par is CanvasItem and not (par as CanvasItem).is_visible_in_tree():
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = sprite.texture
+	ghost.texture_filter = sprite.texture_filter
+	ghost.scale = sprite.scale
+	ghost.flip_h = sprite.flip_h
+	ghost.global_position = sprite.global_position
+	ghost.z_index = z_index
+	par.add_child(ghost)
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.28)
+	tw.tween_callback(ghost.queue_free)
+	var puff := CPUParticles2D.new()
+	puff.global_position = sprite.global_position
+	puff.amount = 12
+	puff.lifetime = 0.45
+	puff.one_shot = true
+	puff.explosiveness = 0.85
+	puff.direction = Vector2(0, -1)
+	puff.spread = 95.0
+	puff.initial_velocity_min = 18.0
+	puff.initial_velocity_max = 46.0
+	puff.gravity = Vector2(0, 60)
+	puff.scale_amount_min = 2.0
+	puff.scale_amount_max = 4.0
+	puff.color = Color(Palette.PALE_LILAC, 0.78)
+	puff.emitting = true
+	par.add_child(puff)
+	var clean := puff.create_tween()
+	clean.tween_interval(0.6)
+	clean.tween_callback(puff.queue_free)
 
 
 func _pulse_open() -> void:

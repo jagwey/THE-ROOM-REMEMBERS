@@ -29,7 +29,7 @@ var _jump_axis_button: Button
 var _touch_picker: GothicModalPanel
 var _layout_preview: Label
 var _layout_buttons: Array[Button] = []
-var _picker_jump: CheckButton
+var _picker_jump: Button
 var _picker_layout: int
 var _picker_confirm: Button
 var _after_picker: Callable
@@ -95,9 +95,15 @@ func _build_book_menu() -> void:
 	_menu_help = VBoxContainer.new()
 	right.add_child(_menu_help)
 	_ink_label(_menu_help, "Nasıl oynanır?", UiTheme.SPEAKER)
-	var help := "A/D ile yürü.\nSpace ile zıpla.\nE ile etkileş."
-	if MobileInputManager.is_touch_ui():
-		help = "Solda hareket.\nSağda zıplama, etkileşim ve saldırı."
+	## AN2-015: tuş/buton adları tek kaynaktan (MobileInputManager.control_name).
+	var mi := MobileInputManager
+	var help := "A/D yürü, %s zıpla, %s etkileş.\n%s saldırı, %s atılma, %s ruh gücü.\n%s günlük · Esc menü · Sunak: %s." % [
+		mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
+		mi.control_name(&"dash"), mi.control_name(&"skill"), mi.control_name(&"journal"), mi.control_name(&"interact")]
+	if mi.is_touch_ui():
+		help = "Solda hareket. Sağda %s, %s, %s.\nRuh: %s.\nAtılma: %s · Sağ üst: %s." % [
+			mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
+			mi.control_name(&"skill"), mi.control_name(&"dash"), mi.control_name(&"journal")]
 	_ink_label(_menu_help, help, UiTheme.HINT)
 
 	_settings_box = VBoxContainer.new()
@@ -182,9 +188,14 @@ func _settings_list(parent: Control, scroll: ScrollContainer) -> VBoxContainer:
 
 ## Başlık ayarlarında gösterilen ayrıntılı kontrol özeti.
 func how_to_play_text() -> String:
-	var text := "A/D ile yürü, W/Space ile zıpla. E etkileşim, Z saldırı, X atılma, Q yankı. I kitabı, Esc Menü sayfasını açar."
-	if MobileInputManager.is_touch_ui():
-		text = "Solda hareket. Sağda zıplama, etkileşim, saldırı, atılma ve yankı. Sağ üstteki kitap günlüğü ve menüyü açar."
+	var mi := MobileInputManager
+	var text := "A/D ile yürü, %s ile zıpla. %s etkileşim (yankı sunağı dahil), %s saldırı, %s atılma, %s ruh gücü. %s kitabı, Esc menüyü açar." % [
+		mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
+		mi.control_name(&"dash"), mi.control_name(&"skill"), mi.control_name(&"journal")]
+	if mi.is_touch_ui():
+		text = "Solda hareket. Sağda %s, %s ve %s. Ruh gücü: %s. Atılma: %s. Sağ üstteki %s düğmesi kitabı ve menüyü açar." % [
+			mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
+			mi.control_name(&"skill"), mi.control_name(&"dash"), mi.control_name(&"journal")]
 	return text + "\n\nÖlmek son değil. Bedenin odada kalır ve bulmacalara yardım eder."
 
 
@@ -275,10 +286,13 @@ func _build_touch_picker() -> void:
 		_layout_buttons.append(b)
 	_layout_preview = _touch_picker.add_label("", UiTheme.BODY)
 	_layout_preview.custom_minimum_size.y = 32
-	_picker_jump = CheckButton.new()
-	_picker_jump.text = "Joystick'i yukarı itince zıpla"
-	UiTheme.apply_label(_picker_jump, UiTheme.BODY, false)
+	## an3 #11: varsayılan CheckButton anahtarı yerine gotik buton + "Açık/Kapalı" metni.
+	_picker_jump = Button.new()
+	_picker_jump.toggle_mode = true
+	GothicModalPanel.style_button(_picker_jump, UiTheme.BODY)
+	_picker_jump.toggled.connect(func(_on: bool) -> void: _refresh_picker_jump_text())
 	_touch_picker.body.add_child(_picker_jump)
+	_refresh_picker_jump_text()
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	_touch_picker.body.add_child(actions)
@@ -297,11 +311,18 @@ func _request_start(action: Callable) -> void:
 		return
 	_after_picker = action
 	_picker_jump.button_pressed = GameSettings.touch_up_to_jump
+	_refresh_picker_jump_text()
 	_layout_buttons[GameSettings.touch_layout].set_pressed_no_signal(true)
 	_select_picker_layout(GameSettings.touch_layout)
 	move_child(_touch_picker, -1)
 	_touch_picker.show()
 	_focus(_layout_buttons[_picker_layout])
+
+
+func _refresh_picker_jump_text() -> void:
+	if _picker_jump == null:
+		return
+	_picker_jump.text = "Joystick yukarı = zıpla: %s" % ("Açık" if _picker_jump.button_pressed else "Kapalı")
 
 
 func _select_picker_layout(layout: int) -> void:

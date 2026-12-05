@@ -42,7 +42,10 @@ func _draw() -> void:
 	for i in 7:
 		var x := sin(_t * 2.0 + float(i)) * 6.0
 		var a := 0.35 + 0.25 * sin(_t * 3.0 + float(i) * 0.7)
-		draw_line(Vector2(x - 8.0 + float(i) * 2.6, 0), Vector2(-x + float(i) * 2.0 - 6.0, -height), Color(0.85, 0.1, 0.25, a), 2.0)
+		draw_line(Vector2(x - 8.0 + float(i) * 2.6, 0), Vector2(-x + float(i) * 2.0 - 6.0, -height), Color(Palette.CRIMSON, a), 3.0)
+	## an3 #5: perdeyi yere ve tavana bağlayan 8×8 taş ankrajlar.
+	draw_rect(Rect2(-4.0, -8.0, 8.0, 8.0), Palette.DEEP_STONE)
+	draw_rect(Rect2(-4.0, -height, 8.0, 8.0), Palette.DEEP_STONE)
 
 
 func _touch(b: Node) -> void:

@@ -32,6 +32,8 @@ func _ready() -> void:
 		## Alan zemin hizasında (y+32); görsel diğer plakalarla aynı yükseklikte dursun,
 		## yoksa zemin şeridi (z 2) plakayı örter ve oyuncu onu göremez.
 		_sprite.position = Vector2(0, -22)
+		## V2-001: alan 14 px yukarı; yoksa üst kenar (y+12) zeminde duran oyuncudan ~0.006 px aşağıda kalır.
+		cs.position = Vector2(0, -14)
 	else:
 		add_to_group("echo_lever")
 		collision_layer = 8

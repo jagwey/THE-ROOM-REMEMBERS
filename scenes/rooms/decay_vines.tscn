@@ -458,7 +458,7 @@ texture_path = "res://assets/props/red_flower.png"
 sprite_scale = 0.5
 dialogue_room = &"decay_vines"
 dialogue_set = &"vine_hold"
-repeat_line = "Noroi|Sarmaşık çiçeği sarmış. Boğmuyor, tutuyor."
+repeat_line = "Noroi|Sarmaşık çiçeğin sapına dolanmış."
 
 [node name="MemoryFragments" type="Node2D" parent="Interactive"]
 script = ExtResource("mem_shrine")

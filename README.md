@@ -34,11 +34,11 @@
   <img src="media/readme/divider.svg" alt="" width="760" />
 </p>
 
-## 🕯️ Uyanıyorsun. Adın Yok. Duvarlar Seni Tanıyor.
+## 🕯️ Uyanıyorsun. Saat durmuş. Duvarlar seni tanıyor.
 
 > *"Soğuk taş zemin, durmuş bir saat, karanlıkta parlayan kızıl çiçekler… Her ölümde hafızan silinir; ama **oda hiçbir şeyi unutmaz**."*
 
-**THE ROOM REMEMBERS**, ölümün bir ceza değil, **dünyayı değiştiren bir bulmaca aracına** dönüştüğü karanlık gotik bir 2D aksiyon-gizem oyunudur.
+**THE ROOM REMEMBERS**, ölüp geride bıraktığın bedenlerle bulmaca çözdüğün 2D bir aksiyon-gizem oyunu.
 
 Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan devasa bir yeraltı tesisinde bulursun. **Altı farklı bölge** ve **47 bağlantılı oda** boyunca geçmişinin parçalarını toplar, kilitli mühürleri açar ve karanlık koridorlarda seni sessizce izleyen figürün niyetini çözmeye çalışırsın.
 

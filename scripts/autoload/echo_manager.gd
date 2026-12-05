@@ -52,7 +52,7 @@ var _catalog: Dictionary = {
 		"journal": {
 			"section": "izler",
 			"title": "Yarığın sayısı",
-			"body": "Rüyamda gördüm: 3 — 1 — 4. Aklım bilmiyor ama ellerim biliyor.",
+			"body": "Yarıktan gelen ses: 3-1-4. Önceki bir ölümümden kalmış olmalı.",
 			"kind": "evidence",
 		},
 		"memory_code": "314",

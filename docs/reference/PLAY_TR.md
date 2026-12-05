@@ -15,9 +15,9 @@
 | **Yürü** | `WASD` / `Yön Tuşları` | Sol Sanal Joystick (Sabit / Yüzen) |
 | **Zıpla** | `W` / `Space` / `Yukarı` | Sağ HUD — **Zıpla (`^`)** |
 | **Saldır (3'lü Kombo)** | `Z` / `J` | Sağ Alt — **Kılıç** |
-| **Dash / Gölge Atılması** | `X` / `K` | Sağ Alt — **Dash** |
+| **Dash / Gölge Atılması** | `X` / `K` | Sağ yarıda **yana kaydır** |
 | **Etkileş / İt / Konuş** | `E` / `F` | Sağ Orta — **El (`Interact`)** |
-| **Yetenek (Ruh Kesimi)** | `C` / `L` | Sağ HUD — **Ruh Kesimi (`Skill`)** |
+| **Yetenek (Ruh Kesimi)** | `Q` / `C` | Sağ Alt — **Kılıcı basılı tutup bırak** |
 | **Günlük & Harita** | `I` / `Tab` | Sağ Üst — **Günlük (Kitap)** |
 | **Duraklat / Menü** | `Esc` | Sağ Üst — **Menü** / Android Geri Tuşu |
 
