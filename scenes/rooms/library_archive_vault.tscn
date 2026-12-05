@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/echo_altar.gd" id="altar"]
@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/echo_trial.gd" id="trial"]
+[ext_resource type="Texture2D" path="res://assets/layers/bookshelf.png" id="decor_0"]
+[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="decor_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/column.png" id="decor_2"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(32, 88)
@@ -34,6 +37,30 @@ doors = [{"x": 40.0, "to": "library_upper_stacks", "spawn": "from_library_archiv
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
 position = Vector2(640, 288)
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="ShelfL" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(545, 229)
+texture = ExtResource("decor_0")
+
+[node name="ShelfR" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(622, 229)
+texture = ExtResource("decor_0")
+flip_h = true
+
+[node name="FloorBooks" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(590, 272)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("decor_1")
+
+[node name="Column" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(775, 229)
+texture = ExtResource("decor_2")
 
 [node name="Interactive" type="Node2D" parent="."]
 

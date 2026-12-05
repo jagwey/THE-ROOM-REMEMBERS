@@ -62,7 +62,7 @@ func on_interact(_by: Node) -> void:
 func _draw() -> void:
 	if pips <= 0:
 		return
-	var col := Color(1.0, 0.86, 0.55, 1.0) if _lit else Color(0.95, 0.32, 0.38, 0.95)
+	var col := Palette.IVORY if _lit else Color(0.78, 0.36, 0.42, 0.95)
 	var span := float(pips - 1) * 6.0
 	for i in pips:
 		draw_circle(Vector2(-span * 0.5 + float(i) * 6.0, -40.0), 2.4, col)

@@ -9,6 +9,32 @@ const FRAME_INVENTORY := "res://assets/panels/inventory.png"
 ## Atlas bölgeleri (320x180 kaynak içindeki çerçeve) ve 9-dilim kenar payları.
 const MENU_REGION := Rect2(86, 2, 148, 174)
 const INVENTORY_REGION := Rect2(70, 2, 180, 176)
+## AN3-010: menu.png içindeki 5 hazır slot plakası (bölgeye göre) — TILE kenarları plaka
+## çizgisi tekrarlamasın diye iç zemin rengiyle silinmiş, yuvasız alt bölge üretilir.
+const MENU_SLOT_RECT := Rect2i(28, 20, 93, 137)
+const MENU_INTERIOR := Color8(30, 20, 32, 253)
+
+static var _menu_slotless: Texture2D
+
+
+## Yuvasız MENU_REGION dokusu (bir kez üretilir, önbelleğe alınır).
+static func menu_slotless_texture() -> Texture2D:
+	if _menu_slotless != null:
+		return _menu_slotless
+	var src: Texture2D = load(FRAME_MENU)
+	var img := src.get_image()
+	if img == null:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = src
+		atlas.region = MENU_REGION
+		return atlas
+	if img.is_compressed():
+		img.decompress()
+	img = img.get_region(Rect2i(MENU_REGION))
+	img.convert(Image.FORMAT_RGBA8)
+	img.fill_rect(MENU_SLOT_RECT, MENU_INTERIOR)
+	_menu_slotless = ImageTexture.create_from_image(img)
+	return _menu_slotless
 
 var dim: ColorRect
 var frame: NinePatchRect
@@ -35,11 +61,14 @@ func setup(title: String, panel_size: Vector2, variant: StringName = &"menu", di
 
 	frame = NinePatchRect.new()
 	frame.name = "Frame"
-	var atlas := AtlasTexture.new()
 	var inv := variant == &"inventory"
-	atlas.atlas = load(FRAME_INVENTORY if inv else FRAME_MENU)
-	atlas.region = INVENTORY_REGION if inv else MENU_REGION
-	frame.texture = atlas
+	if inv:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load(FRAME_INVENTORY)
+		atlas.region = INVENTORY_REGION
+		frame.texture = atlas
+	else:
+		frame.texture = menu_slotless_texture()
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	frame.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE
 	frame.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE

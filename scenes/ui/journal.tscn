@@ -24,9 +24,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -270.0
-offset_top = -145.0
-offset_right = 270.0
+offset_left = -241.0
+offset_top = -155.0
+offset_right = 241.0
 offset_bottom = 165.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -108,7 +108,7 @@ offset_top = 37.0
 horizontal_scroll_mode = 0
 
 [node name="EntryList" type="VBoxContainer" parent="BookRoot/LeftPage/Scroll"]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4

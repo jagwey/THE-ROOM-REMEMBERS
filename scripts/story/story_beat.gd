@@ -261,7 +261,7 @@ func _mirrors_unbroken() -> void:
 	DialogueManager.say("Shilda", "Evet. Bir gölgeden ancak bu gelirdi: tek bir çiçek.")
 	DialogueManager.say("Noroi", "Beni içeri sen mi çektin? Dürüst ol.")
 	DialogueManager.say("Shilda", "Çekmedim. Ama o kapıdan geçtiğini görünce sevindim, inkâr edemem.")
-	DialogueManager.say("Noroi", "Sen sevindin. Ben on iki kez öldüm.")
+	DialogueManager.say("Noroi", "Sen sevindin. %s" % _deaths_line())
 	DialogueManager.say("Shilda", "Biliyorum. Her seferinde saydım, ben unutmayayım diye.")
 	if GameState.is_shilda_trusted():
 		DialogueManager.say("Noroi", "Seni yargılamıyorum. Yalnız artık hiçbir şeyi saklama.")
@@ -374,3 +374,23 @@ func _evidence(eid: String, title: String, body: String, kind: String, section: 
 	EchoManager.journal_updated.emit()
 
 	preload("res://scripts/world/lore_point.gd").learn_authority_code_if_ready()
+
+## Noroi'nin gerçek ölüm sayısı ("Ben dört kez öldüm."); sayı yoksa sabit anlatı satırı.
+func _deaths_line() -> String:
+	var n := int(GameState.player_progress_knowledge.get("deaths", 0))
+	if n <= 0:
+		return "Ben on iki kez öldüm."
+	return "Ben %s kez öldüm." % _tr_number(n)
+
+
+func _tr_number(n: int) -> String:
+	var ones: Array[String] = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+	var tens: Array[String] = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
+	if n >= 100:
+		return str(n)
+	var parts: PackedStringArray = []
+	if n >= 10:
+		parts.append(tens[int(n / 10)])
+	if n % 10 > 0:
+		parts.append(ones[n % 10])
+	return " ".join(parts)

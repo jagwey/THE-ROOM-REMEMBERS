@@ -195,16 +195,16 @@
 | 3 | `scripts/ui/portrait_medallion.gd:71` | AN3-008: "???" portre neredeyse siyah | `shilda_unknown` tint ≥ (0.76,0.72,0.86), vignette ≤ 0.35 | P1 | yapıldı |
 | 4 | `scenes/ui/curse_vfx.tscn` SealIndicator + `scripts/ui/curse_vfx.gd:84-88` | AN3-010: seal kayması, fısıltı/RoomHeader çakışması | `PRESET_TOP_RIGHT`; fısıltı `offset_top 44` | P1 | yapıldı |
 | 5 | `scripts/world/curse_cloud.gd:64-77`, `curse_barrier.gd:41-46` | AN3-011: debug-küre bulut, ince çizgi bariyer | Yumuşak doku/eşmerkezli düşük alpha; `Palette.CRIMSON` 3 px + taş ankraj | P1 | yok |
-| 6 | `scenes/rooms/{awakening_s_room,library_archive_vault,experiment_twin_lab,core_last_record}.tscn` | AN3-012: klon prop düzeni | 01A ve 35A için özgün yerleşim | P1 | yok |
+| 6 | `scenes/rooms/{awakening_s_room,library_archive_vault,experiment_twin_lab,core_last_record}.tscn` | AN3-012: klon prop düzeni | 01A ve 35A için özgün yerleşim | P1 | yapıldı (FIX-2: her odaya ayrı `Decor` katmanı, oynanış düğümleri yerinde) |
 | 7 | `scripts/ui/hud_controller.gd:105`, TargetChip stili; `scripts/ui/hud_touch_button.gd:61-83` | AN3-013: kapı arkasında HUD alpha 0.32, yuvarlak chip, AA halka | `OCCLUDED_ALPHA 0.45-0.55`; chip r≤4 / 1 px GOLD_DIM; `draw_arc(..., false)` | P1 | kısmi |
 | 8 | `scripts/world/blood_thorn.gd:41` | AN3-017: diken = kristal siluet | Ayrı piksel diken (`draw_colored_polygon`, DARK_RED/CRIMSON) | P1 | yok |
 | 9 | `scripts/world/gate_blocker.gd` `_apply` | AN3-020: kapı anında kayboluyor | 0.28 sn ghost fade + parçacık `Palette.PALE_LILAC` | P2 | yapıldı |
-| 10 | `scripts/ui/gothic_modal_panel.gd` NinePatch | AN3-016: kenar esneme | `MENU_REGION` slotsuz alt bölge + `AXIS_STRETCH_MODE_TILE` | P2 | kısmi (TILE var, region yok) |
+| 10 | `scripts/ui/gothic_modal_panel.gd` NinePatch | AN3-016: kenar esneme | `MENU_REGION` slotsuz alt bölge + `AXIS_STRETCH_MODE_TILE` | P2 | yapıldı (FIX-2: slotsuz runtime doku `menu_slotless_texture()`, TILE korunuyor) |
 | 11 | `scripts/ui/session_menu.gd:278` | AN3-016: varsayılan CheckButton | `style_button` ile "Açık/Kapalı" metin toggle | P2 | yok |
-| 12 | `scripts/ui/journal_ui.gd:36` + `scenes/ui/journal.tscn` BookRoot | AN3-016: atlas 2.80×/2.42× orantısız | BookRoot 386×256 veya 579×384 | P2 | yok |
+| 12 | `scripts/ui/journal_ui.gd:36` + `scenes/ui/journal.tscn` BookRoot | AN3-016: atlas 2.80×/2.42× orantısız | BookRoot 386×256 veya 579×384 | P2 | yapıldı (FIX-2: 482×320 = 2.5×; 386 sekmelere dar, 384 yükseklik 360 tabanı aşıyor) |
 | 13 | `scenes/ui/hud.tscn` Continue | AN3-023: Continue kutu ortasında | Sağ-alt çapa | P2 | yapıldı |
 | 14 | `scripts/story/final_sequence.gd:303` | AN3-024: etiket pervaz üstünde | y 62 | P2 | yapıldı |
-| 15 | `scripts/autoload/palette.gd:21-29`, `hud_controller.gd:1423` | AN3-015: neon tintler, soul label mavi | Desatüre + Romen rakamı ipucu; `Palette.PALE_LILAC` | P2 | kısmi |
+| 15 | `scripts/autoload/palette.gd:21-29`, `hud_controller.gd:1423` | AN3-015: neon tintler, soul label mavi | Desatüre + Romen rakamı ipucu; `Palette.PALE_LILAC` | P2 | yapıldı (FIX-2: taş tonlu tintler; Romen rakamı çözüm sırası ele vereceği için eklenmedi; soul label zaten PALE_LILAC) |
 | 16 | `scripts/world/echo_altar.gd` MirrorLever (WT) | V3-002: crystal.png + palet dışı mavi | Ayrı siluet + PALE_LILAC | P2 | yeni sorun |
 
 **Öncelik sırası:** önce #1 (tek P0), sonra P1'ler #2-#8. P2'ler WT ekran doğrulamasından (V3-005) sonra ele alınmalı.

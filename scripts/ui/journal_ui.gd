@@ -33,6 +33,7 @@ var _list_offset: int = 0
 
 ## Ceset dönüşümü iz türlerinin Türkçe adları; bilinmeyen tür "İz".
 const TRACE_KIND_TR := {"flower": "Çiçek İzi", "silhouette": "Silüet İzi", "stain": "Leke İzi"}
+## AN3-012: BookRoot 482x320 = atlasın 2.5 katı (193x128 oranı korunur, 360 taban yüksekliğe sığar).
 const JOURNAL_ATLAS := Rect2(63, 2, 193, 128)
 const INK := Color(0.239, 0.071, 0.125)
 const INK_SOFT := Color(0.36, 0.17, 0.22)
@@ -234,7 +235,7 @@ func _rebuild_list() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.clip_text = false
-		b.custom_minimum_size = Vector2(170, 26)
+		b.custom_minimum_size = Vector2(148, 26)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_ALL
 		UiTheme.apply_label(b, UiTheme.BODY, false)
@@ -253,7 +254,7 @@ func _add_stats_row() -> void:
 	var l := Label.new()
 	l.text = "Kayıtlar %d/%d · Sınavlar %d/%d · Anılar %d/%d" % [NookRecordScript.count(), NookRecordScript.TOTAL, EchoTrialScript.count(), EchoTrialScript.TOTAL, MemoryShrineScript.count(), MemoryShrineScript.TOTAL]
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(170, 0)
+	l.custom_minimum_size = Vector2(148, 0)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_color_override("font_color", INK_SOFT)
 	UiTheme.apply_label(l, UiTheme.HINT, false)

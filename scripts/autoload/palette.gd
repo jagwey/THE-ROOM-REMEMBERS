@@ -17,13 +17,14 @@ const SHIELD_BLUE_DOWN := Color(0.75, 0.85, 1.0, 0.12)
 const SOLVED_GREEN := Color(0.6, 0.9, 0.7, 1.0)
 
 ## Sıra taşı ipuçları: renk körlüğü için hem ton hem parlaklık değişir.
+## AN3-015: gotik taş/mücevher tonları; neon yok, komşu taşlar parlaklıkla da ayrışır.
 const SEQUENCE_TINTS: Array[Color] = [
-	Color(0.82, 0.70, 0.45),
-	Color(0.52, 0.56, 0.72),
-	Color(0.54, 0.68, 0.58),
-	Color(0.72, 0.34, 0.40),
-	Color(0.56, 0.68, 0.74),
-	Color(0.62, 0.48, 0.70),
-	Color(0.78, 0.54, 0.36),
-	Color(0.84, 0.78, 0.82),
+	Color("#C79A63"), # paslı kehribar
+	Color("#6E7F94"), # küllü arduvaz
+	Color("#7C8F78"), # soluk yosun
+	Color("#9E3B4B"), # kan kırmızısı
+	Color("#E1D3D1"), # fildişi
+	Color("#8A7398"), # alacakaranlık moru
+	Color("#A8765A"), # pas
+	Color("#AB98A9"), # soluk lila
 ]

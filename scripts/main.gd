@@ -182,8 +182,10 @@ func _play_intro() -> void:
 		GameState.set_story_flag(&"intro_completed")
 		GameState.player_progress_knowledge["awakening_mystery_seen"] = true
 		return
-	else:
+	elif RoomManager.get_active_room_id() == &"awakening":
 		DialogueManager.say("", "Yine bu yatak. Oda saydı. Sen unuttun.")
+		DialogueManager.say("Noroi", "Bir şey eksik. Duvarlar hatırlıyor.")
+	else:
 		DialogueManager.say("Noroi", "Bir şey eksik. Duvarlar hatırlıyor.")
 
 

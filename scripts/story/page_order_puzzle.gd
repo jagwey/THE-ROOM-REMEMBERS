@@ -158,7 +158,7 @@ func _success_flow() -> void:
 	DialogueManager.say("Shilda", "Hayır. Kazıyan ben değilim, kopyasını sakladım.")
 	DialogueManager.say("Noroi", "Neden kopyasını tuttun?")
 	DialogueManager.say("Shilda", "Biri gelip soracak diye.")
-	DialogueManager.say("Shilda", "Yetki kaydı sağdaki kapının ardında.")
+	DialogueManager.say("Shilda", "Yetki kaydı kütüphanede değil. Deney hücrelerini geçince bulursun.")
 	var heard: bool = await DialogueManager.dialogue_finished
 	if heard:
 		PuzzleManager.mark_solved(&"library_page_order")
