@@ -85,4 +85,4 @@ texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.45
 dialogue_room = &"decay_shilda_wall"
 dialogue_set = &"wall_marks"
-repeat_line = "Noroi|Duvarda aynı boyda parmak izleri. Hepsi yukarı uzanıyor."
+repeat_line = "Noroi|Duvarda tırnak izleri var. Hepsi aynı yüksekliğe çıkıyor."

@@ -25,6 +25,6 @@ func on_interact(_by: Node) -> void:
 	if seen.has("awakening_rift_echo"):
 		GameState.learn_memory_code("awakening", "314")
 		SaveManager.save_game()
-		DialogueManager.say("Noroi", "Yankıyı yeniden duydum: 3 — 1 — 4, mühre bunu yazacağım.")
+		DialogueManager.say("Noroi", "Yankıyı yeniden duydum: 3-1-4. Mühre bunu yazacağım.")
 		return
 	DialogueManager.say("Noroi", "Önce geçitteki taşın yankısını dinlemeliyim.")

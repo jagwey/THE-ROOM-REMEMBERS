@@ -15,11 +15,11 @@
       {"s": "Noroi", "t": "Saksıların dibi çatlamış. Kökler camdan dışarı sızmış."},
       {"s": "@shilda", "t": "Bu sera benden de eski. Biri girince çiçekler ona doğru eğilir."},
       {"s": "Noroi", "t": "Bana bakan biri var gibi. Sen misin, çiçekler mi?"},
-      {"s": "@shilda", "t": "İkisi de. Bakmayı hiç bırakmadım, sen fark etmedin."},
+      {"s": "@shilda", "t": "İkisi de. Ben hep buralardaydım, sen yeni fark ettin."},
       {"s": "Noroi", "t": "Neden hep ışığın kenarındasın?"},
       {"s": "@shilda", "t": "Işık bana iyi gelmiyor. Kenarda dururum."},
       {"s": "Noroi", "t": "Çiçekleri neden bu kadar iyi biliyorsun?"},
-      {"s": "@shilda", "t": "Biri bana sulamayı öğretmişti. Sonra bırakmayı da öğretti."}
+      {"s": "@shilda", "t": "Yıllardır buradayım. Çiçeklerden başka ilgilenecek ne vardı?"}
     ],
     "greenhouse_glass": [
       {"s": "Noroi", "t": "Camın arkasında kırmızı yapraklar var. Dışarıdakilerden daha canlı."},

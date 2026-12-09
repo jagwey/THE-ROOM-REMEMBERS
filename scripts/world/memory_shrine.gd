@@ -28,7 +28,7 @@ const DATA := {
 		"frags": {
 			"a": "Mart 1923. Serada ilk fide öldü; kimse nedenini bulamadı.",
 			"b": "Nisan 1923. Toprağa baktım: kökler suyu çekmiyor, çürüyordu.",
-			"c": "Mayıs 1923. Müdür serayı kapattı. Notlarımı bana bıraktı.",
+			"c": "Mayıs 1923. Müdür serayı kapattı, notlarımı bana bıraktı.",
 		},
 		"order": ["a", "b", "c"],
 		"body": "1923 baharı. Seradaki çürüme S.'nin notlarında başladı; sera kapatıldı.",

@@ -6,8 +6,8 @@
       {"s": "@shilda", "t": "Burada çok yazıldı. Çoğu yanlış yazıldı."},
       {"s": "Noroi", "t": "Hangi kayda inanayım?"},
       {"s": "@shilda", "t": "Kâğıt yalan söyleyebilir. Ben o geceyi yaşadım."},
-      {"s": "Noroi", "t": "Sana inanıyorum. Biraz da korkarak."},
-      {"s": "@shilda", "t": "Korkunun yarısı akıldır, ondan vazgeçme."}
+      {"s": "Noroi", "t": "Sana inanıyorum. Ama buradan hâlâ emin değilim."},
+      {"s": "@shilda", "t": "İyi yapıyorsun. Burada dikkatsiz olan fazla dayanmaz."}
     ]
   }
 }

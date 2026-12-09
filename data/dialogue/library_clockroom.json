@@ -11,7 +11,7 @@
     ],
     "clock_1995": [
       {"s": "Noroi", "t": "Bu saat 1995'te durmuş, akrebi dokuzda kalmış."},
-      {"s": "Noroi", "t": "1995. Girdiğim yıl."},
+      {"s": "Noroi", "t": "1995… Bu yıl bana tanıdık geliyor ama çıkaramıyorum."},
       {"s": "@shilda", "t": "Saatler kendi kendine durmaz. O gün biri durdurdu."},
       {"s": "Noroi", "t": "Kim?"},
       {"s": "@shilda", "t": "Kayıtları tutan. Adını kimse bilmiyordu."},
@@ -26,7 +26,7 @@
       {"s": "Noroi", "t": "Sen ise hâlâ yürüyorsun. Ya da süzülüyorsun."},
       {"s": "@shilda", "t": "Dışarıda sayılmam, içeride de. Arada bir yerdeyim."},
       {"s": "Noroi", "t": "Fark ettim: bana kızmayı bıraktın."},
-      {"s": "@shilda", "t": "Sana hiç kızmadım. Kendime kızıyordum, sen de yanlış yerdeydin."}
+      {"s": "@shilda", "t": "Sana değildi. Sadece burada birini daha görmek istemedim."}
     ],
     "clock_photo": [
       {"s": "Noroi", "t": "Camın altında tozlu bir fotoğraf. Sıradaki herkesin yüzü silinmiş."},

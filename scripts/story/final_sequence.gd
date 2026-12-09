@@ -98,7 +98,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["Shilda", "Ne?"],
 		["X", "Her şeyi kaydettim."],
 		["Noroi", "Bizi burada bıraktın."],
-		["X", "Bırakmadım. İzledim. Kayıt böyle daha temiz."],
+		["X", "Bırakmadım, izledim. Kayıt böyle daha temiz."],
 		["Shilda", "O gün bir kaza değil miydi?"],
 		["X", "Hayır, Shilda."],
 	])
@@ -120,7 +120,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["X", "İhtiyacım olan şeyi aldım."],
 		["Shilda", "Bizi neden kurtarmadınız?"],
 		["X", "Çünkü henüz işiniz bitmemişti."],
-		["Noroi", "Artık gölge değiliz. Bizden ne istiyorsun?"],
+		["Noroi", "Mührü kırdık. Bizden ne istiyorsun?"],
 		["X", "Diğer kapılar sizsiz açılmaz."],
 	])
 	await _portal_leave()
@@ -128,14 +128,14 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		await _say([
 			["Shilda", "Noroi… beni duyuyor musun?"],
 			["Noroi", "Duyuyorum; bu sefer adın aklımda kalacak."],
-			["Shilda", "O zaman yürü. Oda bizi bekleyemez."],
+			["Shilda", "O zaman yürü. Geri dönemeyiz."],
 			["Shilda", "Bu kez yanında yürüyorum."],
 		])
 		GameState.set_story_flag(&"final_together", true)
 	else:
-		var apart_line := "Duyuyorum, ama sana hâlâ tam güvenemiyorum."
+		var apart_line := "Duyuyorum. Ama sana hâlâ güvenmiyorum."
 		if bool(GameState.player_progress_knowledge.get("trusted_keeper", false)):
-			apart_line = "Duyuyorum. Sana güveniyorum, ama gerçeği hâlâ bilmiyorum."
+			apart_line = "Duyuyorum. Sana güveniyorum ama her şeyi hâlâ bilmiyorum."
 		await _say([
 			["Shilda", "Noroi… duyuyor musun?"],
 			["Noroi", apart_line],

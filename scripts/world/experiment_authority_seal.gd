@@ -12,4 +12,4 @@ func _requirements_met() -> bool:
 
 func _on_solved() -> void:
 	GameState.set_world_flag(&"mirrors_unlocked", true)
-	LorePointScript.record_evidence("ev_authority", "Yetki masası", "Yetki masasındaki imza kazınmış; kayıtta silik bir fısıltı izi kaldı. Mühür üç hanelik bir kodla açıldı. Düzeni kimin kurduğu okunmuyor.", "gunluk")
+	LorePointScript.record_evidence("ev_authority", "Yetki masası", "İmza kazınmış, mühür üç haneli kodla açıldı. Düzeni kimin kurduğu hâlâ okunmuyor.", "gunluk")

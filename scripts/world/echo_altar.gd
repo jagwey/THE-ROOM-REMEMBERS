@@ -339,7 +339,7 @@ func _on_switch_changed(_active: bool) -> void:
 	if cam and cam.has_method("zoom_to"):
 		cam.zoom_to(1.22, 1.4)
 	SaveManager.save_game()
-	DialogueManager.say("Noroi", "Yankım geçmişi tuttu; ben yeni bir adım attım.")
+	DialogueManager.say("Noroi", "Yankım yerini tuttu, kilit açıldı.")
 	DialogueManager.say("Noroi", solved_text)
 	_refresh_label()
 

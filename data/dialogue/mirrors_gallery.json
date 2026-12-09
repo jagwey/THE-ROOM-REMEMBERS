@@ -9,26 +9,26 @@
       {"s": "Noroi", "t": "O yüzden aynı soruyu tekrar tekrar soruyorum."},
       {"s": "@shilda", "t": "Ben her seferinde sustum. Artık susmayacağım."},
       {"s": "Noroi", "t": "Susmak seni mi koruyordu?"},
-      {"s": "@shilda", "t": "Beni değil. Yalnız seni, daha az acı çek diye."},
-      {"s": "Noroi", "t": "Acıyı benim yerime kimse seçemez."},
-      {"s": "@shilda", "t": "Biliyorum. Bu yüzden artık seçmiyorum, sana bırakıyorum."},
-      {"s": "Noroi", "t": "Sağdaki ayna kırılmamış. Orada yüzleşelim."}
+      {"s": "@shilda", "t": "Seni korur sandım. Bilmezsen daha kolay kalkarsın diye."},
+      {"s": "Noroi", "t": "Benden saklayarak beni koruyamazsın."},
+      {"s": "@shilda", "t": "Anladım. Bundan sonra ne biliyorsam söylerim."},
+      {"s": "Noroi", "t": "Sağdaki ayna sağlam kalmış. Orada konuşalım."}
     ],
     "gallery_cracks": [
       {"s": "Noroi", "t": "Bu camın çatlakları bir yüz gibi. Kadın yüzü."},
       {"s": "@shilda", "t": "Bakma. Kendi yüzümü bu camda unuttum, görmek istemiyorum."},
       {"s": "Noroi", "t": "Ben bakarsam?"},
-      {"s": "@shilda", "t": "O zaman sadece sen görürsün. Ben görmemiş olurum."},
-      {"s": "Noroi", "t": "Üzgün ama güzel."},
-      {"s": "@shilda", "t": "Susar mısın artık?"}
+      {"s": "@shilda", "t": "Bak. Yine de bana anlatma."},
+      {"s": "Noroi", "t": "Yorgun görünüyor. Uzun süre beklemiş gibi."},
+      {"s": "@shilda", "t": "Yeter. Yürüyelim."}
     ],
     "gallery_count": [
       {"s": "Noroi", "t": "Camların altında eski bir sayı kazınmış: 12."},
-      {"s": "@shilda", "t": "On iki ölüm. Her biri bir cam, her camda sen."},
-      {"s": "Noroi", "t": "Her camda ben ölüyordum. Sen izliyordun."},
-      {"s": "@shilda", "t": "Evet. Her biri için bir şey söylemek istedim."},
-      {"s": "Noroi", "t": "Şimdi söyleyebilirsin."},
-      {"s": "@shilda", "t": "«Üzgünüm.» On iki kez; ne fazla, ne eksik."}
+      {"s": "@shilda", "t": "Senden önce on iki ölüm. Her biri bir camda kaldı."},
+      {"s": "Noroi", "t": "Benden önce gelenler. Hepsini sen gördün."},
+      {"s": "@shilda", "t": "Gördüm. Oda adlarını sildi, sayıyı ben kazıdım."},
+      {"s": "Noroi", "t": "Neden sayıyı bıraktın?"},
+      {"s": "@shilda", "t": "Buradan geçtikleri bilinsin diye. On iki kişi."}
     ]
   }
 }

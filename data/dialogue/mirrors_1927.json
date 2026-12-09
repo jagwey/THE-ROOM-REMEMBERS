@@ -2,7 +2,7 @@
   "room": "mirrors_1927",
   "sets": {
     "echo": [
-      {"s": "Noroi", "t": "Gece kendi kendine oynuyor. Müdahale edemiyorum."},
+      {"s": "Noroi", "t": "Gece önümde tekrarlanıyor. Müdahale edemiyorum."},
       {"s": "Noroi", "t": "Bir kadın bağırıyor, ses kesiliyor, saat duruyor."},
       {"s": "@shilda", "t": "O kadın bendim. Dokunma, bu gece sadece izlenir."},
       {"s": "Noroi", "t": "Seni kurtaramıyorum."},
@@ -10,7 +10,7 @@
       {"s": "Noroi", "t": "Yanındayım. Gitmiyorum."},
       {"s": "@shilda", "t": "Biliyorum. Bu geceyi ilk kez yalnız izlemiyorum."},
       {"s": "Noroi", "t": "Camın ardında biri var, elinde defter."},
-      {"s": "@shilda", "t": "Yüzünü hiç görmedim. Yalnız sesini."},
+      {"s": "@shilda", "t": "Yüzünü hiç görmedim. Sadece sesini duydum."},
       {"s": "X", "t": "Not: denek geceyi izledi, müdahale etmedi."},
       {"s": "Noroi", "t": "Seni duyuyorum, kimsin sen?"},
       {"s": "X", "t": "İzlemeye devam edeceğim."},
@@ -23,9 +23,9 @@
       {"s": "Noroi", "t": "Ay yok ama oda aydınlık. Işık nereden geliyor?"},
       {"s": "@shilda", "t": "1927 gecesi böyle başladı. Işık önce geldi, çığlık sonra."},
       {"s": "Noroi", "t": "O gece bu odada kaç kişi vardı?"},
-      {"s": "@shilda", "t": "Üç. Ben, bir yığın evrak ve camın ardındaki biri."},
-      {"s": "Noroi", "t": "Evrak sayılmaz."},
-      {"s": "@shilda", "t": "Bana sayılırdı. Evrak sessizdi, ben de."}
+      {"s": "@shilda", "t": "İki. Ben ve camın ardındaki."},
+      {"s": "Noroi", "t": "Kapıyı o mu kilitledi?"},
+      {"s": "@shilda", "t": "Kilit sesi camın öte yanından geldi. Sonra ışık söndü."}
     ],
     "night_pen": [
       {"s": "Noroi", "t": "Yerde ezilmiş bir kalem. Ucu kırık, mürekkebi taze."},

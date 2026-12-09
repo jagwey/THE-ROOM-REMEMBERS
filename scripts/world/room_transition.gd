@@ -343,7 +343,7 @@ func on_interact(by: Node) -> void:
 		if _nooks_missing():
 			msg = "Kayıtlar %d/%d. Geri dönüş köşelerinde eksik kayıtlar var." % [NookCount.count(), required_nooks]
 		elif _ability_blocked():
-			msg = "Kapının ardında kırmızı bir perde var; Gölge Atılması'nı Ayna Tapınağı'nda öğrenince dönmeliyim."
+			msg = "Ardında kırmızı perde var; Ayna Tapınağı'ndan Gölge Atılması'nı alınca dönerim."
 		## Ruh mührü: yetenek yoksa "nerede bulunur", varsa "nasıl açılır" söylenir (genel varyantlar yanıltmasın).
 		elif String(required_puzzle).begins_with("soul_seal"):
 			var has_slash := bool(GameState.player_progress_knowledge.get("ability_soul_slash", false))

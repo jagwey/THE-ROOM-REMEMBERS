@@ -6,7 +6,7 @@ const LorePointScript := preload("res://scripts/world/lore_point.gd")
 const PAGE_COUNT := 3
 const PAGE_ART := preload("res://assets/trr_refresh/decay/cistern_page.png")
 const SOLVE_ID := &"decay_cistern"
-const DIARY_EVIDENCE := "Sarnıçtaki sayfalar altmış sekiz yıl önce yazılmış. Bir el yazmış, su silememiş."
+const DIARY_EVIDENCE := "Sarnıçtaki sayfalar altmış sekiz yıl önceden kalma. Su bile mürekkebi silememiş."
 
 @export var page_id: int = 1
 ## Doluysa sayfa yalnız bu su seviyesindeyken alınabilir (çukur dibi: 0).

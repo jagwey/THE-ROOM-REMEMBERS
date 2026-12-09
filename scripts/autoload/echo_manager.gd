@@ -20,7 +20,7 @@ var _catalog: Dictionary = {
 		"journal": {
 			"section": "notlar",
 			"title": "İlk düşüş",
-			"body": "Bir fısıltı: Oraya gitme. Sonra boşluk. Beden orada kaldı; ben değil.",
+			"body": "Bir fısıltı: Oraya gitme; sonra boşluk. Beden orada kaldı, ben değil.",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -44,7 +44,7 @@ var _catalog: Dictionary = {
 		"evidence_id": "ev_rift_314",
 		"lines": [
 			["Yankı", "Kırmızı halka. Zemin yalan söylüyor."],
-			["Yankı", "Üç çatlak. Bir nefes. Dört kalp atışı."],
+			["Yankı", "Üç çatlak, bir nefes, dört kalp atışı."],
 			["Yankı", "Sayı: üç, bir, dört."],
 			["Noroi", "Yarıktan kendi sesim geliyor. Bu ölümden değil, bir öncekinden."],
 			["Noroi", "Unutmuşum ama oda unutmamış."],
@@ -67,7 +67,7 @@ var _catalog: Dictionary = {
 		"journal": {
 			"section": "izler",
 			"title": "Halkanın ilk hanesi",
-			"body": "Dürbünün camında eski Noroi'nin yolu ve halkanın ilk hanesi var: 3. Gerisini başka yerde aramalıyım.",
+			"body": "Dürbünde eski yolum ve halkanın ilk hanesi görünüyor: 3. Gerisini ileride aramalıyım.",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -82,7 +82,7 @@ var _catalog: Dictionary = {
 		"journal": {
 			"section": "izler",
 			"title": "Silme Emri",
-			"body": "Anılarımın silinmesi için bir imza atılmış, ama imza kazınmış. Bir gölge söz vermiş: ben unutursam o hatırlayacak.",
+			"body": "Silme emrinin altındaki imza kazınmış. Bir gölge söz vermiş: ben unutursam o hatırlayacak.",
 			"kind": "evidence",
 		},
 		"memory_code": "",

@@ -13,8 +13,8 @@
       {"s": "@shilda", "t": "On iki kez. On ikisinde de camın bu yanındaydım."},
       {"s": "Noroi", "t": "Bu defterdeki Denek 14 benim. Bunu hep biliyordun."},
       {"s": "@shilda", "t": "Hep. Her seferinde adını söyledim, duymadın."},
-      {"s": "Noroi", "t": "Duymamak mı, yoksa duyup unutmak mı daha kötü, bilmiyorum."},
-      {"s": "@shilda", "t": "Ağlayamıyorum bile. Gölge ağlamaz."},
+      {"s": "Noroi", "t": "Sesin titriyor."},
+      {"s": "@shilda", "t": "Gölge ağlamaz. Sadece sesim kısılıyor."},
       {"s": "Noroi", "t": "Masanın önünde biri dikilmiş gibi bir iz var. Yüzü yok."},
       {"s": "@shilda", "t": "Daha fazla bakma. Gerisini çekirdekte kendin görürsün."},
       {"s": "Noroi", "t": "Cam karardı, yankı sustu."}
@@ -25,15 +25,15 @@
       {"s": "Noroi", "t": "Kurşun kalemle yazılanlar senin elinden mi?"},
       {"s": "@shilda", "t": "Birkaçı. Ötekileri yazan imzasını kazıttı."},
       {"s": "Noroi", "t": "Seninle o kişi arasında ne vardı?"},
-      {"s": "@shilda", "t": "Bir cam. Bazen bu çok şey demek."}
+      {"s": "@shilda", "t": "Bir cam. Hiç aynı tarafa geçmedik."}
     ],
     "obs_file": [
       {"s": "Noroi", "t": "Dosyanın son sayfası boş. Sadece tek satır var: «Denek 14 gönüllüdür.»"},
-      {"s": "Noroi", "t": "Gönüllüymüşüm. Yani buraya yine kendim geldim."},
+      {"s": "Noroi", "t": "Gönüllüymüşüm. Kimse beni zorla getirmemiş."},
       {"s": "@shilda", "t": "Geldin. Nedenini bana hiç söylemedin."},
       {"s": "Noroi", "t": "Sen de mi bilmiyorsun?"},
       {"s": "@shilda", "t": "Bilseydim saklamazdım."},
-      {"s": "Noroi", "t": "Sözün neye yarar bilmem. Yine de tutacağını sanıyorum."}
+      {"s": "Noroi", "t": "İnanıyorum. Zaten saklasan da yakında çıkar."}
     ]
   }
 }

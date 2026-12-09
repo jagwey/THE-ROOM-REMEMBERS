@@ -220,7 +220,7 @@ script = ExtResource("lore")
 lore_id = &"passage_ring_sign"
 texture_path = "res://assets/props/curse.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üç halka, üç çentik sayısı. Yankı taşı sırayı fısıldıyor.", "Noroi|Önce halkalarla kilidi aç, sonra bedenimi basamağa bırak.")
+lines = PackedStringArray("Noroi|Üç halka, üç çentik sayısı. Yankı taşı sırayı fısıldıyor.", "Noroi|Önce halkalarla kilidi açıp sonra bedenimi basamağa bırakmalıyım.")
 repeat_line = "Noroi|Önce yankı, sonra halkalar. Sonra basamak."
 
 [node name="RingShrine" type="Node2D" parent="Interactive"]

@@ -62,9 +62,9 @@ func _on_enter(body: Node) -> void:
 		DialogueManager.say("Shilda", "Ama önce göster bana: benden kaçabilir misin?")
 		DialogueManager.say("Shilda", "Gözlerim kızarınca atıl. Son adımda kenara çekil.")
 	else:
-		DialogueManager.say("Shilda", "Yine mi. Atıl.")
+		DialogueManager.say("Shilda", "Yine mi? Atıl.")
 	if fails >= 3:
-		DialogueManager.say("Shilda", "Duvar yoruldu. Bir çarpma yeter. Kenara çekil.")
+		DialogueManager.say("Shilda", "Duvar iyice çatladı. Bir çarpma daha yeter, kenara çekil.")
 	elif fails == 2:
 		DialogueManager.say("Shilda", "Boş yana atıl. İkinci çarpma taşı indirir.")
 	elif fails == 1:
@@ -84,5 +84,5 @@ func _on_wall_broken(_id: StringName) -> void:
 	PuzzleManager.mark_solved(puzzle_id)
 	GameState.player_progress_knowledge["shilda_wall_trust"] = true
 	DialogueManager.say("Shilda", "…Affet. Seni incitmek istemedim.")
-	DialogueManager.say("Shilda", "Bazen gerçeğe giden yol duvardan geçer.")
+	DialogueManager.say("Shilda", "Geçit açıldı. Arkasındakini kendin gör.")
 	SaveManager.save_game()

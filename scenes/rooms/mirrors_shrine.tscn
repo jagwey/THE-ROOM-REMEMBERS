@@ -72,7 +72,7 @@ grant_world_flag = &"seal_shard_2"
 title = "2. Mühür Parçası"
 texture_path = "res://assets/props/seal.png"
 tint = Color(1, 0.75, 0.8, 1)
-lines = PackedStringArray("Noroi|Mührün öteki yarısında benim adım yazıyor.", "Noroi|İki ad, bir mühür. Çekirdek'i ancak birlikte kırarız.")
+lines = PackedStringArray("Noroi|Mührün öteki yarısında benim adım yazıyor.", "Noroi|İki ad, bir mühür. Çekirdek'teki mührü ancak birlikte kırarız.")
 
 [node name="ShrineEcho" type="Area2D" parent="Interactive"]
 position = Vector2(160.0, 288.0)
@@ -81,7 +81,7 @@ npc_id = &"echo_shrine"
 idle_anim = "echo_idle"
 walk_anim = "echo_walk"
 ghostly = true
-dialogue_sets = PackedStringArray("Yansıma|Her döngüde buraya kadar geldin. Her seferinde Shilda'ya kılıç kaldırdın.;;Yansıma|Bu sefer başka bir şey dene.", "Yansıma|Ona güvenirsen mührü birlikte kırarsınız. Güvenmezsen o kapıdan tek yürürsün.")
+dialogue_sets = PackedStringArray("Yansıma|Her döngüde buraya kadar geldin. Her seferinde Shilda'dan kaçtın.;;Yansıma|Bu sefer başka bir şey dene.", "Yansıma|Mührü tek başına kıramazsın. Ona güvenip güvenmemek bundan sonrasını değiştirir.")
 
 [node name="seal_mirrors_shrine" type="Marker2D" parent="Spawns"]
 position = Vector2(330, 288)

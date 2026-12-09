@@ -7,7 +7,7 @@
       {"s": "@shilda", "t": "O çiçek benimdi. Cebine ben koydum."},
       {"s": "Noroi", "t": "Demek bu kapıdan kendi ayaklarımla girdim. Unutmuşum."},
       {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı. Bunu neden yaptım?"},
-      {"s": "@shilda", "t": "Bilmiyorum. Yanındaydım, gitmeni istemedim."},
+      {"s": "@shilda", "t": "Bilmiyorum. Kapıdan geçtiğinde buradaydım, tek bildiğim bu."},
       {"s": "Noroi", "t": "Peki neden çiçek? Neden cebime?"},
       {"s": "@shilda", "t": "Bir şey seninle kalsın diye. Unutsan bile sende dursun."},
       {"s": "Noroi", "t": "Son hane: sekiz."}
@@ -15,7 +15,7 @@
     "coat": [
       {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı var."},
       {"s": "Noroi", "t": "Denek 14'ün eşyası, yani benim."},
-      {"s": "Noroi", "t": "Palto bana göre dikilmiş. Yakası hâlâ özenle katlı."},
+      {"s": "Noroi", "t": "Palto tam bedenime göre. Yakası hâlâ özenle katlı."},
       {"s": "@shilda", "t": "Kabul günü ben katlamıştım. Üşümezsin diye."},
       {"s": "Noroi", "t": "Gölgeler palto katlamaz."},
       {"s": "@shilda", "t": "Gölgeyken de katlanır. Uzun sürer, o kadar."},
@@ -28,8 +28,8 @@
       {"s": "@shilda", "t": "Onlar çıkamadı. Kapı yalnızca seni geri gönderdi."},
       {"s": "Noroi", "t": "Neden ben?"},
       {"s": "@shilda", "t": "Çünkü sen unutsan da dönüyorsun. Ötekiler dönmedi."},
-      {"s": "Noroi", "t": "Bunu övgü diye mi söylüyorsun?"},
-      {"s": "@shilda", "t": "Hayır. Öyle olduğu için."}
+      {"s": "Noroi", "t": "Bu iyi bir şey mi?"},
+      {"s": "@shilda", "t": "İyi demedim. Ama hâlâ buradasın."}
     ],
     "intake_slip": [
       {"s": "Noroi", "t": "Kabul formunun arka yüzünde küçük bir çizim: iki el."},
@@ -37,8 +37,8 @@
       {"s": "@shilda", "t": "Ön yüz kayıt içindi. Arkaya ben çizdim."},
       {"s": "Noroi", "t": "Neden arka yüze?"},
       {"s": "@shilda", "t": "Eski alışkanlık. Burada her şey kayıt altındaydı."},
-      {"s": "Noroi", "t": "O zaman sana bir teşekkür borcum var."},
-      {"s": "@shilda", "t": "Borç değil. Sen hatırla yeter; hatırlayamazsan ben hatırlarım."}
+      {"s": "Noroi", "t": "Bunu benim için sakladın. Sağ ol."},
+      {"s": "@shilda", "t": "Teşekküre gerek yok. Yeter ki bu sefer unutma."}
     ]
   }
 }

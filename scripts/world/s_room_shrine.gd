@@ -5,12 +5,12 @@ extends "res://scripts/world/sequence_shrine.gd"
 const FLAG := "s_room_epilogue"
 
 const EXCHANGE := [
-	["Shilda", "Bu oda benim insan zamanımdı. Burada defter tutardım."],
+	["Shilda", "İnsanken burası benim odamdı. Defterimi burada tutardım."],
 	["Noroi", "Duvardaki her sayfa senin elinden geçmiş."],
 	["Shilda", "Lanet bu defterin yarım kaldığı yerde başladı, Noroi."],
-	["Noroi", "O zaman yarımı tamamlarız. Ben kaydı sürdürürüm."],
-	["Shilda", "Ortak bir işimiz var: bu odayı unutuluştan çıkarmak."],
-	["Noroi", "Birlikte. Bölüm bitmedi; kapılar hâlâ bizi bekliyor."],
+	["Noroi", "O zaman yarım kalanı tamamlarız. Kaydı ben sürdürürüm."],
+	["Shilda", "Bu kez unutmadan çıkarız. Her satırı yanımıza alırız."],
+	["Noroi", "Birlikte. Kapılar hâlâ önümüzde; işimiz bitmedi."],
 ]
 
 

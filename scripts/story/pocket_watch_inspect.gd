@@ -28,7 +28,7 @@ func on_interact(_by: Node) -> void:
 
 	_opening_hook()
 	DialogueManager.say("Noroi", "Saat durmuş ama içeriden hâlâ ses geliyor.")
-	DialogueManager.say("Noroi", "Akrep üçte, yelkovan on dörtte donmuş.")
+	DialogueManager.say("Noroi", "Saat üçü on dört geçe donmuş.")
 	await DialogueManager.dialogue_finished
 
 	if not bool(GameState.player_progress_knowledge.get("pocket_watch_seen", false)):

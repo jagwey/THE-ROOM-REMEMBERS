@@ -95,7 +95,7 @@ func _library_hall() -> void:
 
 		return
 
-	_evidence("ev_catalog_conflict", "Kazınmış imzalar", "Birçok kişi bu yere girmiş. Hepsinin kaydında imza kazınmış. En sonda bir yıl var: 1995.", "open_question", "notlar")
+	_evidence("ev_catalog_conflict", "Kazınmış imzalar", "Buraya birçok kişi girmiş; hepsinin kaydında imza kazınmış. En sonda bir yıl var: 1995.", "open_question", "notlar")
 
 	SaveManager.save_game()
 
@@ -165,8 +165,8 @@ func _cell_record(cell: String) -> void:
 			DialogueManager.say("Shilda", "Kurucu başlattı. Sen içeride kaldın.")
 			DialogueManager.say("Shilda", "Sesler bedenlerinden koptu. Oda onları sakladı.")
 			DialogueManager.say("Shilda", "Kimseyi feda etmeyeceğiz.")
-			DialogueManager.say("Shilda", "İleride bir devre yankını bekliyor.")
-			DialogueManager.say("Shilda", "Sen de diğerini açacaksın. Bu sefer birlikte.")
+			DialogueManager.say("Shilda", "İleride bir devre yankını bekliyor. Bir ucunu o tutar.")
+			DialogueManager.say("Shilda", "Ötekini sen açacaksın. Bu sefer tek başına değil.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 
@@ -186,7 +186,7 @@ func _cell_record(cell: String) -> void:
 
 		_:
 
-			_evidence("ev_cells_demo", "Hafıza bağı", "İçimdeki lanet bir deneyden doğmuş. Bir patlamadan sonra bozulmuş ve gelen herkese tutunmuş.", "evidence", "notlar")
+			_evidence("ev_cells_demo", "Hafıza bağı", "İçimdeki lanet bir hafıza deneyinden doğmuş; kapılar kapanınca gelen herkese tutunmuş.", "evidence", "notlar")
 
 	var ev: Dictionary = GameState.player_progress_knowledge.get("evidence", {})
 
@@ -204,9 +204,9 @@ func _experiment_circuit() -> void:
 
 		return
 
-	DialogueManager.say("Shilda", "Yankın anahtara varana dek devre sende. Sekiz saniye.")
+	DialogueManager.say("Shilda", "Yankın bir anahtarı tutarken ötekini sen açacaksın. Sekiz saniyen var.")
 
-	DialogueManager.say("Shilda", "Kaçırırsan yeniden dene. Bu oda affeder.")
+	DialogueManager.say("Shilda", "Kaçırırsan baştan al. Sunak yeniden kayıt tutar.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 
@@ -229,7 +229,7 @@ func _experiment_authority() -> void:
 	DialogueManager.say("Shilda", "Dosyanı kazıdılar. Ben satırı ezberledim, söz vermiştim.")
 	DialogueManager.say("Shilda", "Altmış sekiz yıl oldu. Kapı 1927'den beri kilitli.")
 	DialogueManager.say("Shilda", "Sen 1995'te geldin.")
-	DialogueManager.say("Noroi", "Bu kez kaçmayacağım, devam edelim.")
+	DialogueManager.say("Noroi", "Geri dönmeyeceğim. Devam edelim.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 
@@ -264,13 +264,13 @@ func _mirrors_unbroken() -> void:
 	DialogueManager.say("Noroi", "Sen sevindin. %s" % _deaths_line())
 	DialogueManager.say("Shilda", "Biliyorum. Her seferinde saydım, ben unutmayayım diye.")
 	if GameState.is_shilda_trusted():
-		DialogueManager.say("Noroi", "Seni yargılamıyorum. Yalnız artık hiçbir şeyi saklama.")
-		DialogueManager.say("Shilda", "Haklısın. Yanındayım; sırrı birlikte taşıyalım.")
+		DialogueManager.say("Noroi", "Seni suçlamıyorum. Ama artık benden bir şey saklama.")
+		DialogueManager.say("Shilda", "Artık saklamayacağım. Ne sorarsan söylerim.")
 		DialogueManager.say("Noroi", "Çekirdekte ne olursa olsun, ikimiz de aynı şeyi istiyoruz.")
-		DialogueManager.say("Shilda", "Bu odadan çıkmak ve kimin sustuğunu bulmak. Evet.")
+		DialogueManager.say("Shilda", "Bu odadan çıkmak, bunu kimin yaptığını bulmak.")
 	else:
-		DialogueManager.say("Noroi", "Kızgınım, evet. Ama kaçmayacağım.")
-		DialogueManager.say("Shilda", "Bana kızgınsın. Yine de yürü.")
+		DialogueManager.say("Noroi", "Sana güvenmiyorum ama yarım bırakmayacağım.")
+		DialogueManager.say("Shilda", "Güvenmen gerekmiyor. Yine de yürü.")
 		DialogueManager.say("Noroi", "Yürüyorum. Çekirdekte hesaplaşırız.")
 	var ok: bool = await DialogueManager.dialogue_finished
 	if not ok:
@@ -300,8 +300,8 @@ func _core_threshold() -> void:
 	DialogueManager.say("Shilda", "Bunu söyleyen ilk kişi değilsin.")
 	DialogueManager.say("Noroi", "Biliyorum.")
 	DialogueManager.say("Shilda", "Hayır. Henüz bilmiyorsun.")
-	DialogueManager.say("Shilda", "Yine de bu eşik bedenini isteyecek; ölümün boşa gitmeyecek.")
-	DialogueManager.say("Noroi", "Bulutun girişindeki kırmızı kristale iki kez dokunup bedenimi kalkan yapacağım.")
+	DialogueManager.say("Shilda", "Önümüzdeki eşik yine bedenini isteyecek. Hazır ol.")
+	DialogueManager.say("Noroi", "Bulutun ucundaki kristale dokunacağım. Bedenim geçidi açsın.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 
@@ -323,7 +323,7 @@ func _core_seal_chamber() -> void:
 		return
 
 	DialogueManager.say("Kayıt", "Deney başladı, kapı kapandı. Koruma mührü devreye girdi.")
-	DialogueManager.say("Noroi", "Silinen hafızalar burada kaldı, hiçbiri kayıp değil artık.")
+	DialogueManager.say("Noroi", "Silinen anılar burada tutulmuş. Hiçbiri yok olmamış.")
 
 	DialogueManager.say("Shilda", "Bağlar çekirdeğin başındaydı.")
 	DialogueManager.say("Shilda", "Üç bağ da kesildi.")

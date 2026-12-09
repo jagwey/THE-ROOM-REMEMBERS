@@ -1,5 +1,5 @@
 # PROGRESS
-Dal: main · Sürüm: v1.20.8 (versionCode 69)
+Dal: main · Sürüm: v1.20.9 (versionCode 70)
 
 ## Ajan defteri
 - Noroi v3 yeniden tasarım · antigravity → iptal: kullanıcı "ilk halini bozmucaz, yüzü düzelteceğiz sadece" dedi
@@ -20,6 +20,7 @@ Dal: main · Sürüm: v1.20.8 (versionCode 69)
 - Shilda portresi BEYAZ saça çevrildi (2026-12-05, kullanıcı kararı "Sadece beyaz zarif"; sprite esas, boy 216 cm) · ana thread / gflow nano-pro + rembg isnet-anime · `assets/portraits/portrait_shilda.png` (384×384 RGBA) · bitti: eski siyah hali `assets/_src/shilda_portrait_white/portrait_shilda_black_old.png`; kaynaklar `assets/_src/shilda_portrait_white/` · ifadeler bitti: `portrait_shilda_sad.png` / `portrait_shilda_stern.png` (384² RGBA) + `dialogue_portraits.gd` anahtarları `shilda_sad`/`shilda_stern` (key_for sad=true → shilda_sad; henüz diyalogda tetiklenmiyor) · kalan: telefonda kontrol
 - Lanetsiz Noroi referansı (sinematik için) · gflow nano-pro, lanetli sheet'in birebir düzenlemesi · v3 reddedildi ("havalı değil, fazla şey silinmiş") → v4: yalnız MÜHÜR silinir, yırtık pelerin/sertlik kalır · `assets/_src/noroi_uncursed/v4/` `noroi_uncursed_v4a_veins.jpg` (damar+kırmızı göz kalır) / `noroi_uncursed_v4b_clean.jpg` (damarsız, çelik gri göz) · bitti: kullanıcı B'yi seçti → kanonik `assets/_src/noroi_uncursed/noroi_uncursed_ref.jpg` · not: B'de Öfkeli yüzde küçük kırmızı leke + "LANETLİ GÖZ" etiketi kaldı, sinematik karelerinde düzeltilecek · 2026-12-05 KURAL: Noroi gözleri her formda KIRMIZI (lanetsiz dahil) → B gri gözlü, `v5/` (AI, iki göz kırmızı, yüz kaymış) · `v6/noroi_uncursed_v6_origface.jpg` (AI, sağ göz kırmızı, yüz kaymış) · `v7/noroi_uncursed_v7_exactface.png` (piksel inpaint, yüz BİREBİR orijinal, mühür/damar/göz nişangâhı silindi, iris koyu kızıl kaldı; script scratchpad `uncurse.py`) · 2026-12-05 kullanıcı A seçti (orijinal gibi yalnız sağ iris kırmızı): v7 → kanonik `noroi_uncursed_ref.jpg` (eski B `old/`/git geçmişinde)
 - FIX-2 v1.20.8 açık audit maddeleri · claudeAgent/claude-opus-5-5 · scripts/{main,story/page_order_puzzle,story/story_beat,autoload/palette,world/sequence_step,ui/gothic_modal_panel,ui/journal_ui}.gd, scenes/ui/journal.tscn, scenes/rooms/{awakening_s_room,library_archive_vault,experiment_twin_lab,core_last_record}.tscn · durum: bitti (2026-12-05) · AN2-016 #1 sayfa sırası metni deney bölgesini gösteriyor, #4 "Yine bu yatak…" yalnız awakening'de, #5 Noroi repliği gerçek ölüm sayısı (Türkçe sayı, ≤0 → eski satır); #2/#3 zaten doğruydu; an3 #6 dört odaya mevcut varlıklarla ayrı `Decor` katmanı; #10 slotsuz menü dokusu; #12 BookRoot 482×320 (2.5×), EntryList 148; #15 taş tonlu SEQUENCE_TINTS + adım rengi · audit: fix1_p0 35/0, phase4_rooms 482/0, dialogue_lint 8/0, journal_layout 0 hata; Run-Audit.ps1 65 dev denetimi 0 başarısız, SCRIPT/Parse hatası yok (C:/tb/fix2_audit) · ekran C:/tb/fix2_shots/ · commit 025a620, v1.20.8 yayınlandı
+- Neon tüm diyalog analizi ve doğallaştırma (`gemini-4-neon`, 3 paralel ajan N1/N2/N3 + çapraz kontrol) · `data/dialogue/*.json` (17), `scenes/rooms/*.tscn` (20), `scripts/*.gd` (20) · durum: bitti (2026-12-09) · 170 dosya / 1.904 satır tarandı, 57 dosyada 152 satır güncellendi (49 Hata, 27 Tutarsızlık, 76 Doğallık; 1.752 doğal/kilitli satır korundu) · rapor: `docs/qa/slop-audit/neon_dialogue_changes.md` · kalan: v1.20.9 sürümü derleme → release → telefon/PC kurulumu
 - Sonraki adım: her rapor başka sağlayıcıdaki doğrulayıcıya (çapraz onay) → onaylı bulgular birleşik listeye → düzeltme. Kullanıcı 2026-12-03: "tüm hataları düzelt → release → telefona kur" (diyalog dahil onaylı tümü; sonra v1.20.7 release + adb kurulum)
 
 ## Noroi hareket paketi · v1.20.6 sonrası
@@ -60,6 +61,9 @@ THE-ROOM-REMEMBERS/
 ```
 
 - **Yeni dosya yerleşim kuralı:** Kök dizine asla yeni `.md`, `.json`, `.gd` veya `.tscn` dosyası bırakılmaz. Belgeler `docs/{reference,testing,qa,gelistirme,play,specs,archive}/` altına, veri/meta dosyaları `data/{dialogue,meta}/` altına, geliştirici sahne/araçları `scenes/dev/` ve `scripts/dev/` altına konur.
+
+## v1.20.9 release (2026-12-09, versionCode 70)
+- İçerik: Tüm oyun diyalog ve anlatı metinlerinde `gemini-4-neon` tam analiz, kronoloji/kanon/mantık düzeltmeleri ve doğallaştırma (`57` dosyada `152` güncelleme: `49` Hata, `27` Tutarsızlık, `76` Doğallık; bkz. `docs/qa/slop-audit/neon_dialogue_changes.md`) + `export_presets.cfg` export yolu `1.20.9` ile hizalandı (`T1-F32`).
 
 ## v1.20.8 release (2026-12-05, versionCode 69)
 - İçerik: FIX-2 (AN2-016 #1 #4 #5, an3 #6 #10 #12 #15): sayfa sırası ipucu deney bölgesini gösteriyor, "Yine bu yatak…" yalnız uyanış odasında, Noroi gerçek ölüm sayısını söylüyor, dört odaya ayrı dekor katmanı, slotsuz menü dokusu, büyük günlük (482×320), taş tonlu sıra renkleri.

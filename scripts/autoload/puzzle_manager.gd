@@ -315,7 +315,7 @@ const HINTS: Dictionary = {
 	&"library_witnesses": {
 		"goal": "Üç tanık aynı anda mührün yanında olmalı.",
 		"orientation": "Beden bir plakada, yankı öbüründe, sen mühürde dur.",
-		"explicit": "Dikene dokun, sunağa dokun, plakaya bas, mühre koş: saat, çiçek, mühür."
+		"explicit": "Dikende öl, sunağı aç, plakaya bas, mühre koş: saat, çiçek, mühür."
 	},
 	&"library_clockroom": {
 		"goal": "Üç kadran var; saatler yankıda söylenmişti.",
@@ -330,12 +330,12 @@ const HINTS: Dictionary = {
 	&"mirrors_reverse_crossed": {
 		"goal": "Aynalı zeminde sağ ile sol yer değiştiriyor.",
 		"orientation": "Zeminde kırmızı şeritler var. Yönler ters; atlayarak geç.",
-		"explicit": "Kırmızı şeritlere basma; yönler ters, atlayarak sağ uca var. Kalkanlı gölgeye vurma."
+		"explicit": "Yönler ters; kırmızı şeritlerden atla, kalkanlı gölgeye vurma."
 	},
 	&"mirrors_dual_echo": {
 		"goal": "Yankı aynadaki gibi ters gider: sen sağa gidersen o sola gider.",
 		"orientation": "Plaka ve kol solda; yankın ulaşsın diye sen sağa yürü.",
-		"explicit": "Dikende öl, sunağa dokunup kaydet, sağa yürü; yankı plakayı ve kolu tutar."
+		"explicit": "Dikende öl, sunakta kaydet, sağa yürü; yankı plakayı ve kolu tutar."
 	},
 	&"mirrors_dual_weight": {
 		"goal": "Dikenli plakaya sürekli bir beden basmalı.",
@@ -365,7 +365,7 @@ const HINTS: Dictionary = {
 	&"mirrors_unbroken_mimic": {
 		"goal": "Yansıma bir yol izliyor; yankın da aynı yolu izlemeli.",
 		"orientation": "Yol üç nokta: zemin, yüksek taş, zemin. Yankıyı sırayla geçir.",
-		"explicit": "Sunağa dokunup kaydet; yankı alçak, yüksek, alçak noktaya sırayla uğrasın."
+		"explicit": "Sunakta kaydet; yankı alçak, yüksek, alçak noktadan sırayla geçsin."
 	},
 	&"core_entry_echo": {
 		"goal": "Kristale giden yolu bir kapı kesiyor.",
@@ -379,8 +379,8 @@ const HINTS: Dictionary = {
 	},
 	&"core_threshold_crossed": {
 		"goal": "Kırmızı bulut canlıyı yer; geçit bulutun ötesinde.",
-		"orientation": "Ölü beden laneti emer. Bulutun içindeki kırmızı kristallerle iki beden bırak.",
-		"explicit": "Soldaki kristale iki kez dokunup öl, sonraki kristalde bunu tekrarla, geç."
+		"orientation": "Ölü beden laneti emer. Buluttaki kırmızı kristallerle iki beden bırak.",
+		"explicit": "Soldaki kristalde öl, sonraki kristalde de aynısını yap ve geç."
 	},
 	&"core_seal_bond_1": {
 		"goal": "Mührün üç bağı var; hepsi Ruh Kesimi ile kesilir.",
@@ -450,7 +450,7 @@ const HINTS: Dictionary = {
 	&"mirrors_labyrinth_crossed": {
 		"goal": "Uçurumun karşısı tavandaki aynada görünüyor.",
 		"orientation": "Mavi yansıma gerçek taş. Soluk kırmızı olan sahte.",
-		"explicit": "Kırmızı basamağa atlama. Mavi taşları izleyerek son boşlukta kırmızı kristale dokun; bedenin köprü olur."
+		"explicit": "Mavi taşlardan git; son boşlukta kristalde öl, bedenin köprü olur."
 	},
 	&"mirrors_shrine_trial": {
 		"goal": "Tapınağın sonundaki geçit kırmızı perdelerle kapalı.",
@@ -490,7 +490,7 @@ const HINTS: Dictionary = {
 	&"awakening_bellroom_echo": {
 		"goal": "Yankı ikinci plakayı tutmalı.",
 		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydı başlat, orta plakada sekiz saniye dur; yankı orada kalır."
+		"explicit": "Sunakta kaydet, orta plakada sekiz saniye dur; yankı orada kalır."
 	},
 	&"awakening_bellroom_stand": {
 		"goal": "Üçüncü plakaya sen bas.",
@@ -515,7 +515,7 @@ const HINTS: Dictionary = {
 	&"decay_rootworks_water": {
 		"goal": "Üçüncü ağırlığı yukarıdaki levha verir.",
 		"orientation": "Salın vanası suyu yükseltir; ikinci seviyede yan çıkıntıya atla.",
-		"explicit": "Vanaya bir kez dokun, sal yükselince sağdaki çıkıntıdaki levhaya çık ve orada dur."
+		"explicit": "Vanaya dokun; sal yükselince sağ çıkıntıdaki levhaya çıkıp dur."
 	},
 	&"decay_rootworks": {
 		"goal": "Defter üç adımın sırasını söyler.",
@@ -530,7 +530,7 @@ const HINTS: Dictionary = {
 	&"library_archive_vault_echo": {
 		"goal": "İkinci ağırlık yankıdan gelir.",
 		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydı başlat, sağdaki plakada sekiz saniye dur; yankı orada kalır."
+		"explicit": "Sunakta kaydet, sağ plakada sekiz saniye dur; yankı orada kalır."
 	},
 	&"library_archive_vault_dials": {
 		"goal": "Kadranlar ay numarası ister.",
@@ -550,7 +550,7 @@ const HINTS: Dictionary = {
 	&"experiment_twin_lab_echo": {
 		"goal": "İkinci ağırlık yankıdan gelir.",
 		"orientation": "Sunağa dokun, kefeye yürü ve orada bekle.",
-		"explicit": "Sunakta kaydı başlat, sağdaki kefede sekiz saniye dur; yankı orada kalır."
+		"explicit": "Sunakta kaydet, sağ kefede sekiz saniye dur; yankı orada kalır."
 	},
 	&"experiment_twin_lab_seal": {
 		"goal": "Mühür yalnız bir kesimle çözülür.",
@@ -564,8 +564,8 @@ const HINTS: Dictionary = {
 	},
 	&"mirrors_inverse_hall_mimic": {
 		"goal": "Yansımanın yolu yankıyla yürünür.",
-		"orientation": "Sunağa dokun; yankın sırasıyla alçak, yüksek, alçak noktalardan geçmeli.",
-		"explicit": "Sunakta kaydı başlat; ters yönde sağa yürü, ortadaki platforma çık, sonra in."
+		"orientation": "Sunağa dokun; yankın alçak, yüksek, alçak noktalardan sırayla geçsin.",
+		"explicit": "Sunakta kaydet; ters yönde sağa yürü, orta platforma çık ve in."
 	},
 	&"mirrors_inverse_hall_cross": {
 		"goal": "Salonun sonunda bir taş plaka var.",
@@ -655,7 +655,7 @@ const HINTS: Dictionary = {
 	&"trial_awakening_bellroom": {
 		"goal": "Çanlar ters çalıyor; çan plakasında bir beden kalmalı.",
 		"orientation": "Dikende ölüp bedenini plakada bırak; sonra Gece, Gün, Yas.",
-		"explicit": "Dikene dokun, bedenin plakada dursun; sunağa dokun, sonra Gece, Gün, Yas çanlarına bas."
+		"explicit": "Dikende öl, sunağı aç; sonra Gece, Gün, Yas çanlarına bas."
 	},
 	&"trial_decay_rootworks": {
 		"goal": "Taş plakada kalmalı; sıra kökle başlar.",
@@ -665,7 +665,7 @@ const HINTS: Dictionary = {
 	&"trial_library_archive_vault": {
 		"goal": "Önce Mühür kadranı kayıtta yazan aya çevrilir; sonra raflar.",
 		"orientation": "Sunak kaydı okur: Mühür kadranı Mart; sonra Kayıt, Mühür, Kayıt, Son.",
-		"explicit": "Mühür kadranını Mart'a (3) çevir, sunağa dokun, Kayıt, Mühür, Kayıt, Son raflarına bas."
+		"explicit": "Kadranı 3'e çevir, sunağı aç; Kayıt, Mühür, Kayıt, Son raflarına bas."
 	},
 	&"trial_experiment_twin_lab": {
 		"goal": "Terazi hataları sayıyor; her yanlış dokunuş süreden yiyor.",
@@ -675,7 +675,7 @@ const HINTS: Dictionary = {
 	&"trial_mirrors_inverse_hall": {
 		"goal": "İkinci adımdan sonra ayna seni sunağa geri çağırıyor.",
 		"orientation": "Gölge, Yansıma; sonra sunağa yürüyüp dön, en son Ana Ayna.",
-		"explicit": "Gölge, Yansıma aynalarına bas; sunağa geri yürü ve dokun, sonra Ana Ayna."
+		"explicit": "Gölge ve Yansıma'ya bas, sunağa dönüp dokun; en son Ana Ayna."
 	},
 	&"trial_core_last_record": {
 		"goal": "Veda sayfasından önce mühür bir kez daha kesilmeli.",

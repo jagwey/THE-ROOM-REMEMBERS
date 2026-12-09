@@ -152,7 +152,7 @@ texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.45
 dialogue_room = &"mirrors_gallery"
 dialogue_set = &"gallery_count"
-repeat_line = "Noroi|Senden önce on iki ölüm, her cama bir tane. Hepsini o saymış."
+repeat_line = "Noroi|Benden önce on iki ölüm, her cama bir tane. Hepsini o saymış."
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(400,170)

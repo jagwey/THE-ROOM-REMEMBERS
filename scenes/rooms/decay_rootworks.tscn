@@ -295,10 +295,10 @@ script = ExtResource("shrine")
 puzzle_id = &"decay_rootworks"
 order = PackedStringArray("su", "kok", "cicek")
 fail_line = "Toprak küstü. Sıra bozuldu."
-success_line = "Su, kök, çiçek. Defter sana açıldı."
+success_line = "Su, kök, çiçek. Bahçıvanın defteri açıldı."
 evidence_id = "ev_rootworks_gardener"
 evidence_title = "Bahçıvanın Defteri"
-evidence_body = "Önce su, sonra kök, en son çiçek. Kapıyı taş, beden ve sal üstündeki levha birlikte tutar."
+evidence_body = "Önce su, sonra kök, en son çiçek. Kapıyı taş, beden ve yukarıdaki levha birlikte tutar."
 
 [node name="Step_su" type="Area2D" parent="Interactive/RootShrine"]
 position = Vector2(1040, 288)

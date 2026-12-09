@@ -52,7 +52,7 @@ position = Vector2(230, 290)
 script = ExtResource("thorn")
 anchor_x = 330
 puzzle_hint = &"awakening_bellroom_corpse"
-body_line = "Dokunursam ölürüm; bedenim plakada çan tutar."
+body_line = "Dikene dokunursam ölürüm; bedenim plakayı basılı tutar."
 solved_line = "Diken durdu; beden plakayı tutuyor."
 solve_on_death = PackedStringArray("awakening_bellroom_corpse")
 
@@ -203,6 +203,6 @@ time_limit = 60.0
 hold_live = PackedStringArray("awakening_bellroom_corpse")
 hold_line = "Çan plakası boş; bedenim orada durmalı."
 twist_label = "Çan plakası"
-intro_line = "Çanlar ters sırayla çalacak. Çan plakası bedensiz kalırsa ses çıkmaz."
+intro_line = "Çanlar bu kez başka sırayla çalacak. Çan plakası bedensiz kalırsa ses çıkmaz."
 reward_title = "Yankı Sınavı: Çan Kulesi"
-reward_body = "Çanlar ters sırada da çaldı. Plakada ağırlık kaldıkça ses kesilmiyor."
+reward_body = "Çanlar yeni sırada da çaldı. Plakada ağırlık kaldıkça ses kesilmiyor."

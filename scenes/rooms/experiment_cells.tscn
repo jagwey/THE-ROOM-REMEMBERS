@@ -137,7 +137,7 @@ script = ExtResource("lore")
 lore_id = &"cells_wall_notches"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Duvara hücre sayıları kazınmış: A için dört çentik, B için bir. C'nin sayısı silinmiş.", "Noroi|Çizgilerin sonunda taze bir iz var: «14». Biri benden önce bu sırayla geçmiş.")
+lines = PackedStringArray("Noroi|Duvara hücre sayıları kazınmış: A için dört çentik, B için bir. C'nin sayısı silinmiş.", "Noroi|Çizgilerin sonunda taze bir iz var: «14». Bu da son kayıt olmalı.")
 repeat_line = "Noroi|A dört, B bir. Kodun ilk iki hanesi hücre kayıtlarında."
 evidence_title = "Hücre Numaraları"
 evidence_body = "Duvara kazınmış: A hücresi 4, B hücresi 1; C silinmiş. Altında silik bir iz: Denek 14."
@@ -525,7 +525,7 @@ texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.5
 dialogue_room = &"experiment_cells"
 dialogue_set = &"cells_glimpse"
-repeat_line = "Noroi|Üç kayıt, üç boş hücre. Biri kalmamış."
+repeat_line = "Noroi|Üç kayıt, üç boş hücre. İçeride kimse kalmamış."
 
 [node name="NookFrag" type="Area2D" parent="Interactive"]
 position = Vector2(308.0, 288.0)

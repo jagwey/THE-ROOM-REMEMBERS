@@ -497,7 +497,7 @@ const REASON_LINES := {
 	"hearts": "Bir darbe daha geldi, dizlerim boşaldı.",
 	"hazard": "Zemin yalan söyledi. Düştüm.",
 	"curse": "Lanet damarlarımdan yükseldi; ben değildim artık.",
-	"keeper": "Gölgenin pençesi vurdu ama gözleri ağlıyordu.",
+	"keeper": "Gölgenin pençesi vurdu ama eli titriyordu.",
 	"mercy": "Gölge fısıldadı: Uyu ve unut.",
 	"cloud": "Kırmızı sis nefesimi aldı.",
 	"thorn": "Kan dikeni avucumu deldi. Bilerek dokundum.",

@@ -570,7 +570,7 @@ func on_interact(_by: Node) -> void:
 	# Barışma / Onarım mekaniği (Pillar 5)
 	if bool(GameState.player_progress_knowledge.get("keeper_withdrew", false)) or mode == Mode.MOURNING:
 		DialogueManager.say("Noroi", "Özür dilerim, seni incitmek istemedim.")
-		DialogueManager.say(GameState.keeper_speaker_name(), "…Acıdı. Ama affettim. Yanımda dur.")
+		DialogueManager.say(GameState.keeper_speaker_name(), "…Acıdı ama geçti. Yanımda dur.")
 		await _await_dialogue_or_smoke()
 		GameState.player_progress_knowledge["keeper_withdrew"] = false
 		GameState.player_progress_knowledge["keeper_hurt"] = false
@@ -650,7 +650,7 @@ func _queue_stage_talk(room: String) -> void:
 	elif room.begins_with("core"):
 		DialogueManager.say("Shilda", "Sona yaklaştık.")
 		DialogueManager.say("Noroi", "Korkuyor musun?")
-		DialogueManager.say("Shilda", "Evet. Bu sefer sen varsın.")
+		DialogueManager.say("Shilda", "Evet. Ama bu sefer sen varsın.")
 	else:
 		DialogueManager.say("Shilda", "Buradan uzak dur.")
 		DialogueManager.say("Noroi", "Neden?")
@@ -819,7 +819,7 @@ func receive_player_strike() -> void:
 		if not in_core:
 			## İlk bölgeler: ilişki kırılır; oyun bitmez. Onarım mümkün.
 			DialogueManager.say(GameState.keeper_speaker_name(), "…Yeter.")
-			DialogueManager.say(GameState.keeper_speaker_name(), "Geri çekiliyorum. Hazır olunca yine sorarsın.")
+			DialogueManager.say(GameState.keeper_speaker_name(), "Geri çekiliyorum. Konuşmak istersen buradayım.")
 			await _await_dialogue_or_smoke()
 			GameState.player_progress_knowledge["trusted_keeper"] = false
 			GameState.player_progress_knowledge["keeper_hurt"] = true

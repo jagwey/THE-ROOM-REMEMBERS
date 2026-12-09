@@ -171,8 +171,8 @@ position = Vector2(385, 290)
 script = ExtResource("blood_thorn")
 anchor_x = 330.0
 puzzle_hint = &"decay_weight_corpse"
-body_line = "Sürgü taşı tutuyor ama kapı bir beden daha istiyor. Plakada ölürsem bedenim kalır."
-solved_line = "Dikenli plaka durdu. Beden onu basılı tutuyor."
+body_line = "Taş bir plakayı tutar, kapı bir ağırlık daha istiyor. Burada ölürsem bedenim kalır."
+solved_line = "Diken durdu. Beden plakayı basılı tutuyor."
 solve_on_death = PackedStringArray("decay_weight_corpse")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BloodThorn"]

@@ -6,8 +6,8 @@
       {"s": "@shilda", "t": "Yasak olan kitap değildi, kimin okuduğuydu."},
       {"s": "Noroi", "t": "Yani kimin ne okuduğu kaydedilmiş."},
       {"s": "@shilda", "t": "Her okuyan not edilirdi. Ben de bir zamanlar bir satırdım."},
-      {"s": "Noroi", "t": "Şimdi buradasın. Satırdan fazlasısın."},
-      {"s": "@shilda", "t": "Bunu söyleyen ilk kişi sensin."}
+      {"s": "Noroi", "t": "Adının yazdığı sayfa hâlâ bu raflarda mı?"},
+      {"s": "@shilda", "t": "Baksan da bulamazsın. Çoğu sayfa çoktan boşaldı."}
     ]
   }
 }

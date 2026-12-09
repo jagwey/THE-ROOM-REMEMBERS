@@ -3,7 +3,7 @@ extends RefCounted
 ## HUD hedef metinleri — `GameState.get_current_objective()` ve oda kimliğiyle eşleşir.
 
 const _BY_ROOM: Dictionary = {
-	"awakening": "Durmuş saate bak. Gölge konuşursa dinle. Sağdaki geçide yürü.",
+	"awakening": "Durmuş saate bak, gölgeyi dinle; sağdaki geçide yürü.",
 	"awakening_passage": "Halkalara yankıdaki sırayla dokun, kristalle basamak kur.",
 	"awakening_seal": "İki kristal, iki beden, iki plaka. Kapı açılınca sayıyı mühre yaz.",
 	"decay_vines": "Çiçeği al, kırık camda öl; çiçekli ceset sarmaşığı yakar.",
@@ -28,7 +28,7 @@ const _BY_ROOM: Dictionary = {
 	"library_upper_stacks": "Rafları ipucundaki sırayla seç; tahta inince tırman.",
 	"library_forbidden_wing": "Havadaki kesiği al, iki mührü sırayla kes.",
 	"experiment_quarantine": "Cesedini sise bırak, güvenli koridordan rafa zıpla.",
-	"experiment_core_conduit": "Kayıttaki sırayla üç damarı ruhla kes.",
+	"experiment_core_conduit": "Kayıttaki sırayla üç damarı Ruh Kesimi'yle kes.",
 	"mirrors_labyrinth": "Mavi taş gerçek. Son boşlukta kırmızı kristale dokun, köprü ol.",
 	"core_memory_vault": "Sütunları tarih sırasıyla uyandır.",
 	"core_bloom_garden": "Perdeyi Gölge Atılması ile aş, taçları sayıp taşları uyandır.",
@@ -36,7 +36,7 @@ const _BY_ROOM: Dictionary = {
 	"awakening_vigil": "Gölgeyle konuş, sonra kapıya yürüyen izin peşinden git.",
 	"decay_greenhouse": "Gölgenin diz çöktüğü saksının dikeninde öl; camdaki yazıyı oku.",
 	"library_clockroom": "İki saati ve cep saatini dinle; akreplerin sırasını kadrana gir.",
-	"library_reading_cell": "Kabini ruhla kes, duvardaki çentiklere bak.",
+	"library_reading_cell": "Kabin mührünü Ruh Kesimi'yle aç, çentiklere bak.",
 	"experiment_intake": "Kabul kaydını oku, mührü kes; iki taşı terazi kefelerine it.",
 	"mirrors_gallery": "Taşı ilk plakaya it, mührü ruhla kes, taşı son plakaya götür.",
 	"mirrors_1927": "Gece kendi kendine oynuyor. Gölgenin peşinden git, yankıyı dinle.",
@@ -49,7 +49,7 @@ const _BY_ROOM: Dictionary = {
 	"mirrors_inverse_hall": "Salonun sonundaki plakaya bas; aynaları notlardaki sırayla yak.",
 	"core_last_record": "Kasayı beden, yankı, kesim ve atılışla aç; sayfaları sırayla çevir.",
 	"awakening_s_room": "Dört kilidi aç; duvardaki yıllara bakıp beş sayfayı sırayla çevir.",
-	"core_ascent": "Mührü kes, perdeyi at; yankını plakaya koy, kapıdan geç.",
+	"core_ascent": "Mührü kes, perdeyi aş; yankını plakaya bırak, kapıdan geç.",
 }
 
 static func get_objective(room_id: String) -> String:

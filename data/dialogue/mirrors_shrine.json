@@ -5,9 +5,9 @@
       {"s": "Noroi", "t": "Kandil kuru. İçinde yanmış fitil, bir de çiçek yaprağı."},
       {"s": "@shilda", "t": "Gelenler önce kandil yakardı, sonra gölge bırakırdı."},
       {"s": "Noroi", "t": "Ben de gölge bırakacağım. Ama geri alacağım."},
-      {"s": "@shilda", "t": "Geri almak istemezsin. Yine de niyetini anlıyorum."},
-      {"s": "Noroi", "t": "Bilmediğim şeyleri öğrenmek istiyorum. Yardım eder misin?"},
-      {"s": "@shilda", "t": "Ederim. Bildiğim kadarını anlatırım."}
+      {"s": "@shilda", "t": "Geri almak kolay olmaz. Yine de dene."},
+      {"s": "Noroi", "t": "Burada ne olduğunu bulacağım. Yanımda mısın?"},
+      {"s": "@shilda", "t": "Buradayım. Bildiğim kadarını anlatırım."}
     ]
   }
 }

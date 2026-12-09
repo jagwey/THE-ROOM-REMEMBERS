@@ -8,7 +8,7 @@
       {"s": "@shilda", "t": "Altmış sekiz yıl önce yazılmış. Mürekkep hâlâ silinmemiş."},
       {"s": "Noroi", "t": "Bu senin el yazın, değil mi?"},
       {"s": "@shilda", "t": "Eski bir el yazısı. O zamanlar duvarlar bile farklıydı."},
-      {"s": "Noroi", "t": "Sayfayı göğsüme koyuyorum. Gerisini su tutsun, ben yeterince unuttum."}
+      {"s": "Noroi", "t": "Sayfayı cebime alıyorum. Gerisi suda kalsın, yeterince şey unuttum."}
     ],
     "cistern_edge": [
       {"s": "Noroi", "t": "Suyun altında bir şey parlıyor. Işık sudan gelmiyor."},
@@ -17,7 +17,7 @@
       {"s": "@shilda", "t": "Hayır. Buraya yürüyerek geldim, birinden kaçıyordum."},
       {"s": "Noroi", "t": "Kimden?"},
       {"s": "@shilda", "t": "Sen hep soruyorsun. Bu huyun mu, yoksa lanet mi?"},
-      {"s": "Noroi", "t": "Bilmiyorum. Bir şey aradığımı biliyorum ama ne olduğunu bilmiyorum."},
+      {"s": "Noroi", "t": "Bilmiyorum. Bir şey arıyorum ama ne olduğunu çıkaramıyorum."},
       {"s": "@shilda", "t": "En azından arıyorsun. Çoğu onu da bıraktı."}
     ]
   }

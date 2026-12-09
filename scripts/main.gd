@@ -173,7 +173,7 @@ func _play_intro() -> void:
 	if not is_inside_tree():
 		return
 	if not _continued:
-		DialogueManager.say("", "Gözlerin açılıyor. Saat durmuş. Biri nefesini tutmuş.")
+		DialogueManager.say("", "Gözlerin açılıyor; saat durmuş. Biri nefesini tutmuş.")
 		DialogueManager.say("", "Bu oda seni tanıyor. Sen onu tanımıyorsun.")
 		DialogueManager.say("Noroi", "Burası neresi, neden uyanamıyorum?")
 		await DialogueManager.dialogue_finished
@@ -183,7 +183,7 @@ func _play_intro() -> void:
 		GameState.player_progress_knowledge["awakening_mystery_seen"] = true
 		return
 	elif RoomManager.get_active_room_id() == &"awakening":
-		DialogueManager.say("", "Yine bu yatak. Oda saydı. Sen unuttun.")
+		DialogueManager.say("", "Yine bu yatak. Oda saydı, sen unuttun.")
 		DialogueManager.say("Noroi", "Bir şey eksik. Duvarlar hatırlıyor.")
 	else:
 		DialogueManager.say("Noroi", "Bir şey eksik. Duvarlar hatırlıyor.")

@@ -81,13 +81,13 @@ texture_path = "res://assets/props/red_flower.png"
 sprite_scale = 0.8
 requires_puzzle = &"core_bloom_order"
 locked_lines = PackedStringArray("Shilda|Acele etme. Taşlar sırayla uyanır.", "Noroi|Önce taşları uyandırmalıyım.")
-lines = PackedStringArray("Shilda|Sana güveniyorum. Sen de yanımda kal.", "Noroi|Hatırlamıyorum ama özür dilerim.", "Shilda|…Bu yeter. Yanındayım.")
+lines = PackedStringArray("Shilda|Sana güveniyorum. Sen de yanımda kal.", "Noroi|Seni her seferinde unutmuşum. Bu kez buradayım.", "Shilda|…Bu yeter. Yanındayım.")
 repeat_line = "Shilda|Yanındayım."
 untrusted_lines = PackedStringArray("Shilda|Sana henüz güvenemiyorum.")
 trust_gate = true
 set_progress_key = "trusted_keeper"
 evidence_title = "Bahçedeki Barışma"
-evidence_body = "Hatırlamasam da özür diledim. Shilda bunun yettiğini söyledi; yanımda kalacak."
+evidence_body = "Her seferinde onu unutmuşum; bu kez yanında kalacağımı söyledim. Shilda bunun yettiğini söyledi."
 evidence_section = "notlar"
 
 [node name="BloomFacing" type="Area2D" parent="Interactive"]
