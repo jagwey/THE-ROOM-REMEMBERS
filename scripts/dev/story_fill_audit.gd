@@ -169,5 +169,39 @@ func _run() -> void:
 	check(dups == 0, "no exact duplicate lines")
 	check(too_long == 0, "all lines <= %d chars" % MAX_CHARS)
 	check(too_many == 0, "all lines <= %d sentences" % MAX_SENTENCES)
+	_check_canon_fill()
 	print("SF RESULT ", "PASS" if failures == 0 else "FAIL (%d)" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+## §5.5: 6 derin yan oda (>=3 kayit + sunak), intro_text kopya yok, pre/post dallari.
+func _check_canon_fill() -> void:
+	var deep_rooms := [
+		"awakening_bellroom", "decay_rootworks", "library_archive_vault",
+		"experiment_twin_lab", "mirrors_inverse_hall", "core_last_record",
+	]
+	for r in deep_rooms:
+		var src := FileAccess.get_file_as_string("res://scenes/rooms/%s.tscn" % r)
+		var lore_ext := RegEx.create_from_string(r'path="res://scripts/world/lore_point\.gd"\s+id="([^"]+)"').search(src)
+		var shrine_ext := RegEx.create_from_string(r'path="res://scripts/world/sequence_shrine\.gd"\s+id="([^"]+)"').search(src)
+		var rec_count := 0
+		if lore_ext != null:
+			rec_count = RegEx.create_from_string('script = ExtResource\\("' + lore_ext.get_string(1) + '"\\)').search_all(src).size()
+		var has_shrine := false
+		if shrine_ext != null:
+			has_shrine = src.contains('script = ExtResource("' + shrine_ext.get_string(1) + '")')
+		check(rec_count >= 3 and has_shrine, "side room %s >=3 records (%d) + shrine (%s)" % [r, rec_count, str(has_shrine)])
+	var vault_src := FileAccess.get_file_as_string("res://scenes/rooms/library_archive_vault.tscn")
+	check(not vault_src.contains("Yankın tartıyı tutsun"), "library_archive_vault has no twin_lab intro_text copy bug")
+	var bal_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_balcony.tscn")
+	check(bal_src.contains("post_past_lines") and bal_src.contains("O çentikleri ben attım"), "balcony Telescope has pre/post shilda_past_discovered branch")
+	var crypt_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_crypt.tscn")
+	var crypt_posts := RegEx.create_from_string(r"post_past_lines\s*=").search_all(crypt_src).size()
+	check(crypt_posts >= 3 and crypt_src.contains("O sözü ben verdim") and crypt_src.contains("O köşeyi kimse bulmasın"), "crypt RingTablet/BedMemory/NookRecord have pre/post branches (%d)" % crypt_posts)
+	var ms_src := FileAccess.get_file_as_string("res://scripts/world/memory_shrine.gd")
+	var vigil_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_vigil.tscn")
+	check(ms_src.contains("post_past_lines") and ms_src.contains("post_frags") and vigil_src.contains("post_past_lines"), "memory_shrine has pre/post shilda_past_discovered branch")
+	var nook_src := FileAccess.get_file_as_string("res://scripts/world/nook_record.gd")
+	check(nook_src.contains('extends "res://scripts/world/lore_point.gd"') and crypt_src.contains("NookRecord"), "nook_record inherits lore_point pre/post support")
+	var cistern_raw := FileAccess.get_file_as_string("res://data/dialogue/decay_cistern.json")
+	check(cistern_raw.contains('"flag": "shilda_past_discovered"') and cistern_raw.contains("Ona yetişemedim") and cistern_raw.contains("Çok eski bir el yazısı"), "decay_cistern diary has pre/post shilda_past_discovered branch")

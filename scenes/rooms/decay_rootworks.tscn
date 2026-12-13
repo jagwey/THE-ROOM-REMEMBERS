@@ -69,9 +69,9 @@ script = ExtResource("lore")
 lore_id = &"rootworks_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Bahçıvanın defteri: “Çiçek her zaman en son açar.”", "Noroi|Kenara not: “Kökü suyun önüne geçirme; toprak küser.”")
-evidence_title = "Bahçıvanın Defteri, Birinci Sayfa"
-evidence_body = "Çiçek en son açar. Kök, suyun önüne geçmemeli."
+lines = PackedStringArray("Kayıt|Sera defteri, 1923. Önce su verilir; kuru köke dokunulmaz.")
+evidence_title = "Sera Defteri, 1923 (I)"
+evidence_body = "Sera defteri, 1923: önce su verilir; kuru köke dokunulmaz."
 evidence_section = "izler"
 
 [node name="RootThorn" type="Area2D" parent="Interactive"]
@@ -148,9 +148,9 @@ script = ExtResource("lore")
 lore_id = &"rootworks_2"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|İkinci sayfa: “Kapı üç ağırlık ister: beden, taş ve yukarıdaki levha.”", "Noroi|Altında: “Levhaya ancak su yükselince çıkılır.”")
-evidence_title = "Bahçıvanın Defteri, İkinci Sayfa"
-evidence_body = "Su, kök, çiçek. Taş, beden ve yukarıdaki levha kapıyı birlikte tutar."
+lines = PackedStringArray("Kayıt|Kök ıslanınca uyanır. Çiçek, kök uyanmadan açmaz.", "Kayıt|Pompa durunca köke üç ağırlık bastırdık: taş, sal ve içimizden biri. — S.")
+evidence_title = "Sera Defteri, 1923 (II)"
+evidence_body = "Kök ıslanınca uyanır; çiçek, kök uyanmadan açmaz. Pompa durunca köke üç ağırlık bastırıldı: taş, sal ve biri."
 evidence_section = "izler"
 
 [node name="RootWater" type="Node2D" parent="Interactive"]
@@ -248,9 +248,9 @@ script = ExtResource("lore")
 lore_id = &"rootworks_3"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üçüncü sayfa, ıslak: “Önce su verilir, sonra kök salınır, çiçek ardından açar.”")
-evidence_title = "Bahçıvanın Defteri, Üçüncü Sayfa"
-evidence_body = "Sıra: su, kök, çiçek."
+lines = PackedStringArray("Kayıt|Çiçeği en son açtırın. Erken açan çiçek köke geri döner.")
+evidence_title = "Sera Defteri, 1923 (III)"
+evidence_body = "Çiçek en son açtırılır; erken açan çiçek köke geri döner."
 evidence_section = "izler"
 
 [node name="RootGate" type="StaticBody2D" parent="Interactive"]
@@ -297,8 +297,8 @@ order = PackedStringArray("su", "kok", "cicek")
 fail_line = "Toprak küstü. Sıra bozuldu."
 success_line = "Su, kök, çiçek. Bahçıvanın defteri açıldı."
 evidence_id = "ev_rootworks_gardener"
-evidence_title = "Bahçıvanın Defteri"
-evidence_body = "Önce su, sonra kök, en son çiçek. Kapıyı taş, beden ve yukarıdaki levha birlikte tutar."
+evidence_title = "Sera Defteri, 1923"
+evidence_body = "Sera defteri 1923: önce su, sonra kök, en son çiçek. Kapıyı taş, sal ve bir beden birlikte tutar."
 
 [node name="Step_su" type="Area2D" parent="Interactive/RootShrine"]
 position = Vector2(1040, 288)

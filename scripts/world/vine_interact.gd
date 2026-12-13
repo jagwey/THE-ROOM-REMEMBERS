@@ -9,8 +9,18 @@ func _ready() -> void:
 	collision_mask = 0
 	monitoring = false
 	monitorable = true
-	if PuzzleManager.is_solved(puzzle_id):
-		visible = false
+	PuzzleManager.puzzle_solved.connect(_on_solved)
+	sync_from_state()
+
+
+func _on_solved(id: StringName) -> void:
+	if id == puzzle_id:
+		sync_from_state()
+
+
+func sync_from_state() -> void:
+	visible = not PuzzleManager.is_solved(puzzle_id)
+	RoomManager.set_room_layer(self, 8 if visible else 0)
 
 
 func on_interact(_by: Node) -> void:
@@ -18,7 +28,7 @@ func on_interact(_by: Node) -> void:
 		DialogueManager.say("Noroi", "Geçit açık.")
 		return
 	DialogueManager.say("Noroi", "Sarmaşık burayı tıkıyor.")
-	DialogueManager.say("Noroi", "Kesersem yol kalır, kol da aynı düğümü çözer.")
+	DialogueManager.say("Noroi", "Bu ince dallar kılıçla kesilir; kol da aynı düğümü çözer.")
 	var ok: bool = await DialogueManager.dialogue_finished
 	if not ok:
 		return
@@ -37,6 +47,5 @@ func _open_vines() -> void:
 	PuzzleManager.mark_solved(puzzle_id)
 	GameState.set_world_flag(&"decay_vine_cleared", true)
 	GameState.set_world_flag(&"decay_vine_open", true)
-	visible = false
 	SaveManager.save_game()
 	DialogueManager.say("Noroi", "Kısa yol açıldı.")

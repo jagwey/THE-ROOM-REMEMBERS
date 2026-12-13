@@ -1,6 +1,6 @@
 extends SceneTree
-## Hafiza Muhru denetimi: 12 ana odada muhur, tehlike/kapi ortusmesi yok, lanetliyken commit eder,
-## lanetsiz red, guvenlik kapisi, commit -> oda degis -> load_committed -> muhur konumu.
+## Hafiza Muhru denetimi: 12 ana odada muhur, tehlike/kapi ortusmesi yok, lanetsiz ve lanetliyken commit eder,
+## guvenlik kapisi, commit -> oda degis -> load_committed -> muhur konumu.
 ## Calistir: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/memory_seal_audit.gd
 const ROOMS: Array[StringName] = [
 	&"awakening", &"decay_garden", &"library_hall", &"experiment_cells", &"mirrors_reverse", &"core_threshold",
@@ -138,7 +138,7 @@ func _run() -> void:
 		check(crowd.is_empty(), "no other interactable within 80px in %s" % rid, crowd)
 		check(foes.is_empty(), "no enemy spawn within 160px in %s" % rid, foes)
 
-	## 2) Lanetsiz etkilesim kayit yazmaz; lanetliyken clear_curse + commit (Uyanis).
+	## 2) Lanetsiz etkilesim de kayit yazar (FA2-015); lanetliyken clear_curse + commit (Uyanis).
 	rm.enter_room(&"awakening", &"default")
 	await _wait(0.15)
 	dm.clear()
@@ -148,10 +148,14 @@ func _run() -> void:
 	var s0 := _serial(path)
 	a_seal.on_interact(player)
 	await _wait(0.15)
-	check(_serial(path) <= s0, "zero curse does not commit", [s0, _serial(path)])
-	check(dm.is_open or _serial(path) <= s0, "zero curse rejects save (dialogue or no commit)")
+	check(_serial(path) > s0, "zero curse still commits save (FA2-015)", [s0, _serial(path)])
+	check(gs.discovered_seals.has(&"awakening"), "zero curse discovers seal")
+	check(not dm.is_open, "zero curse does not open refusal dialogue")
 	dm.clear()
-	check(curse.curse <= 0.0, "curse unchanged when rejected")
+	check(curse.curse <= 0.0, "curse stays zero after zero-curse seal")
+	for b in get_nodes_in_group("seal_banner"):
+		b.queue_free()
+	await _wait(0.05)
 	curse.add_curse(40.0)
 	var s1c := _serial(path)
 	a_seal.on_interact(player)

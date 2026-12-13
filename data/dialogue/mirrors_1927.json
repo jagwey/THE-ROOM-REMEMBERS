@@ -3,37 +3,34 @@
   "sets": {
     "echo": [
       {"s": "Noroi", "t": "Gece önümde tekrarlanıyor. Müdahale edemiyorum."},
-      {"s": "Noroi", "t": "Bir kadın bağırıyor, ses kesiliyor, saat duruyor."},
-      {"s": "@shilda", "t": "O kadın bendim. Dokunma, bu gece sadece izlenir."},
+      {"s": "Noroi", "t": "Önce ışık, sonra bir çığlık. Saat duruyor."},
+      {"s": "@shilda", "t": "O çığlık benimdi. Dokunma; bu gece yalnız izlenir, camı ısıtan ışık hâlâ orada."},
       {"s": "Noroi", "t": "Seni kurtaramıyorum."},
       {"s": "@shilda", "t": "Kurtaramazsın. Yanımda kalman yeter."},
-      {"s": "Noroi", "t": "Yanındayım. Gitmiyorum."},
-      {"s": "@shilda", "t": "Biliyorum. Bu geceyi ilk kez yalnız izlemiyorum."},
-      {"s": "Noroi", "t": "Camın ardında biri var, elinde defter."},
-      {"s": "@shilda", "t": "Yüzünü hiç görmedim. Sadece sesini duydum."},
-      {"s": "X", "t": "Not: denek geceyi izledi, müdahale etmedi."},
-      {"s": "Noroi", "t": "Seni duyuyorum, kimsin sen?"},
-      {"s": "X", "t": "İzlemeye devam edeceğim."},
-      {"s": "Noroi", "t": "Hâlâ adını söylemiyorsun."},
-      {"s": "X", "t": "Kayıt tutan görünmez. Belgedeki imzamı bile kazıttım."},
-      {"s": "Noroi", "t": "Yetki kaydındaki kazınmış imza… seninmiş."},
-      {"s": "X", "t": "Adım gerekmez. X yeter."}
+      {"s": "Kayıt", "t": "17 Haziran 1927, 03:14. Çekirdek eşiği aştı."},
+      {"s": "Kayıt", "t": "Araştırma Yardımcısı S. içeride. Çıkış dışarıdan mühürlendi. — X"},
+      {"s": "Noroi", "t": "X. Yetki kaydındaki kazınmış imza da bu muydu?"},
+      {"s": "@shilda", "t": "Kurucu'nun harfi. Bütün defterlerin altında aynı harf vardı."},
+      {"s": "@shilda", "t": "Camın ardında biri vardı, ışık yüzünü kapattı. Kurucu sandım."},
+      {"s": "@shilda", "t": "Beni çıkarmaya geldi sandım. Altmış sekiz yıl bunu düşündüm."},
+      {"s": "Noroi", "t": "Kapıyı dışarıdan kilitleyen kurtarmaya gelmez, Shilda."},
+      {"s": "@shilda", "t": "…Biliyorum. Şimdi biliyorum."}
     ],
     "night_window": [
       {"s": "Noroi", "t": "Ay yok ama oda aydınlık. Işık nereden geliyor?"},
-      {"s": "@shilda", "t": "1927 gecesi böyle başladı. Işık önce geldi, çığlık sonra."},
+      {"s": "@shilda", "t": "1927 gecesi de böyle başladı: önce ışık geldi, cam elimin altında ısındı."},
       {"s": "Noroi", "t": "O gece bu odada kaç kişi vardı?"},
       {"s": "@shilda", "t": "İki. Ben ve camın ardındaki."},
       {"s": "Noroi", "t": "Kapıyı o mu kilitledi?"},
       {"s": "@shilda", "t": "Kilit sesi camın öte yanından geldi. Sonra ışık söndü."}
     ],
     "night_pen": [
-      {"s": "Noroi", "t": "Yerde ezilmiş bir kalem. Ucu kırık, mürekkebi taze."},
+      {"s": "Noroi", "t": "Yerde ezilmiş bir kalem. Mürekkep hâlâ ıslak; burada zaman gerçekten durmuş."},
       {"s": "@shilda", "t": "O gecenin son satırını o kalem yazdı."},
       {"s": "Noroi", "t": "Hangi satırı?"},
       {"s": "@shilda", "t": "«Araştırma Yardımcısı S. çıkış yapmadı.» Dosyamı böyle kapattılar."},
       {"s": "Noroi", "t": "Çıkış yapmadı. Yani hiç çıkamadın."},
-      {"s": "@shilda", "t": "Hiç. Sen gelene kadar kimse fark etmedi."}
+      {"s": "@shilda", "t": "Hiç. O geceden beri mürekkep kurumadı, ben de bu duvarların dışına çıkmadım."}
     ]
   }
 }

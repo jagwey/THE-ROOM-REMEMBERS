@@ -27,7 +27,7 @@
 <p align="center">
   <img src="media/readme/showcase-hero.gif" alt="THE ROOM REMEMBERS — Canlı Oynanış Önizlemesi" width="840" />
   <br/>
-  <sub><em>Gerçek oyun içi kayıt · Canlı paralaks, kılıç komboları, atılma ve karanlık gotik odalar</em></sub>
+  <sub><em>Önceki bir sürümden oyun içi kayıt · Paralaks, kılıç komboları, atılma ve gotik odalar</em></sub>
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@
 
 **THE ROOM REMEMBERS**, ölüp geride bıraktığın bedenlerle bulmaca çözdüğün 2D bir aksiyon-gizem oyunu.
 
-Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan devasa bir yeraltı tesisinde bulursun. **Altı farklı bölge** ve **47 bağlantılı oda** boyunca geçmişinin parçalarını toplar, kilitli mühürleri açar ve karanlık koridorlarda seni sessizce izleyen figürün niyetini çözmeye çalışırsın.
+Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukta asılı devasa bir tesiste bulursun. **Altı farklı bölge** ve **47 bağlantılı oda** boyunca geçmişinin parçalarını toplar, kilitli mühürleri açar ve karanlık koridorlarda seni sessizce izleyen figürün niyetini çözmeye çalışırsın.
 
 ---
 
@@ -110,7 +110,7 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan devasa b
 
 ## 🖼️ Dünyadan Kareler
 
-> *Spoiler içermez — altı bölgenin atmosferinden ve arayüzünden seçilmiş güncel kareler.*
+> *Önceki sürümlerden seçilmiş oyun içi kareler.*
 
 <p align="center">
   <img src="media/readme/01-title.png" alt="Canlı Gotik Ana Menü" width="48%" />
@@ -129,19 +129,9 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan devasa b
 </p>
 
 <p align="center">
-  <img src="media/readme/05-experiment.png" alt="Kara Deney Mahzeni" width="48%" />
-  &nbsp;
-  <img src="media/readme/06-mirrors.png" alt="Aynalar Salonu" width="48%" />
+  <img src="media/readme/08-dialogue.png" alt="Gotik Diyalog ve Portre Sistemi" width="72%" />
   <br/>
-  <sub>Kara Deney Mahzeni — sessiz hücreler &nbsp;·&nbsp; Aynalar Salonu — kırık yansımalar</sub>
-</p>
-
-<p align="center">
-  <img src="media/readme/08-dialogue.png" alt="Gotik Diyalog ve Portre Sistemi" width="48%" />
-  &nbsp;
-  <img src="media/readme/07-journal.png" alt="Günlük, Harita ve Hızlı Seyahat" width="48%" />
-  <br/>
-  <sub>Portreli diyalog atmosferi &nbsp;·&nbsp; Canlı günlük, harita ve tek dokunuşla hızlı seyahat</sub>
+  <sub>Uyanış Odası'nda portreli diyalog</sub>
 </p>
 
 <p align="center">
@@ -149,6 +139,8 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan devasa b
 </p>
 
 ## 📥 İndirme ve Kurulum
+
+> **⚠️ Android v1.21.0 temiz kurulum gerektirir.** Telefonda v1.20.9 veya daha eski bir sürüm varsa önce eski uygulamayı kaldır, ardından yeni APK'yı kur. Android, imza değiştiği için eski kurulumun üzerine yazamaz. Uygulamayı kaldırınca yerel oyun kayıtları silinebilir.
 
 | Platform | Durum | Nasıl Oynanır? |
 | :--- | :---: | :--- |
@@ -182,7 +174,7 @@ Android'de ilk açılışta **Sabit Joystick**, **Yüzen Joystick** veya **Yön 
 
 * **Motor:** Godot `4.7.2` (`GL Compatibility`, `640×360` piksel-hizalı görünüm, `1280×720` pencere / Android `arm64`)
 * **Ana Sahne:** `scenes/main/main.tscn` (`F5` ile başlar)
-* **Otomatik Doğrulama:** `docs/gelistirme/Run-Audit.ps1` (headless E2E, oda grafiği, kayıt sağlamlığı ve mobil yerleşim denetimleri)
+* **Otomatik Doğrulama** · Linux'ta `bash docs/gelistirme/run_audit.sh --full`, Windows'ta `docs/gelistirme/Run-Audit.ps1` (headless E2E, oda grafiği, kayıt sağlamlığı ve mobil yerleşim denetimleri)
 * **Geliştirme Günlüğü &amp; Ayrıntılı Notlar:** Tüm teknik mimari, sürüm geçmişi ve görev kayıtları `PROGRESS.md` dosyasında tutulur.
 * **Resmî APK Dağıtımı:** [`jagwey/THE-ROOM-REMEMBERS-release`](https://github.com/jagwey/THE-ROOM-REMEMBERS-release/releases)
 

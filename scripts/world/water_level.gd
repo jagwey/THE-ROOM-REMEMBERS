@@ -33,9 +33,7 @@ func _ready() -> void:
 	_raft.sync_to_physics = true
 	if level_y.size() < 4:
 		push_warning("water_level '%s': level_y has %d entries (need 4)" % [puzzle_key, level_y.size()])
-	level = clampi(int(GameState.get_world_flag(_flag(), start_level)), 1, 3)
-	if not level_y.is_empty():
-		_raft.position.y = level_y[mini(level, level_y.size() - 1)]
+	sync_from_state()
 	if reset_until_solved != &"":
 		RoomManager.room_changed.connect(_on_room_changed)
 		DeathManager.rebirth_completed.connect(_reset_if_needed)
@@ -46,11 +44,22 @@ func _ready() -> void:
 			PuzzleManager.puzzle_solved.connect(_on_puzzle_solved)
 
 
+func sync_from_state() -> void:
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	var old_level := level
+	level = clampi(int(GameState.get_world_flag(_flag(), start_level)), 0 if drain_open else 1, 3)
+	if not level_y.is_empty():
+		_raft.position.y = level_y[mini(level, level_y.size() - 1)]
+	if old_level != level:
+		level_changed.emit(level)
+
+
 func _on_puzzle_solved(id: StringName) -> void:
 	if id != reset_until_solved or level == start_level:
 		return
 	await get_tree().create_timer(1.0).timeout
-	if is_inside_tree() and level != start_level:
+	if is_inside_tree() and PuzzleManager.is_solved(id) and level != start_level:
 		_set_level(start_level)
 
 

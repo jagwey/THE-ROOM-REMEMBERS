@@ -58,9 +58,9 @@ func _on_enter(body: Node) -> void:
 	GameState.player_progress_knowledge["encounter_%s_seen" % String(encounter_id)] = true
 	var fails := int(GameState.player_progress_knowledge.get("wall_chase_deaths", 0))
 	if first:
-		DialogueManager.say("Shilda", "Dur. Duvarın ardında unutmaman gereken bir şey var.")
-		DialogueManager.say("Shilda", "Ama önce göster bana: benden kaçabilir misin?")
-		DialogueManager.say("Shilda", "Gözlerim kızarınca atıl. Son adımda kenara çekil.")
+		## Taktik "neden" satırları decay_shilda_wall.json wall_marks'ta; burada yalnız uyarı + toast (CANON §3.4.4).
+		DialogueManager.say("Shilda", "Geri çekil. Mühür beni yine çekiyor; ellerim artık benim değil.")
+		_toast("Gözler kızarınca atılma gelir. Son anda kenara çekil.")
 	else:
 		DialogueManager.say("Shilda", "Yine mi? Atıl.")
 	if fails >= 3:
@@ -83,6 +83,12 @@ func _on_wall_broken(_id: StringName) -> void:
 	_running = false
 	PuzzleManager.mark_solved(puzzle_id)
 	GameState.player_progress_knowledge["shilda_wall_trust"] = true
-	DialogueManager.say("Shilda", "…Affet. Seni incitmek istemedim.")
-	DialogueManager.say("Shilda", "Geçit açıldı. Arkasındakini kendin gör.")
+	DialogueManager.say("Shilda", "…Mühür gevşedi. Sana zarar vermedim, değil mi?")
+	DialogueManager.say("Noroi", "Vermedin. Ama denedin.")
 	SaveManager.save_game()
+
+
+func _toast(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast(text)

@@ -1,100 +1,216 @@
 {
+  "_doc": "Documentation only; no script reads this file. Source of truth: the .tres SpriteFrames and final_x_actor.gd.",
   "noroi": {
-    "idle": [
-      [
-        0,
-        1,
-        2,
-        3
-      ],
-      5,
-      true
+    "resource": "res://assets/characters/noroi.tres",
+    "frames_dir": "res://assets/characters/noroi_motion/<anim>/<NN>.png",
+    "cell": [
+      96,
+      96
     ],
-    "run": [
-      [
-        4,
-        5,
-        6,
-        7
-      ],
-      10,
-      true
+    "sprite_offset": [
+      0,
+      -44
     ],
-    "attack": [
-      [
-        8,
-        9,
-        10,
-        11
-      ],
-      10,
-      false
-    ],
-    "dash": [
-      [
-        12,
-        13
-      ],
-      12,
-      false
-    ],
-    "hurt": [
-      [
-        14
-      ],
-      5,
-      false
-    ],
-    "death": [
-      [
-        14,
-        15
-      ],
-      4,
-      false
-    ]
+    "feet_row": 91,
+    "floor_row": 92,
+    "animation_count": 14,
+    "animations": {
+      "idle": {
+        "frames": 4,
+        "fps": 8.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/idle/"
+      },
+      "run": {
+        "frames": 8,
+        "fps": 14.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/run/"
+      },
+      "jump": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/jump/"
+      },
+      "fall": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/fall/"
+      },
+      "land": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/land/"
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 16.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/attack/"
+      },
+      "dash": {
+        "frames": 3,
+        "fps": 16.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/dash/"
+      },
+      "hurt": {
+        "frames": 2,
+        "fps": 10.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/hurt/"
+      },
+      "death": {
+        "frames": 5,
+        "fps": 10.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/death/"
+      },
+      "soul_cast": {
+        "frames": 4,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/soul_cast/"
+      },
+      "interact": {
+        "frames": 3,
+        "fps": 10.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/interact/"
+      },
+      "push": {
+        "frames": 4,
+        "fps": 8.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/push/"
+      },
+      "carry_idle": {
+        "frames": 2,
+        "fps": 8.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/carry_idle/"
+      },
+      "carry_run": {
+        "frames": 4,
+        "fps": 10.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/carry_run/"
+      }
+    }
   },
   "keeper": {
-    "observe": [
-      [
-        0,
-        1,
-        2,
-        3
-      ],
-      4,
-      true
+    "resource": "res://assets/characters/keeper.tres",
+    "sheet": "res://assets/characters/keeper_sheet.png",
+    "sheet_size": [
+      832,
+      1152
     ],
-    "walk": [
-      [
-        4,
-        5,
-        6,
-        7
-      ],
-      6,
-      true
+    "cell": [
+      104,
+      128
     ],
-    "attack": [
-      [
-        8,
-        9,
-        10,
-        11
-      ],
-      8,
-      false
+    "sprite_offset": [
+      0,
+      -59
     ],
-    "grieve": [
-      [
-        12,
-        13,
-        14,
-        15
-      ],
-      3,
-      false
-    ]
+    "animation_count": 10,
+    "animations": {
+      "observe": {
+        "frames": 8,
+        "fps": 7.0,
+        "loop": true
+      },
+      "walk": {
+        "frames": 8,
+        "fps": 10.0,
+        "loop": true
+      },
+      "attack": {
+        "frames": 8,
+        "fps": 16.0,
+        "loop": false
+      },
+      "grieve": {
+        "frames": 8,
+        "fps": 6.0,
+        "loop": false
+      },
+      "talk": {
+        "frames": 6,
+        "fps": 8.0,
+        "loop": true
+      },
+      "warn": {
+        "frames": 6,
+        "fps": 8.0,
+        "loop": false
+      },
+      "dash": {
+        "frames": 6,
+        "fps": 12.0,
+        "loop": false
+      },
+      "flower": {
+        "frames": 6,
+        "fps": 6.0,
+        "loop": false
+      },
+      "disappear": {
+        "frames": 5,
+        "fps": 8.0,
+        "loop": false
+      },
+      "human_idle": {
+        "frames": 8,
+        "fps": 7.0,
+        "loop": true
+      }
+    }
+  },
+  "x": {
+    "script": "res://scripts/story/final_x_actor.gd",
+    "sheet": "res://assets/characters/x_sheet.png",
+    "sheet_size": [
+      832,
+      512
+    ],
+    "cell": [
+      104,
+      128
+    ],
+    "sprite_offset": [
+      0,
+      -59
+    ],
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 4.0,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 9.0,
+        "loop": true
+      },
+      "reach": {
+        "row": 2,
+        "frames": 4,
+        "fps": 8.0,
+        "loop": false
+      },
+      "vanish": {
+        "row": 3,
+        "frames": 5,
+        "fps": 8.0,
+        "loop": false
+      }
+    }
   },
   "npc": {
     "librarian_idle": [

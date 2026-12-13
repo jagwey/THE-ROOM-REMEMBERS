@@ -171,6 +171,8 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/SealEcho"]
 texture_filter = 0
+position = Vector2(0, 6)
+scale = Vector2(0.4, 0.4)
 texture = ExtResource("10")
 centered = true
 
@@ -254,6 +256,8 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/WitnessSeal"]
 texture_filter = 0
+position = Vector2(0, 8)
+scale = Vector2(0.4, 0.4)
 centered = true
 
 [node name="Corpse" type="Node2D" parent="." groups=["corpses_root"]]

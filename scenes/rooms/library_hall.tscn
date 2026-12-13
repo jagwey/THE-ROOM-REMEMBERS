@@ -1,5 +1,6 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=20 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/nook_record.gd" id="nook_rec"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/library/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/library/mid.png" id="2"]
@@ -144,6 +145,17 @@ shape = SubResource("Interact")
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/HallBeat"]
 texture_filter = 0
 centered = true
+
+[node name="SoulsNotice" type="Area2D" parent="Interactive"]
+position = Vector2(440, 288)
+script = ExtResource("lore")
+lore_id = &"hall_nine_souls"
+texture_path = "res://assets/props/ledger.png"
+sprite_scale = 0.45
+lines = PackedStringArray("Arşivci|Bu kanatlarda dokuz parçalanmış ruh dolaşıyor. Kurucu'nun deneyinden artakalanlar.", "Noroi|Onlara ne olacak?", "Arşivci|Toplarsan çıkış kapısında serbest kalırlar. Bırakırsan burada kalırlar.")
+evidence_title = "Dokuz Parçalanmış Ruh"
+evidence_body = "Kütüphane ve deney kanatlarında dokuz parçalanmış ruh dolaşıyor. Toplarsan çıkış kapısında serbest kalırlar."
+evidence_section = "notlar"
 
 [node name="CardLeft" type="Area2D" parent="Interactive"]
 position = Vector2(300, 272)
@@ -410,9 +422,9 @@ ability = "soul"
 nook_id = "hall"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Fişlikte bir ödünç kartı: “Araştırma Yardımcısı S., üç kitap.”", "Noroi|Kartın iade tarihi 1927'de kalmış. Kitaplardan biri raftan eksik.")
+lines = PackedStringArray("Noroi|Fişlikte bir ödünç kartı: “S., üç kitap.”", "Noroi|Kartın iade tarihi 1927'de kalmış. Kitaplardan biri raftan eksik.")
 evidence_title = "Ödünç Kartı"
-evidence_body = "Ödünç kartında Araştırma Yardımcısı S. üç kitap almış; iade tarihi 1927'de kalmış."
+evidence_body = "Ödünç kartında S. üç kitap almış; iade tarihi 1927'de kalmış."
 evidence_section = "izler"
 
 [node name="NookRecord" type="Area2D" parent="Interactive"]

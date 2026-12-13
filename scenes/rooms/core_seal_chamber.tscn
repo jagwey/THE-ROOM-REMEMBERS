@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/mid.png" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
 [ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
+[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -338,3 +339,14 @@ puzzle_id = &"core_seal_bond_3"
 blocking = false
 requires = &"core_seal_bond_2"
 wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
+
+[node name="CoreShardLog" type="Area2D" parent="Interactive"]
+position = Vector2(385, 288)
+script = ExtResource("lore")
+lore_id = &"core_seal_shard_log"
+texture_path = "res://assets/props/ledger.png"
+sprite_scale = 0.45
+lines = PackedStringArray("Kayıt|Çekirdekten bir parça eksik. Örnek dışarıda.", "Noroi|Bir parça eksik; göğsümdeki o sıcaklık yeniden arttı.")
+evidence_title = "Eksik Çekirdek Parçası"
+evidence_body = "Kayıtta Çekirdekten bir parçanın eksik olduğu yazıyor. Örnek dışarıda."
+evidence_section = "izler"

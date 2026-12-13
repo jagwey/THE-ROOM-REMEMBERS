@@ -6,6 +6,10 @@ extends Area2D
 @export var texture_path: String = "res://assets/props/photograph.png"
 @export var sprite_scale: float = 0.6
 @export var lines: PackedStringArray = PackedStringArray()
+## Inline overrides also take precedence over a configured JSON set.
+@export var pre_death_lines: PackedStringArray = PackedStringArray()
+@export var post_past_lines: PackedStringArray = PackedStringArray()
+@export var post_complete_lines: PackedStringArray = PackedStringArray()
 @export var dialogue_room: StringName = &""
 @export var dialogue_set: StringName = &""
 @export var repeat_line: String = ""
@@ -100,6 +104,16 @@ func _done() -> bool:
 	return seen.has(String(lore_id))
 
 
+func _branch_lines() -> PackedStringArray:
+	if not post_complete_lines.is_empty() and GameState.has_story_flag(&"game_completed"):
+		return post_complete_lines
+	if not post_past_lines.is_empty() and GameState.has_story_flag(&"shilda_past_discovered"):
+		return post_past_lines
+	if not pre_death_lines.is_empty() and DialogueData.death_count() <= 0:
+		return pre_death_lines
+	return PackedStringArray()
+
+
 func on_interact(_by: Node) -> void:
 	if _busy:
 		return
@@ -131,7 +145,11 @@ func on_interact(_by: Node) -> void:
 		var cam := get_tree().get_first_node_in_group("follow_camera")
 		if cam and cam.has_method("zoom_to"):
 			cam.zoom_to(1.22, 2.5)
-	if dialogue_set != &"":
+	var branch := _branch_lines()
+	if not branch.is_empty():
+		for line in branch:
+			_say(line)
+	elif dialogue_set != &"":
 		var spoken: Array = DialogueData.get_set(dialogue_room if dialogue_room != &"" else RoomManager.get_active_room_id(), dialogue_set)
 		for line in spoken:
 			DialogueManager.say(String(line[0]), String(line[1]))
@@ -147,7 +165,7 @@ func on_interact(_by: Node) -> void:
 		seen.append(String(lore_id))
 	GameState.player_progress_knowledge["lore_seen"] = seen
 	if evidence_title != "":
-		record_evidence("ev_%s" % String(lore_id), evidence_title, format_text(evidence_body), evidence_section)
+		record_evidence("ev_%s" % String(lore_id), format_text(evidence_title), format_text(evidence_body), evidence_section)
 	if set_flag != &"":
 		GameState.set_world_flag(set_flag, true)
 	for sf in story_flag_ids:
@@ -166,16 +184,15 @@ static func shilda_is_named() -> bool:
 	return GameState.is_shilda_named()
 
 
-## Metin yer tutucuları: {deaths} = oyuncunun gerçek ölüm sayısı (GameState; en az 1, defter/duvar en az bir ölümü sayar).
-## Sahnelere sabit "kırk bir" yazılmaz; sayı oyundan gelir.
 static func format_text(text: String) -> String:
-	if not text.contains("{deaths}"):
-		return text
-	var deaths: int = maxi(1, int(GameState.player_progress_knowledge.get("deaths", 0)))
-	return text.replace("{deaths}", str(deaths))
+	return DialogueData.format_text(text)
 
 
 func _say(entry: String) -> void:
+	say_inline(entry)
+
+
+static func say_inline(entry: String, default_speaker: String = "Noroi") -> void:
 	entry = format_text(entry)
 	var parts := entry.split("|", true, 1)
 	if parts.size() == 2:
@@ -184,7 +201,7 @@ func _say(entry: String) -> void:
 			speaker = GameState.keeper_speaker_name()
 		DialogueManager.say(speaker, parts[1])
 	else:
-		DialogueManager.say("Noroi", entry)
+		DialogueManager.say(default_speaker, entry)
 
 
 static func record_evidence(eid: String, title: String, body: String, section: String = "notlar", kind: String = "evidence") -> void:

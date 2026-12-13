@@ -56,21 +56,23 @@ var _catalog: Dictionary = {
 			"kind": "evidence",
 		},
 		"memory_code": "314",
+		"memory_key": "awakening_passage",
 	},
 	"balcony_telescope": {
 		"evidence_id": "ev_balcony_digit_1",
 		"lines": [
 			["Yankı", "Camın ötesinde bir iz var: eski Noroi bedenini boşluğa bırakmış."],
 			["Yankı", "Karşıya o bedenin üstünden geçti. Elinde bir halka vardı."],
-			["Yankı", "Halkanın ilk hanesi parlıyor: üç."],
+			["Noroi", "Merceğe yedi çentik kazınmış."],
 		],
 		"journal": {
 			"section": "izler",
-			"title": "Halkanın ilk hanesi",
-			"body": "Dürbünde eski yolum ve halkanın ilk hanesi görünüyor: 3. Gerisini ileride aramalıyım.",
+			"title": "Mercekteki Çentikler",
+			"body": "Merceğe yedi çentik kazınmış.",
 			"kind": "evidence",
 		},
 		"memory_code": "",
+		"seal_digit": "7",
 	},
 	"crypt_first_bodies": {
 		"evidence_id": "ev_crypt_rebirth",
@@ -142,11 +144,14 @@ func play_echo(echo_id: StringName) -> void:
 	## İptal softlock: uyanış yarığı yankısı kodunu ve günlüğü iptal sonrası da verir.
 	var grant_rewards: bool = first_time and (completed or echo_id == &"awakening_rift_echo")
 	if grant_rewards:
+		var first_echo := seen.is_empty()
 		seen.append(key)
-		_write_journal(entry.get("journal", {}), String(entry.get("evidence_id", key)))
+		_write_journal(entry.get("journal", {}), String(entry.get("evidence_id", key)), first_echo)
 		var code := String(entry.get("memory_code", ""))
 		if code != "":
-			GameState.learn_memory_code("awakening", code)
+			GameState.learn_memory_code(entry.get("memory_key", "awakening"), code)
+		if entry.has("seal_digit"):
+			GameState.learn_seal_digit(String(entry["seal_digit"]))
 		GameState.player_progress_knowledge["journal_unlocked"] = true
 		journal_updated.emit()
 		SaveManager.save_game()
@@ -155,7 +160,7 @@ func play_echo(echo_id: StringName) -> void:
 	echo_finished.emit(echo_id)
 
 
-func _write_journal(note: Dictionary, evidence_id: String) -> void:
+func _write_journal(note: Dictionary, evidence_id: String, first_echo: bool) -> void:
 	if note.is_empty():
 		return
 	var evidence: Dictionary = GameState.player_progress_knowledge["evidence"]
@@ -178,7 +183,7 @@ func _write_journal(note: Dictionary, evidence_id: String) -> void:
 		"kind": String(note.get("kind", "evidence")),
 		"at_death": int(GameState.player_progress_knowledge.get("deaths", 0)),
 	})
-	if String(note.get("section", "")) != "gunluk":
+	if first_echo and String(note.get("section", "")) != "gunluk":
 		notes.append({
 			"evidence_id": evidence_id + "_log",
 			"section": "gunluk",

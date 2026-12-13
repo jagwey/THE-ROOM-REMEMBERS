@@ -28,10 +28,12 @@ func _check_lines_in_order() -> void:
 		[UNKNOWN, "Demek sonunda başardınız."], ["Shilda", "Bu ses…"],
 		["Shilda", "Kurucu…?"], ["X", "Merhaba, Shilda."], ["X", "Biliyorum."],
 		["X", "Her şeyi kaydettim."], ["Noroi", "Bizi burada bıraktın."],
+		["X", "Bırakmadım, izledim. Kayıt böyle daha temiz."],
 		["X", "Bu bir deneydi."],
 		["X", "Şimdiye kadarki en başarılı deneklerim sizsiniz."],
 		["X", "İlk boyuttan çıkmanız beklediğimden uzun sürdü."],
 		["Shilda", "Noroi!"], ["X", "İhtiyacım olan şeyi aldım."],
+		["X", "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin."],
 		["X", "Çünkü henüz işiniz bitmemişti."],
 		["Shilda", "Noroi… beni duyuyor musun?"], ["Shilda", "Bu kez yanında yürüyorum."]]
 	var at := 0
@@ -151,5 +153,25 @@ func _run() -> void:
 		"crystal shows short inert line", shown.slice(n_before))
 	check((gs.player_progress_knowledge["endings_seen"] as Array).size() == seen_before,
 		"no replay: endings_seen unchanged")
+	_check_canon_final()
 	print("FINAL DONE failures=", failures)
 	quit(1 if failures > 0 else 0)
+
+
+## §5.5: Çekirdek kıymığı satırı, together+apart kapanışları, "bırakmadım, izledim" tam 1 kez,
+## _souls_verdict iki metni, mutlak "geri dönemezsin" yok (K-18).
+func _check_canon_final() -> void:
+	var raw := FileAccess.get_file_as_string("res://scripts/story/final_sequence.gd")
+	var code_lines: Array[String] = []
+	for line in raw.split("\n"):
+		if line.strip_edges().begins_with("#"):
+			continue
+		code_lines.append(line)
+	var src := "\n".join(code_lines)
+	check(src.contains("Çekirdek kıymığı"), "canon final: X Çekirdek kıymığı line present")
+	check(src.contains("göğsündeki kıymık gitti") and src.contains("O zaman onları bulacağız. Birlikte."), "canon final: together closing present")
+	check(src.contains("Göğsümdeki sıcaklık gitti") and src.contains("Kalkıyorum. Onu bulacağım."), "canon final: apart closing present")
+	var watched_count := RegEx.create_from_string(r"(?i)bırakmadım,\s*izledim").search_all(src).size()
+	check(watched_count == 1, "canon final: 'bırakmadım, izledim' appears exactly once", watched_count)
+	check(src.contains("Hepsini getirdin.") and src.contains("Hepsini getirmedin."), "canon final: _souls_verdict has both texts")
+	check(not src.to_lower().contains("geri dönemezsin"), "canon final: K-18 no absolute 'geri dönemezsin'")

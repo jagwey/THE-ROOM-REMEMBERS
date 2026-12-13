@@ -29,14 +29,21 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.6, 1))
 	_label.modulate.a = 0.0
 	add_child(_label)
-	if requires_puzzle != &"" and not PuzzleManager.is_solved(requires_puzzle):
-		visible = false
+	if requires_puzzle != &"":
 		PuzzleManager.puzzle_solved.connect(_on_gate_solved)
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	visible = requires_puzzle == &"" or PuzzleManager.is_solved(requires_puzzle)
+	if not visible or SaveManager.applying_save:
+		_seen = false
+		_label.modulate.a = 0.0
 
 
 func _on_gate_solved(id: StringName) -> void:
 	if id == requires_puzzle:
-		visible = true
+		sync_from_state()
 
 
 func _physics_process(_delta: float) -> void:

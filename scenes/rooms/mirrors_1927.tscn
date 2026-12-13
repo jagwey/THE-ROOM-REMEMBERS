@@ -31,7 +31,7 @@ dialogue_room = &"mirrors_1927"
 dialogue_set = &"echo"
 solve_puzzle = &"mirrors_1927"
 evidence_title = "İzlenen Gece"
-evidence_body = "1927 gecesi değişmez, yalnız izlenir: bir kadın sesini kaybeder, saat durur. Camın ardında kendine X diyen biri not tutuyor."
+evidence_body = "17 Haziran 1927 gecesi değişmez, yalnız izlenir: saat durur, çıkış dışarıdan mühürlenir. Camın ardında X imzalı kayıt kalır."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/NightEcho"]
 texture_filter = 1
@@ -46,7 +46,7 @@ script = ExtResource("walk")
 [node name="DateBrick" type="Node2D" parent="Interactive"]
 position = Vector2(820, 200)
 script = ExtResource("symbol")
-symbol_text = "1927"
+symbol_text = "17 Haziran 1927"
 reveal_radius = 220.0
 memory_code_key = "vault_brick"
 memory_code_value = "1927"

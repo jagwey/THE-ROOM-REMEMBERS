@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/echo_altar.gd" id="altar"]
@@ -10,11 +10,12 @@
 [ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
-[ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="decor_0"]
-[ext_resource type="Texture2D" path="res://assets/layers/bookshelf.png" id="decor_1"]
-[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="decor_2"]
-[ext_resource type="Texture2D" path="res://assets/props/candles.png" id="decor_3"]
-[ext_resource type="Texture2D" path="res://assets/layers/vines.png" id="decor_4"]
+[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/layers/bookshelf.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="w3d_2"]
+[ext_resource type="Texture2D" path="res://assets/props/candles.png" id="w3d_3"]
+[ext_resource type="Texture2D" path="res://assets/props/telescope.png" id="w3d_4"]
+[ext_resource type="Texture2D" path="res://assets/layers/vines.png" id="w3d_5"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(32, 88)
@@ -41,35 +42,50 @@ doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_s_room"}]
 position = Vector2(640, 288)
 
 [node name="Decor" type="Node2D" parent="."]
-
-[node name="Candlestick" type="Sprite2D" parent="Decor"]
-texture_filter = 0
-position = Vector2(500, 247)
-scale = Vector2(0.7, 0.7)
-texture = ExtResource("decor_0")
-
-[node name="Bookshelf" type="Sprite2D" parent="Decor"]
-texture_filter = 0
-position = Vector2(565, 235)
-scale = Vector2(0.9, 0.9)
-texture = ExtResource("decor_1")
+z_index = -1
 
 [node name="Books" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(622, 272)
-scale = Vector2(0.55, 0.55)
-texture = ExtResource("decor_2")
+position = Vector2(480, 274)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("w3d_0")
+
+[node name="Bookshelf" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(535, 233)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("w3d_1")
+
+[node name="BookshelfB" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(610, 233)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("w3d_1")
+flip_h = true
+
+[node name="Candlestick" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(665, 245)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("w3d_2")
 
 [node name="Candles" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(656, 263)
-scale = Vector2(0.85, 0.85)
-texture = ExtResource("decor_3")
+position = Vector2(385, 272)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("w3d_3")
+
+[node name="Telescope" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(535, 163)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("w3d_4")
+modulate = Color(0.85, 0.78, 0.75, 0.9)
 
 [node name="WallVines" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(870, 150)
-texture = ExtResource("decor_4")
+position = Vector2(870, 61)
+texture = ExtResource("w3d_5")
 flip_h = true
 
 [node name="Interactive" type="Node2D" parent="."]
@@ -80,7 +96,7 @@ script = ExtResource("lore")
 lore_id = &"s_wall_nooks_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Duvarda gizli köşelerden topladığım kayıtlar sıralanmış.", "Kayıt|Balkon: “Anne, buradan gökyüzü görünüyor.” İmza: S.", "Kayıt|İlk Bedenler Mahzeni: “1927 kışı, sayım bitmedi. S. hâlâ sayıyor.”", "Kayıt|Kemik Mahzeni: “Pazartesi, 1927. S. ilk çiçeği buldu.”", "Kayıt|Sarnıç: “Pompa kapatıldı, 1927. S. uyanınca su çekilsin.”")
+lines = PackedStringArray("Noroi|Duvarda gizli köşelerden topladığım kayıtlar sıralanmış.", "Kayıt|Balkon: “Anne, burada gökyüzü yok.” Bir deneğin mektubu; kenarda: S.", "Kayıt|İlk Bedenler Mahzeni: “1927 kışı, sayım bitmedi. S. hâlâ sayıyor.”", "Kayıt|Kemik Mahzeni: “Pazartesi, 1927. S. ilk çiçeği buldu.”", "Kayıt|Sarnıç: “Pompa kapatıldı, 1927. S. uyanınca su çekilsin.”")
 
 [node name="SThorn" type="Area2D" parent="Interactive"]
 position = Vector2(180, 290)
@@ -203,8 +219,8 @@ order = PackedStringArray("uyanis", "decay", "kutuphane", "deney", "aynalar")
 fail_line = "Yanlış sayfa. Raf sıfırlandı."
 success_line = "Beş sayfa yıl sırasıyla çevrildi. Oda açıldı."
 evidence_id = "ev_s_room_epilogue"
-evidence_title = "Epilog: S.'nin Defteri"
-evidence_body = "S.'nin insan yılları 1921'den 1927'ye uzanır. Lanet, defterin yarım kaldığı yerde başladı; kayıt hâlâ açık."
+evidence_title = "S.'nin Defteri (1921–1927)"
+evidence_body = "Defter Ekim 1921'de başlar, Haziran 1927'de yarım kalır. Mühür bağı, son satırın kurumadığı gece kuruldu."
 require_live = PackedStringArray("awakening_s_room_corpse", "awakening_s_room_echo", "awakening_s_room_seal", "awakening_s_room_cross")
 require_line = "Raf hâlâ beden, yankı, kesim ve atılış bekliyor."
 

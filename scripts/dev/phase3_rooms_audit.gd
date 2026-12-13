@@ -1244,6 +1244,7 @@ func _softlock() -> void:
 	_unsolve(Array(SL_NEW_IDS) + Array(SL_LEGACY_V116))
 	for id in SL_LEGACY_V116:
 		pm.mark_solved(StringName(id))
+	gs.set_world_flag(&"seal_shard_1", true)
 	rm.enter_room(&"mirrors_reverse", &"default")
 	await create_timer(0.4).timeout
 	var puz: Dictionary = gs.world_memory_state["puzzles"]
@@ -1264,6 +1265,7 @@ func _softlock() -> void:
 	## v1.16 kaydi (oda mirrors_reverse): ana yoldaki 14 odanin hepsinde ileri kapi + kapilar acik olmali.
 	await _v116_walk_check(MAIN_PATH_P3.size() - 1, "end")
 	## Orta yol kaydi (experiment_circuit): geri donus yolundaki odalar (kendisine kadar) acik olmali.
+	gs.set_world_flag(&"seal_shard_1", true)
 	rm.enter_room(&"experiment_circuit", &"default")
 	await create_timer(0.4).timeout
 	_save_v116_style(puz)
@@ -1337,6 +1339,8 @@ func _softlock() -> void:
 		var ids2 := _ids_of_room(rid, room)
 		for id in ids2:
 			pm.mark_solved(StringName(id))
+		if rid == &"library_forbidden_wing":
+			gs.set_world_flag(&"seal_shard_1", true)
 		dm.clear()
 		rm.enter_room(&"awakening", &"default")
 		await create_timer(0.25).timeout

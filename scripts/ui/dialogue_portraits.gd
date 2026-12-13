@@ -21,14 +21,17 @@ static var _cache: Dictionary = {}
 
 ## Konuşmacı -> portre anahtarı; portresiz konuşmacı için &"".
 ## "" / "Sistem" / "Kayıt" portresiz. "Shilda" portrait_shilda, "???" karartılmış siluet (shilda_unknown). Noroi: fısıltı veya yas bağlamında "sad".
-static func key_for(speaker: String, sad: bool = false) -> StringName:
+## stern: Shilda'nın sert ifadesi (shilda_stern); sad ile birlikteyse sad önceliklidir.
+static func key_for(speaker: String, sad: bool = false, stern: bool = false) -> StringName:
 	match speaker.strip_edges():
 		"Noroi":
 			return &"noroi_sad" if sad else &"noroi"
 		"???":
 			return &"shilda_unknown"
 		"Shilda":
-			return &"shilda_sad" if sad else &"shilda"
+			if sad:
+				return &"shilda_sad"
+			return &"shilda_stern" if stern else &"shilda"
 		"X?", "X":
 			return &"x_unknown"
 	return &""

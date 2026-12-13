@@ -26,6 +26,8 @@ func _ready() -> void:
 	add_to_group("core_defense")
 	if not RoomManager.room_changed.is_connected(_on_room_changed):
 		RoomManager.room_changed.connect(_on_room_changed)
+	if not CurseManager.possession_started.is_connected(_on_possession_started):
+		CurseManager.possession_started.connect(_on_possession_started)
 	_label = Label.new()
 	_label.position = Vector2(360, 166)
 	_label.size = Vector2(240, 22)
@@ -36,8 +38,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if RoomManager.room_changed.is_connected(_on_room_changed):
+	if is_instance_valid(RoomManager) and RoomManager.room_changed.is_connected(_on_room_changed):
 		RoomManager.room_changed.disconnect(_on_room_changed)
+	if is_instance_valid(CurseManager) and CurseManager.possession_started.is_connected(_on_possession_started):
+		CurseManager.possession_started.disconnect(_on_possession_started)
 	_active = false
 	_gen += 1
 	_cancel()
@@ -141,19 +145,38 @@ func _fail() -> void:
 	_hp = crystal_hp
 	_wave = 0
 	_gen += 1
-	_after(1.5 if OS.get_environment("TORIMON_TEST") != "1" else 0.0, _begin_wave)
+	_after(1.5 if OS.get_environment("TORIMON_TEST") != "1" else 0.0, _begin_wave, true)
 
 
-func _after(sec: float, cb: Callable) -> void:
+func _after(sec: float, cb: Callable, wait_dialogue: bool = false) -> void:
 	var g := _gen
 	if sec <= 0.0:
 		cb.call_deferred()
 		return
 	if not is_inside_tree():
 		return
-	get_tree().create_timer(sec).timeout.connect(func() -> void:
-		if g == _gen and _active:
-			cb.call())
+	_run_unpaused_delay(g, sec, cb, wait_dialogue)
+
+
+func _run_unpaused_delay(g: int, sec: float, cb: Callable, wait_dialogue: bool) -> void:
+	if wait_dialogue and DialogueManager.is_open:
+		var ok: bool = await DialogueManager.dialogue_finished
+		if g != _gen or not _active or not is_inside_tree():
+			return
+		if not ok or CurseManager.possessing:
+			_cancel()
+			return
+	var left := sec
+	while left > 0.0:
+		if g != _gen or not _active or not is_inside_tree() or CurseManager.possessing:
+			return
+		await get_tree().process_frame
+		if g != _gen or not _active or not is_inside_tree() or CurseManager.possessing:
+			return
+		if not UiGate.pauses_world_threats():
+			left -= get_process_delta_time()
+	if g == _gen and _active and is_inside_tree() and not CurseManager.possessing:
+		cb.call()
 
 
 func _forget(shade: Node) -> void:
@@ -208,6 +231,10 @@ func _cancel() -> void:
 func _on_room_changed(_from: StringName, to: StringName) -> void:
 	if to != &"core":
 		_cancel()
+
+
+func _on_possession_started() -> void:
+	_cancel()
 
 
 func _update_label() -> void:

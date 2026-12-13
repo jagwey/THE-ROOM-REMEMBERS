@@ -117,3 +117,18 @@ func compensate_dark_room(item: CanvasItem) -> void:
 			return
 		n = n.get_parent()
 	item.self_modulate = Color.WHITE
+
+func scaled(size: int) -> int:
+	return roundi(size * GameSettings.font_scale())
+
+
+## İki kenar birlikte hareket eder, böylece ortalanmış ve alt kenara bağlı paneller boyut değiştirmez.
+func animate_open(panel: Control) -> void:
+	var previous := panel.get_meta(&"open_tween") as Tween if panel.has_meta(&"open_tween") else null
+	if previous and previous.is_valid():
+		previous.custom_step(1.0)
+	var tween := panel.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	panel.set_meta(&"open_tween", tween)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.12).from(0.0)
+	tween.tween_property(panel, "offset_top", panel.offset_top, 0.12).from(panel.offset_top + 4.0)
+	tween.tween_property(panel, "offset_bottom", panel.offset_bottom, 0.12).from(panel.offset_bottom + 4.0)

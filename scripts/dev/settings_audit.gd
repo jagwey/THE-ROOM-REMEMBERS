@@ -102,16 +102,25 @@ func _run() -> void:
 	gs.reset_defaults()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
 
-	## --- ipucu seviyesi kademeleri ---
+	## --- ipucu seviyesi kademeleri (§4.4 explicit kilidi + ayar tavanı) ---
 	var pm := root.get_node("PuzzleManager")
+	var state := root.get_node("GameState")
 	var pid: StringName = &"awakening_balcony_crossed"
 	var h: Dictionary = pm.get_hints(pid)
+	state.world_memory_state["hint_fails"] = {}
+	state.world_memory_state["hint_deaths"] = {}
+	gs.hint_level = 2
+	check(not pm.explicit_unlocked(pid) and pm.get_current_hint(pid, 3) == String(h["orientation"]), "hint Acik: tier 3 gated before unlock (§4.4)")
+	for _f in 3:
+		pm.register_fail(pid)
 	gs.hint_level = 0
 	check(pm.get_current_hint(pid, 3) == String(h["goal"]) and pm.get_current_hint(pid, 2) == String(h["goal"]), "hint Yok: only goal tier")
 	gs.hint_level = 1
 	check(pm.get_current_hint(pid, 3) == String(h["orientation"]) and pm.get_current_hint(pid, 1) == String(h["goal"]), "hint Yon: up to orientation")
 	gs.hint_level = 2
 	check(pm.get_current_hint(pid, 3) == String(h["explicit"]) and pm.get_current_hint(pid, 2) == String(h["orientation"]), "hint Acik: all tiers")
+	state.world_memory_state["hint_fails"] = {}
+	state.world_memory_state["hint_deaths"] = {}
 	gs.reset_defaults()
 
 	## --- diyalog metin hızı ---

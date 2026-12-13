@@ -5,8 +5,9 @@
       {"s": "Noroi", "t": "Çiçeklerin hepsi aynı yöne dönük. Bana doğru."},
       {"s": "@shilda", "t": "Sana. Hep sana döndüler."},
       {"s": "Noroi", "t": "Neden?"},
-      {"s": "@shilda", "t": "Senin sıcaklığına dönüyorlar. Ben sadece kurumasınlar diye ilgilendim."},
-      {"s": "Noroi", "t": "Hiçbiri solmamış. İyi bakmışsın."}
+      {"s": "@shilda", "t": "Senin sıcaklığına dönüyorlar. Ben yalnız topraklarını nemli tuttum."},
+      {"s": "Noroi", "t": "Hiçbiri solmamış. İyi bakmışsın."},
+      {"s": "@shilda", "t": "Burada çiçek solmaz; ama yaprakların sen geçerken titrediğini ilk kez görüyorum."}
     ]
   }
 }

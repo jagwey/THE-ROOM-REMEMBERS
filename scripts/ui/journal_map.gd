@@ -6,9 +6,9 @@ const MemoryShrineScript := preload("res://scripts/world/memory_shrine.gd")
 ## "Harita & Mühürler": 6 bölgenin şematik, prosedürel gotik haritası (parşömen üstü koyu mürekkep).
 ## Veri: GameState (rooms_visited, corpses, flags, evidence) + PuzzleManager. Her çizimde taze okunur.
 
-const INK := Color(0.239, 0.071, 0.125)
+const INK := Palette.DARK_RED
 const RegionCard := preload("res://scripts/ui/region_title_card.gd")
-const GOLD := Color(0.54, 0.35, 0.08)
+const GOLD := Palette.CRIMSON
 ## Bölge kimliği (oda id önekı) -> görünen ad, sıra, bölge mührü bulmacası.
 const REGIONS: Array = [
 	{"id": "awakening", "seal": &"awakening_memory_code"},
@@ -39,11 +39,6 @@ var _hits: Array = [] # [{"pos": Vector2, "room": String, "rect": Rect2}]
 var _pending: String = ""
 var _notice: String = ""
 
-## Yerleşim sabitleri (control yerel piksel). Kurdele sağ sayfada, control'ün sağ kenarından RIBBON_W içeride.
-const RIBBON_W := 80.0
-const RIBBON_RECT_W := 37.0
-const RIBBON_BOTTOM := 84.0
-const HEADER_BUDGET := 84.0
 const NODE_ZONE := 20.0
 const MIN_CARD_H := 42.0
 const VGAP := 6.0
@@ -228,110 +223,31 @@ func _wrap_words(s: String, size: int, max_w: float) -> PackedStringArray:
 	return lines
 
 
-## Başlık düzeni: yazı ölçülerinden (yükseklik = font.get_height) hesaplanır; sabit y yok.
-## hs = özet satırı boyutu; sığmazsa çağıran hs'yi küçültür.
-func _header_plan(hs: int, lw: float, right_x: float, texts: Dictionary) -> Dictionary:
-	var p := {"hs": hs}
-	var ts := hs + 5
-	while ts > 9 and _text_w("Harita & Mühürler", ts, true) > lw:
-		ts -= 1
-	p["ts"] = ts
-	var y := 0.0
-	p["y_title"] = y
-	y += _text_h(ts, true) + 1.0
-	p["y_seal"] = y
-	y += maxf(_text_h(hs), 13.0) + 1.0
-	p["y_stat"] = y
-	var wk := _text_w(texts["kanit"], hs)
-	var wsx := _text_w(texts["kisa"], hs)
-	var stacked: bool = wk + 14.0 + wsx > lw
-	p["stacked"] = stacked
-	y += _text_h(hs) + 1.0
-	if stacked:
-		p["y_stat2"] = y
-		y += _text_h(hs) + 1.0
-	var cs := hs
-	var parts: Array = texts["cnt"]
-	while cs > 8 and _text_w(parts[0], cs) + _text_w(parts[1], cs) + _text_w(parts[2], cs) + 12.0 > lw:
-		cs -= 1
-	p["cs"] = cs
-	if cs <= 8 and _text_w(parts[0], cs) + _text_w(parts[1], cs) + _text_w(parts[2], cs) + 12.0 > lw:
-		p["short"] = true
-		parts = [parts[0].replace("Kayıtlar", "Kayıt"), parts[1].replace("Sınavlar", "Sınav"), parts[2].replace("Anılar", "Anı")]
-		texts["cnt"] = parts
-	p["y_cnt"] = y
-	y += _text_h(cs)
-	p["left_bottom"] = y
-	# Sağ sayfa: gösterge (3 satır) + sarılmış ipucu, kurdelenin solunda.
-	var lh := maxf(_text_h(hs), 14.0)
-	p["lh"] = lh
-	var lx := right_x + 6.0
-	var avail := size.x - RIBBON_W - 4.0 - lx
-	p["avail"] = avail
-	var yan_size := mini(hs, 10)
-	var oda_w := _text_w("Oda", hs)
-	var yan_x := 16.0 + oda_w + 5.0
-	while yan_size > 8 and yan_x + 12.0 + _text_w("Yan", yan_size) > avail:
-		yan_size -= 1
-	p["yan_x"] = yan_x
-	p["yan_size"] = yan_size
-	p["yan_inline"] = yan_x + 12.0 + _text_w("Yan", yan_size) <= avail
-	var tip_size := mini(hs, 11)
-	var lines := _wrap_words("Odaya dokun: hızlı git", tip_size, avail)
-	while tip_size > 9 and lines.size() > 2:
-		tip_size -= 1
-		lines = _wrap_words("Odaya dokun: hızlı git", tip_size, avail)
-	p["tip_size"] = tip_size
-	p["tip_lines"] = lines
-	p["y_tip"] = lh * 3.0 + 2.0
-	p["right_bottom"] = lh * 3.0 + 2.0 + float(lines.size()) * _text_h(tip_size)
-	p["bottom"] = maxf(p["left_bottom"], p["right_bottom"])
-	return p
-
-
-## Başlığı çizer; en alt öğenin alt kenarını (y) döndürür.
 func _draw_header(flags: Dictionary, ev_count: int, shortcuts: Array, page_w: float, right_x: float) -> float:
 	var lw := page_w - 24.0
 	var shard1 := bool(flags.get("seal_shard_1", false))
 	var shard2 := bool(flags.get("seal_shard_2", false))
-	var texts := {
-		"kanit": "Kanıt %d" % ev_count,
-		"kisa": "Kısayol %d" % shortcuts.size(),
-		"cnt": [
-			"Kayıtlar %d/%d" % [NookRecordScript.count(), NookRecordScript.TOTAL],
-			"Sınavlar %d/%d" % [EchoTrialScript.count(), EchoTrialScript.TOTAL],
-			"Anılar %d/%d" % [MemoryShrineScript.count(), MemoryShrineScript.TOTAL],
-		],
-	}
-	var hs: int = UiTheme.HINT
-	var p := _header_plan(hs, lw, right_x, texts)
-	while float(p["bottom"]) > HEADER_BUDGET and hs > 10:
-		hs -= 1
-		p = _header_plan(hs, lw, right_x, texts)
-	var dim := Color(INK, 0.55)
-	_text(Vector2(0, p["y_title"]), "Harita & Mühürler", int(p["ts"]), INK, true, "hdr")
-	var sh := maxf(_text_h(hs), 13.0)
-	var cy_seal: float = float(p["y_seal"]) + sh * 0.5
+	var hs := 13
+	var stats := "Kanıt %d    Kısayol %d" % [ev_count, shortcuts.size()]
+	var counters := "Kayıt %d/%d   Sınav %d/%d   Anı %d/%d" % [
+		NookRecordScript.count(), NookRecordScript.TOTAL, EchoTrialScript.count(),
+		EchoTrialScript.TOTAL, MemoryShrineScript.count(), MemoryShrineScript.TOTAL]
+	var cs := hs
+	while cs > 11 and _text_w(counters, cs) > lw:
+		cs -= 1
+	var title_size := 17
+	while title_size > 11 and _text_w("Harita & Mühürler", title_size, true) > lw:
+		title_size -= 1
+	var lh := maxf(_text_h(hs), 14.0) + 1.0
+	var row_y := _text_h(title_size, true) + 1.0
+	_text(Vector2.ZERO, "Harita & Mühürler", title_size, INK, true, "hdr")
+	var cy_seal := row_y + lh * 0.5
 	_diamond(Vector2(7, cy_seal), 6.0, shard1, INK, "hdr")
 	_diamond(Vector2(25, cy_seal), 6.0, shard2, INK, "hdr")
-	_text(Vector2(40, float(p["y_seal"]) + (sh - _text_h(hs)) * 0.5), "Mühür %d/2" % (int(shard1) + int(shard2)), hs, INK, false, "hdr")
-	_text(Vector2(0, p["y_stat"]), texts["kanit"], hs, INK, false, "hdr")
-	var kcol := GOLD if shortcuts.size() > 0 else dim
-	if bool(p["stacked"]):
-		_text(Vector2(0, p["y_stat2"]), texts["kisa"], hs, kcol, false, "hdr")
-	else:
-		_text(Vector2(_text_w(texts["kanit"], hs) + 14.0, p["y_stat"]), texts["kisa"], hs, kcol, false, "hdr")
-	var cs: int = int(p["cs"])
-	if p.get("short", false):
-		texts["cnt"] = ["Kayıt %d/%d" % [NookRecordScript.count(), NookRecordScript.TOTAL], "Sınav %d/%d" % [EchoTrialScript.count(), EchoTrialScript.TOTAL], "Anı %d/%d" % [MemoryShrineScript.count(), MemoryShrineScript.TOTAL]]
-	var cnt_x := 0.0
-	var counts := [NookRecordScript.count(), EchoTrialScript.count(), MemoryShrineScript.count()]
-	for i in 3:
-		_text(Vector2(cnt_x, p["y_cnt"]), texts["cnt"][i], cs, GOLD if int(counts[i]) > 0 else dim, false, "hdr")
-		cnt_x += _text_w(texts["cnt"][i], cs) + 6.0
-	# Gösterge (sağ sayfa, kurdelenin solu) + ipucu (gösterge altında, sığacak kadar küçülür/sarılır).
+	_text(Vector2(40, row_y), "Mühür %d/2" % (int(shard1) + int(shard2)), hs, INK, false, "hdr")
+	_text(Vector2(0, row_y + lh), stats, hs, INK, false, "hdr")
+	_text(Vector2(0, row_y + lh * 2.0), counters, cs, GOLD, false, "hdr")
 	var lx := right_x + 6.0
-	var lh: float = float(p["lh"])
 	var th := _text_h(hs)
 	for i in 3:
 		var cyy := lh * (float(i) + 0.5)
@@ -340,13 +256,10 @@ func _draw_header(flags: Dictionary, ev_count: int, shortcuts: Array, page_w: fl
 			draw_circle(Vector2(lx + 6, cyy), 6.0, INK)
 			_dbg("mark", "hdr", Rect2(lx, cyy - 6.0, 12, 12))
 			_text(Vector2(lx + 16, cyy - th * 0.5), label, hs, INK, false, "hdr")
-			if bool(p.get("yan_inline", false)):
-				var yx := lx + float(p["yan_x"])
-				var ys := int(p["yan_size"])
-				var yc := Vector2(yx + 5.0, cyy)
-				_side_node_mark(yc, 3.6, 5.0, true, 0)
-				_dbg("mark", "hdr", Rect2(yc - Vector2(5.0, 5.0), Vector2(10.0, 10.0)))
-				_text(Vector2(yx + 12.0, cyy - _text_h(ys) * 0.5), "Yan", ys, INK, false, "hdr")
+			var yc := Vector2(lx + 36.0 + _text_w(label, hs), cyy)
+			_side_node_mark(yc, 3.6, 5.0, true, 0)
+			_dbg("mark", "hdr", Rect2(yc - Vector2(5.0, 5.0), Vector2(10.0, 10.0)))
+			_text(yc + Vector2(10, -th * 0.5), "Yan", hs, INK, false, "hdr")
 		elif i == 1:
 			draw_circle(Vector2(lx + 6, cyy), 6.0, Palette.CRIMSON)
 			_dbg("mark", "hdr", Rect2(lx, cyy - 6.0, 12, 12))
@@ -354,13 +267,14 @@ func _draw_header(flags: Dictionary, ev_count: int, shortcuts: Array, page_w: fl
 		else:
 			_diamond(Vector2(lx + 6, cyy), 5.5, true, Palette.CRIMSON, "hdr")
 			_text(Vector2(lx + 16, cyy - th * 0.5), label, hs, INK, false, "hdr")
-	var tip_size: int = int(p["tip_size"])
-	var ty: float = p["y_tip"]
-	for ln in p["tip_lines"]:
-		_text(Vector2(lx, ty), ln, tip_size, Color(INK, 0.6), false, "hdr")
-		ty += _text_h(tip_size)
-	_dbg("ribbon", "ribbon", Rect2(size.x - RIBBON_W, 0.0, RIBBON_RECT_W, RIBBON_BOTTOM - 2.0))
-	return float(p["bottom"])
+	var tip := "Hızlı gitmek için odaya dokun"
+	if not _pending.is_empty():
+		tip = _notice if not _notice.is_empty() else "Gitmek için tekrar dokun"
+	var ty := lh * 3.0 + 1.0
+	for line in _wrap_words(tip, 11, size.x - lx):
+		_text(Vector2(lx, ty), line, 11, GOLD, false, "hdr")
+		ty += _text_h(11)
+	return maxf(ty, row_y + lh * 3.0)
 
 
 func _draw() -> void:
@@ -369,6 +283,8 @@ func _draw() -> void:
 	_hits.clear()
 	if debug_collect:
 		debug_rects.clear()
+		# Kitap görselindeki kurdele (2 kat ölçekte), harita alanının dışında.
+		_dbg("ribbon", "ribbon", Rect2(Vector2(512, 6) - position, Vector2(16, 68)))
 	# Yeni ziyaret edilen odalar listeye eklensin.
 	var visited: Array = GameState.player_progress_knowledge.get("rooms_visited", [])
 	for v in visited:
@@ -395,14 +311,14 @@ func _draw() -> void:
 		if sid.contains("shortcut") and seal_ok and not shortcuts.has(sid):
 			shortcuts.append(sid)
 
-	# --- Başlık: sol sayfa özet, sağ sayfa gösterge + ipucu (kurdele sağ sayfada, y < RIBBON_BOTTOM). ---
+	# --- Başlık: sol sayfa özet, sağ sayfa gösterge + ipucu. ---
 	var gap_spine := 26.0
 	var page_w := (size.x - gap_spine) * 0.5
 	var right_x := page_w + gap_spine
 	var hdr_bottom := _draw_header(flags, ev_count, shortcuts, page_w, right_x)
 
 	# --- Bölge ızgarası: sol sayfa 3, sağ sayfa 3 (kurdele ve cilt payı dışında) ---
-	var gy := maxf(hdr_bottom, RIBBON_BOTTOM) + 2.0
+	var gy := hdr_bottom + 4.0
 	var ch := (size.y - gy - VGAP * 2.0) / 3.0
 	var cell_rect: Dictionary = {}
 	for i in REGIONS.size():
@@ -411,7 +327,7 @@ func _draw() -> void:
 		var row := i % 3
 		# Kağıt alanı: sol sayfa ciltten (x ~ page_w-24) önce biter; sağ sayfa kurdele hizasından başlar ve çerçeveye taşmaz.
 		var bx := 0.0 if col == 0 else right_x + 4.0
-		var bw := page_w - 24.0 if col == 0 else page_w - 14.0
+		var bw := page_w - 4.0
 		cell_rect[String(reg["id"])] = Rect2(bx, gy + row * (ch + VGAP), bw, ch)
 	var uniform_name_size: int = UiTheme.HINT
 	for i in REGIONS.size():
@@ -427,7 +343,7 @@ func _draw() -> void:
 		var name_max := rect.size.x - 8.0 - 26.0
 		var avail_h := rect.size.y - NODE_ZONE - 3.0
 		var sz := uniform_name_size
-		while sz > 9 and (_text_w(rname, sz, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(sz, any_seen) > avail_h):
+		while sz > 11 and (_text_w(rname, sz, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(sz, any_seen) > avail_h):
 			sz -= 1
 		uniform_name_size = mini(uniform_name_size, sz)
 	for i in REGIONS.size():
@@ -465,28 +381,20 @@ func _draw_shortcut_link(a: Rect2, b: Rect2) -> void:
 		_dbg("link", "link", Rect2(gx_mid - 1.0, l.position.y + 9.0, 2.0, l.size.y - 18.0))
 
 
-## Seçili oda kartının üst şeridi: oda adı + "tekrar dokun" ya da engel nedeni (kartın düğüm bölgesine inmez).
+## Oda adı kartta, onay veya engel açıklaması göstergenin altında kalır.
 func _draw_travel_prompt(rect: Rect2) -> void:
-	var sz := 9
-	var th := _text_h(sz, true)
-	var avail := rect.size.y - NODE_ZONE - 2.0
-	var two := avail >= th * 2.0 + 3.0
-	var band := Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4.0, (th * 2.0 + 3.0) if two else maxf(th + 4.0, minf(avail, th + 6.0))))
+	var band := Rect2(rect.position + Vector2(2, 2), rect.size - Vector2(4, NODE_ZONE + 3))
 	draw_rect(band, Palette.IVORY, true)
 	draw_rect(band, INK, false, 2.0)
 	_dbg("prompt", "prompt", band)
 	var title := RoomManager.get_room_number_and_title(StringName(_pending))
-	var second := _notice if _notice != "" else "Gitmek için tekrar dokun"
-	var col2 := Palette.CRIMSON if _notice != "" else INK
-	var iw := band.size.x - 12.0
-	if two:
-		var y0 := band.position.y + (band.size.y - th * 2.0) * 0.5
-		_text(Vector2(band.position.x + 6.0, y0), _fit_text(title, sz, iw, true), sz, INK, true, "prompt")
-		_text(Vector2(band.position.x + 6.0, y0 + th), _fit_text(second, sz, iw), sz, col2, false, "prompt")
-	else:
-		# Dar kart: tek satır (engel nedeni varsa o, yoksa oda adı).
-		var one := second if _notice != "" else title
-		_text(Vector2(band.position.x + 6.0, band.position.y + (band.size.y - th) * 0.5), _fit_text(one, sz, iw, _notice == ""), sz, col2 if _notice != "" else INK, _notice == "", "prompt")
+	var sz := 13
+	while sz > 11 and _text_w(title, sz, true) > band.size.x - 12.0:
+		sz -= 1
+	if _text_w(title, sz, true) > band.size.x - 12.0:
+		title = RoomManager.ROOM_TITLES_TR.get(_pending, title)
+	var y := band.position.y + (band.size.y - _text_h(sz, true)) * 0.5
+	_text(Vector2(band.position.x + 6.0, y), title, sz, INK, true, "prompt")
 
 
 func _dashed(a: Vector2, b: Vector2, col: Color) -> void:
@@ -519,7 +427,7 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 	var name_max := rect.size.x - 8.0 - 26.0
 	var avail_h := rect.size.y - NODE_ZONE - 3.0
 	var name_size: int = uniform_name_size if uniform_name_size > 0 else UiTheme.HINT
-	while name_size > 9 and (_text_w(rname, name_size, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(name_size, any_seen) > avail_h):
+	while name_size > 11 and (_text_w(rname, name_size, any_seen) + (4.0 if any_seen else 0.0) > name_max or _text_h(name_size, any_seen) > avail_h):
 		name_size -= 1
 	rname = _fit_text(rname, name_size, name_max, any_seen)
 	var name_h := _text_h(name_size, any_seen)
@@ -584,7 +492,7 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 	# Seçili odanın şeridi düğümlerin üstüne inmez; önce şerit, sonra düğümler.
 	if _pending != "" and rooms.has(_pending):
 		_draw_travel_prompt(rect)
-	var lab_size := 9 if r_dot >= 5.5 else 8
+	var lab_size := 11
 	for j in n:
 		var c := pts[j]
 		var rid := String(rooms[j]) if j < rooms.size() else ""
@@ -593,6 +501,8 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 		var nr := r_side if side else r_dot
 		var nh := r_side_halo if side else r_halo
 		_dbg("node", String(reg["id"]), Rect2(c - Vector2(nh, nh), Vector2(nh, nh) * 2.0))
+		# ◇ stays in the upper-right corner of the node, clear of corpse counts.
+		var nook := String(NookRecordScript.ROOM_NOOKS.get(rid, ""))
 		if visited.has(rid):
 			_hits.append({"pos": c, "room": rid, "rect": rect})
 			if side:
@@ -609,14 +519,11 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 				draw_circle(c, nr, Palette.CRIMSON if dead > 0 else INK)
 				draw_arc(c, nh, 0.0, TAU, 20, Color(INK, 0.55), 1.5)
 			if dead > 0:
-				# Çift haneli sayı düğüme sığmazsa küçült; yine sığmazsa "+" yaz (taşma yok).
+				# Sayı düğüme sığmazsa küçük yazı yerine "+" göster.
 				var label := str(dead)
 				var ls := lab_size
 				var tw := _text_w(label, ls, true)
 				var max_lab := nr * (1.7 if side else 2.0) + 1.0
-				while tw > max_lab and ls > 7:
-					ls -= 1
-					tw = _text_w(label, ls, true)
 				if tw > max_lab:
 					label = "+"
 					tw = _text_w(label, ls, true)
@@ -626,3 +533,8 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 				_side_node_mark(c, nr, nh, false, 0)
 			else:
 				draw_arc(c, nr, 0.0, TAU, 20, Color(INK, 0.3), 1.5)
+		if not nook.is_empty() and not NookRecordScript.has_nook(nook):
+			var radius := minf(3.0, spacing * 0.16)
+			var marker := c + Vector2(minf(nh, spacing * 0.5 - radius), -7.0)
+			draw_circle(marker, radius + 0.6, Palette.IVORY)
+			_diamond(marker, radius, false, GOLD, "nook:" + rid)

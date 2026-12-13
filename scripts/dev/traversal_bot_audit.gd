@@ -3,12 +3,37 @@ extends SceneTree
 ## kapılara / etkileşimlere ulaşılabilirlik araması (BFS: yürü, koş-zıpla, atıl, zıpla+atıl).
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/traversal_bot_audit.gd -- [oda1,oda2,...] [shadow]
 ## Rapor satırları: TRAV ... (UNREACH / SPAWN_BAD / VOID / NOFLOOR / OK)
-## Yalnız jeometri/fizik; bulmaca kapıları oyundaki hâliyle bırakılır (kilitli kapı hedef sayılır, ayrıca not edilir).
+## Kilitli kapılar da hedeftir. Varsayılan arama statik engelleri açar, basamak/köprü kurmaz.
+## Bulmacalar kurulmuşken geçiş ve dönüşleri puzzle_traversal_audit.gd ayrıca sınar.
 
 const DT := 1.0 / 60.0
 const MAX_NODES := 150
 const QX := 24.0
 const QY := 10.0
+
+const BALCONY_RIGHT := ["StepThornFar", "BalconyRail", "Door_awakening_crypt"]
+const BALCONY_LEFT := ["Telescope", "Photo", "BalconyTelescope", "StepThornNear", "NookFrag", "NookRecord", "Door_awakening"]
+const CATACOMBS_RIGHT := ["CatacombSeal", "BoneRecord", "NookRecord"]
+const EXPECTED_GATED_UNREACH := {
+	# 64 px sütunlar, yönüne göre x=618 veya x=770'te beden basamağı ister.
+	"awakening_balcony:default": BALCONY_RIGHT,
+	"awakening_balcony:from_awakening": BALCONY_RIGHT,
+	"awakening_balcony:keeper_observe": BALCONY_LEFT,
+	"awakening_balcony:from_awakening_crypt": BALCONY_LEFT,
+	# Thorn köprüsü (x=898) ikinci çukuru böler. BoneRecord için ayrıca 586 mührü açılır.
+	"decay_catacombs:default": CATACOMBS_RIGHT,
+	"decay_catacombs:from_decay_vines": CATACOMBS_RIGHT,
+	"decay_catacombs:seal_decay_catacombs": CATACOMBS_RIGHT,
+	# Sal 1. seviyede başlar, üst sayfalar için 2 ve 3 gerekir.
+	"decay_cistern:default": ["Page2", "Page3"],
+	"decay_cistern:from_decay_weight": ["Page2", "Page3"],
+	# library_shelf_order çözülünce yüksek raflar arasına tahta iner.
+	"library_upper_stacks:default": ["Door_library_forbidden_wing"],
+	"library_upper_stacks:from_library_page": ["Door_library_forbidden_wing"],
+	"library_upper_stacks:from_library_archive_vault": ["Door_library_forbidden_wing"],
+	# Temiz doğuşta BridgeThorn köprüsü kurulmamıştır. Normal dönüşte mirrors_labyrinth_crossed köprüyü korur.
+	"mirrors_labyrinth:from_mirrors_shrine": ["Hint", "RegretEcho", "BridgeThorn", "Door_mirrors_unbroken", "Side_mirrors_inverse_hall"],
+}
 
 var player: CharacterBody2D
 var rm: Node
@@ -220,6 +245,8 @@ func _run() -> void:
 	dm.clear()
 	gate.set_story(false)
 	player = current_scene.get_node("Player")
+	if only.is_empty() or only.has("awakening_balcony") or only.has("awakening_crypt"):
+		_check_awakening_route()
 	var ids: Array = rm.ROOM_ORDER.duplicate()
 	print("TRAV start shadow=", shadow, " rooms=", ids.size())
 	for rid in ids:
@@ -269,6 +296,8 @@ func _run() -> void:
 			var res := _explore(start, targets)
 			var nodes: Array = res.nodes
 			var unreach: Array = []
+			var key := "%s:%s" % [rid, spawn_id]
+			var expected: Array = EXPECTED_GATED_UNREACH.get(key, [])
 			for t in targets:
 				if not (t is Node2D) or not is_instance_valid(t):
 					continue
@@ -277,6 +306,9 @@ func _run() -> void:
 					if t.has_method("is_locked") and t.is_locked():
 						info += "(kilitli)"
 					unreach.append(info)
+					if not expected.has(String(t.name)):
+						failures += 1
+						print("TRAV FAIL [%s] unexpected unreach %s" % [key, info])
 			if dbg_walk:
 				var xs: Array = nodes.map(func(v): return int(v.x))
 				xs.sort()
@@ -286,7 +318,19 @@ func _run() -> void:
 				print("TRAV VOID room=%s spawn=%s sims_falling_out_of_world_without_pit=%d" % [rid, spawn_id, res.voids])
 		print("TRAV roomtime %s %.1fs targets=%d" % [rid, (Time.get_ticks_msec() - t0) / 1000.0, targets.size()])
 	print("TRAV done failures=", failures)
-	quit(0)
+	quit(1 if failures > 0 else 0)
+
+
+func _check_awakening_route() -> void:
+	var balcony: Node = rm._rooms[&"awakening_balcony"].root
+	var crypt: Node = rm._rooms[&"awakening_crypt"].root
+	var crypt_door := balcony.find_child("Door_awakening_crypt", true, false)
+	var return_door := crypt.find_child("Door_awakening_balcony", true, false)
+	var route_open: bool = crypt_door != null and not crypt_door.is_locked() and crypt_door.has_node("DoorMark") \
+		and return_door != null and not return_door.is_locked()
+	print("TRAV ", "PASS" if route_open else "FAIL", " balcony/crypt critical path doors open, crypt door marked")
+	if not route_open:
+		failures += 1
 
 
 

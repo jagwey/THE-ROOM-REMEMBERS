@@ -22,8 +22,23 @@ func get_set(room_id: StringName, set_id: StringName) -> Array:
 	if typeof(raw) != TYPE_ARRAY:
 		push_error("DialogueData: set dizi değil %s / %s" % [room_id, set_id])
 		return []
+	return _resolve_lines(raw)
+
+
+func death_count() -> int:
+	return int(GameState.player_progress_knowledge.get("deaths", 0))
+
+
+func format_text(text: String) -> String:
+	return text.replace("{deaths}", str(death_count()))
+
+
+func _resolve_lines(raw: Array) -> Array:
 	var out: Array = []
 	for entry in raw:
+		if entry is String:
+			out.append(["", format_text(entry)])
+			continue
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var chosen: Dictionary = entry
@@ -31,7 +46,10 @@ func get_set(room_id: StringName, set_id: StringName) -> Array:
 			chosen = _pick_variant((entry as Dictionary)["variants"])
 			if chosen.is_empty():
 				continue
-		out.append([_speaker(String(chosen.get("s", ""))), String(chosen.get("t", ""))])
+		var speaker := String(chosen.get("s", ""))
+		if speaker == "@shilda" and chosen.get("stern", false) == true:
+			speaker = "@shilda:stern"
+		out.append([_speaker(speaker), format_text(String(chosen.get("t", "")))])
 	return out
 
 
@@ -61,7 +79,7 @@ func _when_matches(when: Dictionary) -> bool:
 		var value: Variant = when[key]
 		match name:
 			"min_deaths":
-				if int(GameState.player_progress_knowledge.get("deaths", 0)) < int(value):
+				if death_count() < int(value):
 					return false
 			"flag":
 				if not GameState.has_story_flag(StringName(String(value))):

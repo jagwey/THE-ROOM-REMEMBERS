@@ -598,22 +598,20 @@ func _rooms_01_03() -> void:
 	var bal: Node = _room_root(&"awakening_balcony")
 	check(bal.find_child("SoulSeal", true, false) == null, "bal_no_soul_seal_node")
 	var bad_req := false
-	var gate_req := ""
 	for d in bal.doors:
 		var req := String(d.get("req", ""))
 		if req == "soul_seal_balcony" or req.contains("soul_slash"):
 			bad_req = true
-		if float(d.get("x", 0.0)) == 920.0:
-			gate_req = req
 	check(not bad_req, "bal_no_soul_door_req")
-	check(gate_req == "awakening_balcony_crossed", "bal_crypt_door_req_crossed")
+	var crypt_door: Node = bal.find_child("Door_awakening_crypt", true, false)
+	check(crypt_door != null and not crypt_door.is_locked() and crypt_door.has_node("DoorMark"), "bal_crypt_door_open_and_marked")
 	var tele: Node = bal.find_child("BalconyTelescope", true, false)
 	check(tele != null and tele.echo_id == &"balcony_telescope", "bal_telescope_echo_point")
 	var cat: Dictionary = em._catalog
 	var tele_text := ""
 	for pair in (cat.get("balcony_telescope", {}) as Dictionary).get("lines", []):
 		tele_text += String(pair[1]) + " "
-	check(cat.has("balcony_telescope") and tele_text.contains("üç"), "bal_telescope_echo_shows_first_digit")
+	check(cat.has("balcony_telescope") and tele_text.contains("yedi"), "bal_telescope_echo_shows_first_digit")
 	var obs: Node2D = bal.get_node_or_null("Spawns/keeper_observe")
 	check(obs != null and obs.position.x >= 760.0, "bal_keeper_observe_clear_of_gap")
 	var zone: Node2D = bal.find_child("CrossedZone", true, false)
@@ -766,12 +764,18 @@ func _rooms_01_03_fix1() -> void:
 	check(len_ok, "hints_len_le_70_and_period")
 	check(String(pm.get_hints(&"awakening_balcony_crossed")["explicit"]).contains("basamak"), "hint_balcony_mentions_step")
 	check(not _objective("awakening_balcony").contains("köprüle"), "objective_balcony_no_bridge_wording")
-	check(_objective("awakening_balcony").contains("basamak"), "objective_balcony_step_wording")
-	# ---- hedef: legacy ceset adimi ----
+	check(_objective("awakening_balcony").contains("Uçurum") and _objective("awakening_balcony").contains("merceğe"), "objective_balcony_step_wording")
+	# ---- hedef: §4.3 olum oncesi/sonrasi dallari ----
 	_unsolve(["awakening_weight", "awakening_corpse_plate"])
 	gs.player_progress_knowledge["pocket_watch_seen"] = true
+	var prev_deaths: int = int(gs.player_progress_knowledge.get("deaths", 0))
+	gs.player_progress_knowledge["deaths"] = 0
 	var obj_fresh := _objective("awakening")
-	check(obj_fresh.contains("bedenini plakaya bırak") and not obj_fresh.contains("cesedini"), "objective_aw_new_wording")
+	check(obj_fresh.contains("Durmuş saati") and not obj_fresh.contains("cesedini") and not obj_fresh.contains("Bedenin"), "objective_aw_new_wording")
+	gs.player_progress_knowledge["deaths"] = 1
+	var obj_after_death := _objective("awakening")
+	check(obj_after_death.contains("Bedenin hâlâ yerde") and not obj_after_death.contains("cesedini"), "objective_aw_after_death_wording")
+	gs.player_progress_knowledge["deaths"] = prev_deaths
 	pm.mark_solved(&"awakening_weight")
 	var obj_legacy := _objective("awakening")
 	check(not obj_legacy.contains("plakaya bırak"), "objective_aw_legacy_skips_corpse_step")
@@ -786,7 +790,7 @@ func _rooms_01_03_fix1() -> void:
 	var tl := ""
 	if tablet != null:
 		tl = String(tablet.lines[0])
-	check(succ.contains("Taşın kenarında bir rakam belirdi") and tl.contains("Taşın kenarında bir rakam belirdi"), "crypt_digit_wording_aligned")
+	check(succ.contains("Tablette iki halka kazılı") and tl.contains("Tablette iki halka kazılı"), "crypt_digit_wording_aligned")
 	# ---- gercek dikenle ceset + plaka ----
 	rm.enter_room(&"awakening", &"default")
 	await create_timer(0.5).timeout
@@ -1029,19 +1033,19 @@ func _rooms_04_06() -> void:
 		var title0: bool = root.get_node("UiGate")._title
 		root.get_node("UiGate").set_title(false)
 		var curse0: float = cu.curse
-		stub.next_code = "999"
+		stub.next_code = "314"
 		var run1 := [false]
 		var r1 := func():
 			await mseal.on_interact(null)
 			run1[0] = true
 		r1.call()
 		await _drive_dialogue(run1, dm)
-		check(cu.curse > curse0 and not pm.is_solved(&"awakening_memory_code"), "seal_wrong_code_penalizes_curse_unsolved")
-		stub.next_code = "314"
+		check(cu.curse > curse0 and not pm.is_solved(&"awakening_memory_code"), "seal_refuses_passage_code_314")
+		stub.next_code = "725"
 		run1[0] = false
 		r1.call()
 		await _drive_dialogue(run1, dm)
-		check(pm.is_solved(&"awakening_memory_code"), "seal_right_code_314_solves")
+		check(pm.is_solved(&"awakening_memory_code"), "seal_right_code_725_solves")
 		stub.queue_free()
 		root.get_node("UiGate").set_title(title0)
 		for h in real_huds:

@@ -7,6 +7,8 @@ extends Area2D
 @export var target_spawn_id: StringName = &"default"
 @export var required_puzzle: StringName = &""
 @export var required_ability: StringName = &""
+@export var required_world_flag: StringName = &""
+@export var missing_world_flag_message: String = ""
 ## > 0 ise kapı yalnız toplanan geri dönüş kaydı sayısı bu değere ulaşınca açılır ("Kayıtlar N/8").
 @export var required_nooks: int = 0
 @export var locked_message: String = "Önce bu odanın anısını tamamlamalıyım."
@@ -17,6 +19,16 @@ extends Area2D
 ## Oda adları tek kaynaktan: RoomManager.ROOM_TITLES_TR (HUD başlığı, hedef, harita, kapı etiketi).
 const NookCount := preload("res://scripts/world/nook_record.gd")
 const ROOM_TITLES: Dictionary = preload("res://scripts/autoload/room_manager.gd").ROOM_TITLES_TR
+const NOOK_ROOMS := {
+	"balcony": "awakening_balcony",
+	"crypt": "awakening_crypt",
+	"catacombs": "decay_catacombs",
+	"cistern": "decay_cistern",
+	"hall": "library_hall",
+	"forbidden": "library_forbidden_wing",
+	"cells": "experiment_cells",
+	"observation": "experiment_observation",
+}
 
 const LOCKED_VARIANTS := [
 	"Kapı mühürlenmiş.",
@@ -88,6 +100,7 @@ func _ready() -> void:
 	_label.position = Vector2(-_label.size.x * 0.5, FOOT_Y - _door_h - 40.0 + label_dy)
 	_label_base_y = _label.position.y
 	add_child(_label)
+	UiTheme.compensate_dark_room.call_deferred(_label)
 	_refresh_door_state()
 	call_deferred("_clamp_door_label")
 	if not UiGate.gate_changed.is_connected(_on_gate_changed):
@@ -261,7 +274,32 @@ func _nooks_missing() -> bool:
 
 
 func is_locked() -> bool:
-	return _ability_blocked() or _nooks_missing() or (required_puzzle != &"" and not PuzzleManager.is_solved(required_puzzle))
+	return _ability_blocked() or _nooks_missing() or _world_lock_message() != "" \
+		or (required_puzzle != &"" and not PuzzleManager.is_solved(required_puzzle))
+
+
+func _world_lock_message() -> String:
+	if required_world_flag != &"" and not bool(GameState.get_world_flag(required_world_flag, false)):
+		return missing_world_flag_message if missing_world_flag_message != "" else locked_message
+	if target_room_id == &"core":
+		return GameState.missing_seal_shard_message()
+	return ""
+
+
+func _show_missing_nooks() -> void:
+	var line := "Eksik kayıtlar (%d/%d)" % [NookCount.count(), required_nooks]
+	var separator := ": "
+	for id in NOOK_ROOMS:
+		if NookCount.has_nook(id):
+			continue
+		var title := String(ROOM_TITLES[NOOK_ROOMS[id]])
+		if line.length() + separator.length() + title.length() > 70:
+			DialogueManager.say("", line + ".")
+			line = title
+		else:
+			line += separator + title
+		separator = ", "
+	DialogueManager.say("", line + ".")
 
 
 func _build_visuals() -> void:
@@ -335,14 +373,24 @@ func on_interact(by: Node) -> void:
 		if now - _last_locked_ms < 700:
 			return ## Tekrar tetiklenme koruması.
 		_last_locked_ms = now
+		AudioManager.play_sfx(&"seal_key", -8.0, 0.55)
+		_shake_seal()
+		if _nooks_missing():
+			_show_missing_nooks()
+			return
+		var world_lock := _world_lock_message()
+		if world_lock != "":
+			var hud := get_tree().get_first_node_in_group("hud")
+			if hud and hud.has_method("queue_toast"):
+				hud.queue_toast(world_lock)
+			else:
+				DialogueManager.say("", world_lock)
+			return
 		var idx := _locked_tries % 4
 		_locked_tries += 1
 		var msg: String = locked_message if idx == 0 else String(LOCKED_VARIANTS[idx - 1])
 		## Yetenek kilidi sabit cümle kullanır; mühür kapılarındaki LOCKED_VARIANTS döngüsü aynı kalır.
-		## Önce kayıt eksiği (oyuncunun şimdi yapabileceği), sonra yetenek ("nerede öğrenilir").
-		if _nooks_missing():
-			msg = "Kayıtlar %d/%d. Geri dönüş köşelerinde eksik kayıtlar var." % [NookCount.count(), required_nooks]
-		elif _ability_blocked():
+		if _ability_blocked():
 			msg = "Ardında kırmızı perde var; Ayna Tapınağı'ndan Gölge Atılması'nı alınca dönerim."
 		## Ruh mührü: yetenek yoksa "nerede bulunur", varsa "nasıl açılır" söylenir (genel varyantlar yanıltmasın).
 		elif String(required_puzzle).begins_with("soul_seal"):
@@ -353,18 +401,11 @@ func on_interact(by: Node) -> void:
 				msg = "Mor mühür kılıçla açılmıyor. Ruhumla kesmeyi henüz bilmiyorum."
 			else:
 				msg = "Bu mührü kıracak gücü eski kitaplarda ara."
-		AudioManager.play_sfx(&"seal_key", -8.0, 0.55)
-		_shake_seal()
 		DialogueManager.say("Noroi", msg)
 		return
 	if not RoomManager.has_room(target_room_id):
 		push_warning("room_transition: unknown room %s" % String(target_room_id))
 		return
-	if target_room_id == &"core" and not EndingManager.has_both_shards():
-		if not bool(GameState.character_current_life_knowledge.get("warned_core_shards", false)):
-			GameState.character_current_life_knowledge["warned_core_shards"] = true
-			DialogueManager.say(GameState.keeper_speaker_name(), "Mühür parçaların eksik. Böyle girersen geri döneceksin.")
-			return
 	_travel(by)
 
 
@@ -427,11 +468,14 @@ static func begin_transition_lock() -> void:
 
 static func reset_transition_lock() -> void:
 	_transitioning = false
-	UiGate.set_cutscene(false)
+	var tree := Engine.get_main_loop() as SceneTree
+	var cm: Node = tree.root.get_node_or_null("CurseManager") if tree and tree.root else null
+	var keep_cutscene: bool = (cm != null and bool(cm.get("possessing"))) or UiGate.is_ending()
+	if not keep_cutscene:
+		UiGate.set_cutscene(false)
 	## clear_held_inputs burada çağrılmaz: her oda değişiminde (geçiş yokken de)
 	## nötr-joystick kilidi yeniden kuruluyor ve bir sonraki adım yutuluyordu.
 	## Kilit, geçişin başında _travel içinde kurulur; parmak hâlâ basılıysa orada kalır.
-	var tree := Engine.get_main_loop() as SceneTree
 	if tree and tree.root:
 		for c in tree.root.get_children():
 			if is_instance_valid(c) and c is CanvasLayer and (c.name == "DoorFade" or c.name.begins_with("DoorFade")):

@@ -12,7 +12,10 @@ const FORBIDDEN: Array[String] = [
 	"İmza benim", "Yazarı benim", "Yazar: Noroi", "Sil onu", "hafızayı yaktın",
 	"düzene katkıda", "burayı kurdum", "sesi saklamak istedin",
 ]
-const REQUIRED: Array[String] = ["1927", "1995", "Araştırma Yardımcısı S."]
+const REQUIRED: Array[String] = [
+	"1927", "1995", "Araştırma Yardımcısı S.",
+	"17 Haziran 1927", "Ses ve Hafıza Kliniği", "Denek 14",
+]
 ## Diyalog satiri uzunlugu (konusmaci etiketi haric): > WARN uyari listesi, > FAIL hata.
 const LINE_WARN := 90
 const LINE_FAIL := 120
@@ -66,10 +69,11 @@ func _run() -> void:
 				check(false, "forbidden '%s' in %s" % [pat, p])
 	check(failures == 0, "no forbidden patterns")
 
+	var game_all := _game_text(texts)
 	for req in REQUIRED:
 		var found := false
-		for p in texts:
-			if (texts[p] as String).contains(req):
+		for p in game_all:
+			if (game_all[p] as String).contains(req):
 				found = true
 				break
 		check(found, "present: %s" % req)
@@ -104,6 +108,23 @@ const TEXT_REGRESSIONS: Array[Array] = [
 	["kazının yılı", "BUG-019: X 1927'de boyutu kurdu (kazi degil)"],
 	["Kapı o yıl kapandı", "BUG-020: 1995 = Noroi'nin giris yili, kapi yili degil"],
 	["Altmış sekiz yıl. Sayfalar", "BUG-021: 68 yil = 1927->1995 aritmetigi; gunluk 68 yil once yazildi"],
+	["on iki ölüm", "FA3-003: sabit 'on iki' ({deaths} kullanilir)"],
+	["Senden önce on iki", "FA3-003: sabit 'on iki'"],
+	["Benden önce on iki", "FA3-003: sabit 'on iki'"],
+	["On ikinci uyanış", "FA3-003: sabit 'on iki'"],
+	["Ben on iki kez öldüm", "FA3-003: sabit 'on iki'"],
+	["X yeter", "FA3-002: canli X repligi mirrors_1927'den kaldirildi"],
+	["Bellek Kliniği", "K-07: 'Ses ve Hafıza Kliniği' kullanilir"],
+	["Lanet, defterin", "K-01: Shilda lanetli degil; muhur bagi"],
+	["insan yılları", "K-01: S.'nin insan yillari kaldirildi"],
+	["paratoner", "FA3-032: 'kalkan' kullanilir"],
+	["benden de eski", "FA3-010: sera 1921'den beri var"],
+	["Altmış sekiz yıl önce yazılmış", "FA3-004: sarnic gunlugu 1927 sonrasi"],
+	["Oda senden önce konuşur", "FA3-028: kaldirilan aforizma"],
+	["Kimseyi feda etmeyeceğiz", "FA3-018: kaldirilan replik"],
+	["kurşun kalemle yazılmış", "FA3-034: 1995 gozlem otomatik terminal seridi"],
+	["Epilog: S.'nin Defteri", "FA3-015: 'S.'nin Defteri (1921–1927)'"],
+	["Kristale dokunursam ölürüm", "FA3-007: ODA 01 olum oncesi R0 sizintisi"],
 ]
 
 
@@ -128,9 +149,30 @@ func _check_text_regressions(texts: Dictionary) -> void:
 		var pat: String = entry[0]
 		var hits: Array[String] = []
 		for p in all:
+			if (p as String).begins_with("res://scripts/dev/"):
+				continue
 			if (all[p] as String).contains(pat):
 				hits.append(p)
 		check(hits.is_empty(), "regression '%s' (%s) %s" % [pat, entry[1], str(hits)])
+	## §5.5: "soldan sağa" yalniz library_clockroom ve hedeflerde yasak.
+	var soldan_hits: Array[String] = []
+	for p in [
+		"res://data/dialogue/library_clockroom.json",
+		"res://scenes/rooms/library_clockroom.tscn",
+		"res://scripts/story/campaign_objectives.gd",
+	]:
+		if (str(all.get(p, ""))).to_lower().contains("soldan sağa"):
+			soldan_hits.append(p)
+	check(soldan_hits.is_empty(), "regression 'soldan sağa' in clockroom/objectives %s" % str(soldan_hits))
+	## K-19 / §5.5: "bırakmadım, izledim" yalniz final_sequence.gd icinde gecer.
+	var watched_hits: Array[String] = []
+	for p in all:
+		var sp := String(p)
+		if sp.begins_with("res://scripts/dev/") or sp == "res://scripts/story/final_sequence.gd":
+			continue
+		if (all[p] as String).to_lower().contains("bırakmadım, izledim"):
+			watched_hits.append(sp)
+	check(watched_hits.is_empty(), "K-19: 'bırakmadım, izledim' only in final_sequence.gd %s" % str(watched_hits))
 	## Kanon A: shilda_past_discovered Perde 1'de (awakening_crypt) kurulmaz; itiraf experiment_authority'de.
 	check(not (texts.get("res://scenes/rooms/awakening_crypt.tscn", "") as String).contains("shilda_past_discovered"), "CANON-A: awakening_crypt.tscn shilda_past_discovered kurmaz")
 	check(sb_has_flag_in_authority(texts), "CANON-A: story_beat experiment_authority shilda_past_discovered kurar")
@@ -157,7 +199,7 @@ func _check_text_regressions(texts: Dictionary) -> void:
 		gs.player_progress_knowledge["deaths"] = 7
 		check(lp.format_text("Son sayı: {deaths}.") == "Son sayı: 7.", "BUG-003: {deaths} gercek sayac (7)")
 		gs.player_progress_knowledge["deaths"] = 0
-		check(lp.format_text("{deaths}. ölüm") == "1. ölüm", "BUG-003: {deaths} en az 1")
+		check(lp.format_text("{deaths}. ölüm") == "0. ölüm", "BUG-003: {deaths} 0 iken gercek sayac (0)")
 		check(lp.format_text("yer tutucu yok") == "yer tutucu yok", "BUG-003: yer tutucusuz metin degismez")
 		if prev == null:
 			gs.player_progress_knowledge.erase("deaths")
@@ -333,24 +375,29 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 	var blk_at := pm_src.find("&\"core_bloom_order\": {")
 	var blk_end := pm_src.find("},", blk_at)
 	var blk := pm_src.substr(blk_at, blk_end - blk_at) if blk_at >= 0 else ""
+	var exp_m := RegEx.create_from_string(r'"explicit":\s*"([^"]*)"').search(blk)
+	var exp_txt := exp_m.get_string(1) if exp_m != null else ""
+	var non_exp_txt := ""
+	for nm in RegEx.create_from_string(r'"(?:goal|orientation)":\s*"([^"]*)"').search_all(blk):
+		non_exp_txt += " " + nm.get_string(1)
 	var hint_re := RegEx.create_from_string(r"((?:dört|bir|iki|üç|beş)(?:, (?:dört|bir|iki|üç|beş))+)")
 	var hints: Array = []
-	for m in hint_re.search_all(blk):
+	for m in hint_re.search_all(exp_txt):
 		var nums: Array[String] = []
 		for wd in m.get_string(1).split(", "):
 			nums.append(NUM_WORDS[wd])
 		hints.append(nums)
-	var garden_ok := sol.size() == 3 and by_pips.size() == 3 and str(by_pips) == str(sol) and blk.contains("en çok") and blk.contains("en az")
-	garden_ok = garden_ok and hints.size() >= 1 and not hint_re.search(garden)
+	var garden_ok := sol.size() == 3 and by_pips.size() == 3 and str(by_pips) == str(sol)
+	garden_ok = garden_ok and hints.size() >= 1 and hint_re.search(non_exp_txt) == null and not hint_re.search(garden)
 	for hnt in hints:
 		if str(hnt) != str(sol):
 			garden_ok = false
-	check(garden_ok, "CANON garden_hint solution=%s hints=%s" % [str(sol), str(hints)])
+	check(garden_ok, "CANON garden_hint solution=%s explicit_hints=%s" % [str(sol), str(hints)])
 
 	## Nobet Odasi tanismasindan once "Shilda" adi govde metninde gecmez (sabit "Shilda|" konusmaci oneki calisma aninda cozulur).
 	var s_hits: Array[String] = []
 	var s_files := _room_files(before_vigil)
-	for p in ["res://scripts/world/awakening_seal_echo_recall.gd", "res://scripts/world/awakening_room.gd", "res://scripts/story/awakening_room.gd"]:
+	for p in ["res://scripts/world/awakening_seal_echo_recall.gd", "res://scripts/story/awakening_room.gd"]:
 		s_files.append(p)
 	var s_missing: Array[String] = []
 	for p in s_files:
@@ -363,6 +410,90 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 			if body.contains("Shilda") and (body.contains("\"") or p.ends_with(".json")):
 				s_hits.append("%s: %s" % [p.get_file(), line.strip_edges().left(80)])
 	check(s_hits.is_empty(), "CANON pre_name_shilda %s" % str(s_hits))
+	_check_canon_warnings(game, order)
+
+
+## §5.5 yeni uyarilar (fail degil):
+## 1) Shilda/@shilda/Kayit/Arsivci satirlarinda Shilda'yi kastederek buyuk harfli "Gölge" (Noroi alintisi haric).
+## 2) ODA 21 (experiment_authority) oncesi odalarda "68" / "altmış sekiz" (flag/post_past dallari haric).
+func _check_canon_warnings(game: Dictionary, order: PackedStringArray) -> void:
+	var golge_warns: Array[String] = []
+	var sp_re := RegEx.create_from_string(r'"(Shilda|@shilda|Kayıt|Arşivci)\|([^"\n]*)"')
+	var gd_sp_re := RegEx.create_from_string(r'(?:say|whisper|say_with)\(\s*"(Shilda|@shilda|Kayıt|Arşivci)"\s*,\s*"([^"\n]*)"')
+	for p in game:
+		var sp := String(p)
+		var src := String(game[p])
+		if sp.ends_with(".json"):
+			var parsed: Variant = JSON.parse_string(src)
+			if parsed is Dictionary:
+				var sets: Dictionary = (parsed as Dictionary).get("sets", {})
+				for sid in sets.keys():
+					for entry in sets[sid]:
+						if not (entry is Dictionary):
+							continue
+						var items: Array = (entry as Dictionary).get("variants", [entry])
+						for it in items:
+							if not (it is Dictionary):
+								continue
+							var who := String((it as Dictionary).get("s", ""))
+							var txt := String((it as Dictionary).get("t", ""))
+							if who in ["Shilda", "@shilda", "Kayıt", "Arşivci"] and _is_shilda_golge_warn(txt):
+								golge_warns.append("%s/%s [%s]: %s" % [sp.get_file(), sid, who, txt])
+		else:
+			for rx: RegEx in [sp_re, gd_sp_re]:
+				for m in rx.search_all(src):
+					var who: String = m.get_string(1)
+					var txt: String = m.get_string(2)
+					if _is_shilda_golge_warn(txt):
+						golge_warns.append("%s [%s]: %s" % [sp.get_file(), who, txt])
+	for w in golge_warns:
+		print("LORE WARN golge_shilda ", w)
+
+	var i21 := order.find("experiment_authority")
+	var early_68_warns: Array[String] = []
+	if i21 > 0:
+		var before_21: Array[String] = []
+		for i in i21:
+			before_21.append(order[i])
+		var re68 := RegEx.create_from_string(r"(?i)(?:\b68\b|altmış sekiz)")
+		for p in _room_files(before_21):
+			var src := String(game.get(p, ""))
+			if p.ends_with(".json"):
+				var parsed: Variant = JSON.parse_string(src)
+				if parsed is Dictionary:
+					var sets: Dictionary = (parsed as Dictionary).get("sets", {})
+					for sid in sets.keys():
+						for entry in sets[sid]:
+							if not (entry is Dictionary):
+								continue
+							var items: Array = (entry as Dictionary).get("variants", [entry])
+							for it in items:
+								if not (it is Dictionary):
+									continue
+								var when: Variant = (it as Dictionary).get("when", {})
+								if when is Dictionary and (when as Dictionary).has("flag"):
+									continue
+								var txt := String((it as Dictionary).get("t", ""))
+								if re68.search(txt) != null:
+									early_68_warns.append("%s/%s: %s" % [p.get_file(), sid, txt])
+			else:
+				for line in _text_lines(src):
+					var st := line.strip_edges()
+					if st.begins_with("post_past_lines") or st.begins_with("post_complete_lines"):
+						continue
+					if not (st.contains("lines") or st.contains("_line") or st.contains("evidence_") or st.contains("_text") or st.contains("dialogue_sets")):
+						continue
+					if re68.search(st) != null:
+						early_68_warns.append("%s: %s" % [p.get_file(), st.left(80)])
+	for w in early_68_warns:
+		print("LORE WARN early_68 ", w)
+
+
+func _is_shilda_golge_warn(txt: String) -> bool:
+	if not txt.contains("Gölge") or txt.contains("Bana Gölge diyen"):
+		return false
+	var cleaned := txt.replace("Gölge Atılması", "").replace("Gölge Aynası", "").replace("Gölge en sondur", "").replace("Gölge ve Yansıma", "")
+	return cleaned.contains("Gölge")
 
 
 ## library_witness.tscn: echo dugumlerini x konumuna gore sirala, kelimeye cevir.

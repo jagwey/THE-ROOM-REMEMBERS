@@ -9,6 +9,9 @@ signal stagger_pulse
 @onready var seal: TextureRect = $SealIndicator
 @onready var whisper_label: Label = $Whisper
 
+var _indicators := Control.new()
+var _curse_text := Label.new()
+var _curse_fill := ColorRect.new()
 var _pulse: float = 0.0
 var _stagger_cd: float = 0.0
 var _whisper_tween: Tween
@@ -75,19 +78,26 @@ func _ready() -> void:
 	seal.texture = load("res://assets/hud/diamond_selected.png")
 	seal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	seal.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	seal.offset_left = -106.0
-	seal.offset_top = 14.0
-	seal.offset_right = -82.0
-	seal.offset_bottom = 38.0
-	seal.visible = false
+	_indicators.name = "SafeIndicators"
+	_indicators.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_indicators)
+	seal.reparent(_indicators, false)
+	seal.offset_left = -131.0
+	seal.offset_top = 25.0
+	seal.offset_right = -113.0
+	seal.offset_bottom = 43.0
+	seal.visible = CurseManager.visible_meter
+	_build_meter()
+	whisper_label.reparent(_indicators, false)
 	whisper_label.text = ""
 	whisper_label.visible = false
-	# Oda başlığının hemen altında — RoomHeader ve alt diyalogla çakışmasın
-	whisper_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	whisper_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	whisper_label.offset_left = -180.0
-	whisper_label.offset_top = 44.0
+	whisper_label.offset_top = -124.0
 	whisper_label.offset_right = 180.0
-	whisper_label.offset_bottom = 72.0
+	whisper_label.offset_bottom = -96.0
+	_bind_safe_area.call_deferred()
 	whisper_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_vignette()
 	CurseManager.curse_changed.connect(_on_curse)
@@ -96,7 +106,45 @@ func _ready() -> void:
 	_shown = CurseManager.curse
 
 
+func _bind_safe_area() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_node("SafeArea"):
+		var safe := hud.get_node("SafeArea") as Control
+		var fit := func():
+			_indicators.position = safe.position
+			_indicators.size = safe.size
+		safe.item_rect_changed.connect(fit)
+		fit.call()
+
+
+func _build_meter() -> void:
+	_curse_text.name = "CurseValue"
+	_curse_text.position = Vector2(-30, 18)
+	_curse_text.size = Vector2(78, 16)
+	_curse_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_curse_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.apply_outlined(_curse_text, 11, true)
+	seal.add_child(_curse_text)
+	var track := ColorRect.new()
+	track.name = "CurseTrack"
+	track.color = Palette.PALE_LILAC
+	track.position = Vector2(-25, 36)
+	track.size = Vector2(68, 5)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.add_child(track)
+	var inset := ColorRect.new()
+	inset.color = Palette.VOID
+	inset.position = Vector2.ONE
+	inset.size = track.size - Vector2(2, 2)
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(inset)
+	_curse_fill.color = Palette.CRIMSON
+	_curse_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inset.add_child(_curse_fill)
+
+
 func _process(delta: float) -> void:
+	_indicators.visible = not UiGate.pauses_world_threats() and not DialogueManager.is_open
 	if UiGate.pauses_world_threats():
 		return
 	_pulse += delta
@@ -121,13 +169,16 @@ func _process(delta: float) -> void:
 		_heartbeat_sfx(delta, t)
 	seal.visible = CurseManager.visible_meter
 	if seal.visible:
-		seal.modulate = Color(0.9, 0.35, 0.4, 0.35 + t * 0.55)
+		seal.self_modulate = Color(Palette.IVORY.lerp(Palette.CRIMSON, t), 0.7 + t * 0.3)
 	# Modal diyalog bitince kuyruk
 	if not _whisper_showing and not _whisper_queue.is_empty() and not DialogueManager.is_open:
 		_show_whisper(_whisper_queue.pop_front())
 
 
 func _on_curse(value: float) -> void:
+	var ratio := clampf(value / CurseManager.CURSE_MAX, 0.0, 1.0)
+	_curse_text.text = "Lanet %%%d" % roundi(100 * ratio)
+	_curse_fill.size = Vector2(roundf(66 * ratio), 3)
 	if value >= CurseManager.BAND_FIRST_SIGNS:
 		CurseManager.unlock_indicator()
 

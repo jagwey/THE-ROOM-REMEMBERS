@@ -2,6 +2,12 @@ extends "res://scripts/world/lore_point.gd"
 ## Geri dönüş köşesi kaydı: bir yetenek kapısının ardında (record) ya da aynı odadaki ikinci parça (fragment).
 ## Kayıt yalnız kapı açıksa VE parça okunduysa alınır. Alınca "nooks" bayrağı kalıcıdır; günlük "Kayıtlar N/8" sayar.
 
+const ROOM_NOOKS := {
+	"awakening_balcony": "balcony", "awakening_crypt": "crypt",
+	"decay_catacombs": "catacombs", "decay_cistern": "cistern",
+	"library_hall": "hall", "library_forbidden_wing": "forbidden",
+	"experiment_cells": "cells", "experiment_observation": "observation",
+}
 const TOTAL := 8
 
 @export var nook_id: String = ""
@@ -59,7 +65,7 @@ func _default_refusal() -> String:
 
 func _refuse(line: String) -> void:
 	_busy = true
-	DialogueManager.say("Noroi", line)
+	DialogueManager.say("Noroi", format_text(line))
 	await DialogueManager.dialogue_finished
 	_busy = false
 

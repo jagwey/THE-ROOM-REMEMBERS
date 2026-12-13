@@ -44,9 +44,9 @@ script = ExtResource("lore")
 lore_id = &"inverse_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Salon notu: “Önce ana ayna yanar. Yansıma ancak ondan sonra görünür.”", "Noroi|Altında: “Salonda yön tersine döner; yalnız yön, kayıt değil.”")
-evidence_title = "Ters Salon Notu, Birinci Satır"
-evidence_body = "Önce ana ayna yanar, sonra yansıma görünür. Salonda yalnız yön tersine döner."
+lines = PackedStringArray("Kayıt|Önce ayna. Yüzünü görmeden yansımana güvenme.", "Noroi|Salonda yön tersine dönüyor ama sıra sabit.")
+evidence_title = "Ters Salon, Birinci Not"
+evidence_body = "Önce ayna. Yüzünü görmeden yansımana güvenme."
 evidence_section = "izler"
 
 [node name="InverseZone" type="Area2D" parent="Interactive"]
@@ -89,9 +89,9 @@ script = ExtResource("lore")
 lore_id = &"inverse_2"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|İkinci satır: “Gölge en son kırılır. Ondan önce yansıma gelir.”", "Noroi|Yanında: “Yansımanın yolu salonun sonundaki taşta biter.”")
-evidence_title = "Ters Salon Notu, İkinci Satır"
-evidence_body = "Gölge en son kırılır; ondan önce yansıma gelir. Yansımanın yolu salonun sonundaki taşta biter."
+lines = PackedStringArray("Kayıt|Yansıma aynadan sonra gelir; seni değil, odanın gördüğünü gösterir.", "Noroi|Yansımanın izi salonun sonundaki taşta bitiyor.")
+evidence_title = "Ters Salon, İkinci Not"
+evidence_body = "Yansıma aynadan sonra gelir; seni değil, odanın gördüğünü gösterir."
 evidence_section = "izler"
 
 [node name="InverseStand" type="Area2D" parent="Interactive"]
@@ -116,9 +116,9 @@ script = ExtResource("lore")
 lore_id = &"inverse_3"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üçüncü satır silik: “Yanlış sırada bütün aynalar söner.”", "Noroi|Salonun sonundaki taşa basmadan aynalar ışımaz.")
-evidence_title = "Ters Salon Notu, Üçüncü Satır"
-evidence_body = "Üç adım: Ayna, Yansıma, Gölge. Salonun sonundaki taşa basmadan aynalar ışımaz."
+lines = PackedStringArray("Kayıt|Gölge en sondur. Işık hepsini söndürünce geriye o kalır.", "Kayıt|Mart 1927'den beri bu salon S.'nin yansımasını göstermiyor.", "Shilda|Aynaya bakmayı bıraktım. Bakınca hep arkamdaki duvarı görüyorum.")
+evidence_title = "Ters Salon, Üçüncü Not"
+evidence_body = "Gölge en sondur. Işık hepsini söndürünce geriye o kalır."
 evidence_section = "izler"
 
 [node name="InverseGate" type="StaticBody2D" parent="Interactive"]
@@ -144,10 +144,10 @@ script = ExtResource("shrine")
 puzzle_id = &"mirrors_inverse_hall"
 order = PackedStringArray("ayna", "yansima", "golge")
 fail_line = "Yanlış ayna. Salon sıfırlandı."
-success_line = "Aynalar sırayla ışıdı. Yansıma konuştu."
+success_line = "Aynalar sırayla ışıdı. Bu salon S.'nin yansımasını göstermiyor."
 evidence_id = "ev_inverse_reflection"
 evidence_title = "Yansımanın Kaydı"
-evidence_body = "Aynada gördüğün sen değilsin; odanın hatırladığı biri. Ters dönen yalnız yön, kayıt değil."
+evidence_body = "Mart 1927'den beri bu salon S.'nin yansımasını göstermiyor; Shilda aynada hep duvarı görüyor."
 require_live = PackedStringArray("mirrors_inverse_hall_mimic", "mirrors_inverse_hall_cross")
 require_line = "Aynalar hâlâ yankının izini ve salonun sonundaki taşı bekliyor."
 

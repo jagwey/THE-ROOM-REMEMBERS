@@ -65,7 +65,13 @@ func on_interact(_by: Node) -> void:
 		for line in lines:
 			DialogueManager.say(String(line[0]), String(line[1]))
 	if count_line:
-		DialogueManager.say("Noroi", "Duvar üç beden sayıyor. Üçü de benim.")
+		var body_count := CorpseManager.get_corpses().size()
+		if body_count <= 0:
+			body_count = int(GameState.player_progress_knowledge.get("deaths", 0))
+		if body_count <= 1:
+			DialogueManager.say("Noroi", "Duvar tek bir beden sayıyor. Benim.")
+		else:
+			DialogueManager.say("Noroi", "Duvar %d beden sayıyor. Hepsi benim." % body_count)
 	var ok: bool = await DialogueManager.dialogue_finished
 	if ok:
 		if evidence_title != "":

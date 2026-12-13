@@ -28,8 +28,15 @@ func _ready() -> void:
 	if has_node("Sprite2D"):
 		$Sprite2D.texture = load("res://assets/props/seal.png")
 		$Sprite2D.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if PuzzleManager.is_solved(puzzle_id):
-		modulate = Palette.SOLVED_GREEN
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	if SaveManager.applying_save and _busy:
+		_session += 1
+		_busy = false
+	modulate = Palette.SOLVED_GREEN if PuzzleManager.is_solved(puzzle_id) else Color.WHITE
+	RoomManager.set_room_layer(self, 8)
 
 
 func on_interact(_by: Node) -> void:
@@ -65,12 +72,23 @@ func on_interact(_by: Node) -> void:
 		_busy = false
 		return
 	if entered == "":
-		DialogueManager.say("Noroi", "Vazgeçtim.")
-		await DialogueManager.dialogue_finished
+		if not DeathManager.is_dying and not CurseManager.possessing:
+			DialogueManager.say("Noroi", "Vazgeçtim.")
+			await DialogueManager.dialogue_finished
 		_busy = false
 		return
 
 	if entered == story_code:
+		if reaction == &"unknown":
+			GameState.player_progress_knowledge["foreign_memory_used"] = true
+		GameState.learn_memory_code(code_key, story_code)
+		PuzzleManager.mark_solved(puzzle_id)
+		_on_solved()
+		modulate = Palette.SOLVED_GREEN
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx(&"seal_open")
+		SaveManager.save_game()
 		_camera_focus()
 		match reaction:
 			&"same_life":
@@ -82,21 +100,9 @@ func on_interact(_by: Node) -> void:
 				DialogueManager.say("Noroi", "Bunu hiç görmedim.")
 				DialogueManager.say("Noroi", "Parmaklarım kendiliğinden bastı.")
 		DialogueManager.say("Noroi", solved_line)
-		var confirm_ok: bool = await DialogueManager.dialogue_finished
-		if session != _session or not confirm_ok:
-			_busy = false
-			return
-		if reaction == &"unknown":
-			GameState.player_progress_knowledge["foreign_memory_used"] = true
-		GameState.learn_memory_code(code_key, story_code)
-		PuzzleManager.mark_solved(puzzle_id)
-		_on_solved()
-		modulate = Palette.SOLVED_GREEN
-		var am := get_node_or_null("/root/AudioManager")
-		if am:
-			am.play_sfx(&"seal_open")
-		SaveManager.save_game()
+		await DialogueManager.dialogue_finished
 	else:
+		PuzzleManager.register_fail(puzzle_id)
 		_apply_wrong_penalty()
 		DialogueManager.say("Noroi", wrong_line)
 		if reaction == &"unknown":

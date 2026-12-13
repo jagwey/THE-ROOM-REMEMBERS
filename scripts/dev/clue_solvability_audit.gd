@@ -59,6 +59,7 @@ func _run() -> void:
 	_bloom_garden()
 	_vault()
 	_orders()
+	_hints_no_solution_digits()
 	print("CLUE SUMMARY pass=", passes, " fail=", failures)
 	quit(failures)
 
@@ -285,24 +286,24 @@ func _awakening() -> void:
 		if String(n.get("echo_id")) == "awakening_rift_echo":
 			has_rift = true
 	check(has_rift, "passage: RiftEchoStone (awakening_rift_echo) is in the passage room")
-	# Halka haneleri: balkon (3), mezarlik sayfalari (1), yatak anisi (4)
-	var feed := _parts_of(["awakening_balcony", "awakening_crypt"])
-	check(_any_digit(_parts("awakening_balcony"), 3) != "", "passage feed: balcony gives first digit 3")
-	check(_any_seq(feed, [3, 1]) != "" or _any_digit(_parts("awakening_crypt"), 1) != "", "passage feed: crypt tablet gives digit 1")
-	check(_any_digit(_parts("awakening_crypt"), 4) != "", "passage feed: crypt bed memory gives digit 4")
-	check(_before("awakening_balcony", "awakening_passage") and _before("awakening_crypt", "awakening_passage"), "passage feed: balcony+crypt precede passage in ROOM_ORDER")
 	_hint_reach("awakening_passage", ["awakening_passage_rings"])
-	# --- uyanis muhru 314 ---
-	for rid in ["awakening_seal"]:
-		var seals := _nodes_with(rid, "story_code")
-		check(seals.size() >= 1, "%s: code seal present" % rid)
-		for s in seals:
-			check(String(s.get("story_code")) == "314", "%s: seal code is 314" % rid, String(s.get("story_code")))
-	check(_any_seq(passage, [3, 1, 4]) != "", "seal 314: derivable from passage echo/journal text")
-	check(_before("awakening_passage", "awakening_seal"), "seal 314: passage precedes seal room")
+	# --- uyanis muhru 725 ---
+	var echo_catalog: Dictionary = root.get_node("EchoManager")._catalog
+	var telescope: Array = []
+	_echo_parts("balcony_telescope", echo_catalog, telescope)
+	check(_any_match(telescope, "merceğe yedi çentik kazınmış") != "", "seal: balcony telescope gives 7")
+	var crypt := _room_root("awakening_crypt")
+	var tablet := crypt.find_child("RingTablet", true, false)
+	var bed := crypt.find_child("BedMemory", true, false)
+	check(tablet != null and _any_digit(Array(tablet.lines), 2) != "", "seal: crypt tablet gives 2")
+	check(bed != null and _any_digit(Array(bed.lines), 5) != "", "seal: crypt bed memory gives 5")
+	check(_before("awakening_balcony", "awakening_seal") and _before("awakening_crypt", "awakening_seal"), "seal: balcony and crypt clues precede seal in ROOM_ORDER")
+	var seals := _nodes_with("awakening_seal", "story_code")
+	check(seals.size() == 1 and String(seals[0].get("story_code")) == "725", "seal: awakening seal opens with 725")
+	check(echo_catalog["awakening_rift_echo"].get("memory_key") == "awakening_passage", "seal: rift echo stores 314 as the passage code")
 	_hint_reach("awakening_seal", ["awakening_memory_code"])
 	var recall := _source_literals("res://scripts/world/awakening_seal_echo_recall.gd")
-	check(_any_seq([recall], [3, 1, 4]) != "", "seal 314: seal room alcove also restates 3-1-4 (script text)")
+	check(_any_seq([recall], [7, 2, 5]) == "" and not recall.contains("725") and not recall.contains("7-2-5"), "seal: alcove gives directions without revealing the code")
 
 
 func _witness() -> void:
@@ -515,3 +516,18 @@ func _orders() -> void:
 		var cp := _parts("awakening_crypt")
 		check(_any_match(cp, "tarih") != "", "crypt pages: text tells player to order by date")
 	_hint_reach("awakening_crypt", ["awakening_crypt_pages"])
+
+
+## §5.5: HINTS goal ve orientation kademeleri cozum kodu rakami sizdirmaz.
+func _hints_no_solution_digits() -> void:
+	var pm := root.get_node("PuzzleManager")
+	var digit_re := RegEx.new()
+	digit_re.compile("\\d")
+	var leaks: Array[String] = []
+	for pid in pm.HINTS.keys():
+		var h: Dictionary = pm.HINTS[pid]
+		for tier in ["goal", "orientation"]:
+			var txt := String(h.get(tier, ""))
+			if digit_re.search(txt) != null:
+				leaks.append("%s.%s=%s" % [String(pid), tier, txt])
+	check(leaks.is_empty(), "hints: goal/orientation never leak solution code digits", leaks)

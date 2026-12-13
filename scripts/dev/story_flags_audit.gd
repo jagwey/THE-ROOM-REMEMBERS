@@ -131,8 +131,56 @@ func _run() -> void:
 	sm.start_new_game()
 	check(gs.story_flags.is_empty(), "start_new_game clears story flags")
 
+	_check_flag_wiring()
+
 	for f in [path, path + ".bak", path + ".prev", path + ".tmp", sm.resume_path()]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 	print("FLAGS failures=", failures)
 	quit(failures)
+
+
+func _collect_files(dir: String, ext: String, out: Array[String]) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension() == ext:
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		if d.begins_with(".") or d == "dev":
+			continue
+		_collect_files(dir.path_join(d), ext, out)
+
+
+## §5.5: tek yazicilar (shilda_past_discovered, game_completed), okuyucular, keeper core bolge kilidi.
+func _check_flag_wiring() -> void:
+	var files: Array[String] = []
+	_collect_files("res://scripts", "gd", files)
+	_collect_files("res://scenes", "tscn", files)
+	var past_writers: Array[String] = []
+	var comp_writers: Array[String] = []
+	var past_re := RegEx.create_from_string(r'\b(?:set_story_flag|_flag)\(\s*&"shilda_past_discovered"|story_flag_ids\s*=\s*PackedStringArray\([^)]*shilda_past_discovered')
+	var comp_re := RegEx.create_from_string(r'\b(?:set_story_flag|_flag)\(\s*&"game_completed"|story_flag_ids\s*=\s*PackedStringArray\([^)]*game_completed')
+	for p in files:
+		if p == "res://scripts/autoload/save_manager.gd":
+			continue
+		var src := FileAccess.get_file_as_string(p)
+		if past_re.search(src) != null:
+			past_writers.append(p)
+		if comp_re.search(src) != null:
+			comp_writers.append(p)
+	check(past_writers == ["res://scripts/story/story_beat.gd"], "shilda_past_discovered set only in story_beat.gd (%s)" % str(past_writers))
+	var sb_src := FileAccess.get_file_as_string("res://scripts/story/story_beat.gd")
+	var auth_i := sb_src.find("func _experiment_authority")
+	var auth_end := sb_src.find("\nfunc ", auth_i + 10)
+	var auth_body := sb_src.substr(auth_i, (auth_end if auth_end != -1 else sb_src.length()) - auth_i) if auth_i >= 0 else ""
+	check(auth_body.contains('set_story_flag(&"shilda_past_discovered")'), "shilda_past_discovered set inside _experiment_authority")
+	check(comp_writers == ["res://scripts/story/final_sequence.gd"], "game_completed set only in final_sequence.gd (%s)" % str(comp_writers))
+	var sroom_src := FileAccess.get_file_as_string("res://scripts/world/s_room_shrine.gd")
+	check(sroom_src.contains('has_story_flag(&"game_completed")'), "s_room_shrine.gd reads game_completed")
+	var obj_src := FileAccess.get_file_as_string("res://scripts/story/campaign_objectives.gd")
+	var sroom_obj_ok := obj_src.find('"awakening_s_room":') >= 0 and obj_src.find('has_story_flag(&"game_completed")', obj_src.find('"awakening_s_room":')) >= 0
+	var core_obj_ok := obj_src.find('"core":') >= 0 and obj_src.find('has_story_flag(&"game_completed")', obj_src.find('"core":')) >= 0
+	check(sroom_obj_ok and core_obj_ok, "CampaignObjectives reads game_completed for s_room and core")
+	var kc_src := FileAccess.get_file_as_string("res://scripts/keeper/keeper_controller.gd")
+	var trust_i := kc_src.find("Bana… güvenebilir misin?")
+	var trust_ctx := kc_src.substr(maxi(0, trust_i - 320), 340) if trust_i >= 0 else ""
+	check(trust_i >= 0 and trust_ctx.contains('begins_with("core")'), "keeper_controller trust offer gated to core region")

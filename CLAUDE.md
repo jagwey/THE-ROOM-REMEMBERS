@@ -26,7 +26,7 @@ Yan görünüşlü bellek/lanet oyunu. Kapalı kaynak, private repo. Paket: com.
 - **Periyodik kontrol:** Alt ajanların durumunu takip et (çalışan görevi gereksiz döngüde poll etmeden, tamamlanma/hata bildirimlerinde, sunucu yeniden başlangıcında veya kullanıcı sorduğunda `t3_thread_read` ile kontrol et).
 - **Kota / limit bitince otomatik devir (failover):** Bir alt ajan (veya aktif sağlayıcı) kota/limit hatasına (`Individual quota reached`, rate limit, capacity exhaustion vb.) takılırsa ya da yarım kalırsa, işi kaybetmeden kalan adımları `orchestrator_capabilities` içindeki bir sonraki sağlıklı sağlayıcıya/modele (örn. `antigravity_2` ↔ `antigravity` ↔ `claudeAgent` ↔ `codex`) devret ve kullanıcıya hangi sağlayıcıya geçildiğini tek satırda bildir.
 - **Kayıpsız devir:** Devir öncesinde önceki alt ajanın yaptığı dosya değişikliklerini ve commit'leri koru; kaldığı yerden temiz biçimde devam et.
-- **Model seçimi (zorunlu):** Sonnet kullanma; her zaman üst düzey modellerle çalış (**Opus** `claude-opus-5-5`, **Neon** `gemini-4-neon`, **Argon** `gemini-4-argon`, **Sol** `gpt-6.2-sol`, **Astra** `gpt-6.2-astra`).
+- **Model seçimi (zorunlu):** Sonnet kullanma; her zaman üst düzey modellerle çalış (**Opus** `claude-opus-5-5`, **Neon** `gemini-4-neon`, **Argon** `gemini-4-argon`, **Sol** `gpt-6.2-sol`, **Astra** `gpt-6.3-astra`).
 
 ## Release (ÖNEMLİ)
 - Kaynak repo `jagwey/THE-ROOM-REMEMBERS` **private**. Oyuncuların gördüğü APK'lar **public** repo'ya gider: https://github.com/jagwey/THE-ROOM-REMEMBERS-release
@@ -37,6 +37,6 @@ Yan görünüşlü bellek/lanet oyunu. Kapalı kaynak, private repo. Paket: com.
 - **Release temizliği (ZORUNLU, GitHub 2 GB sınırı):** her iki repoda (`THE-ROOM-REMEMBERS-release` ve `THE-ROOM-REMEMBERS`) en fazla güncel sürüm + 3 eski sürüm kalır. Yeni release yayınlandıktan sonra en yeni 4'ten eskilerini sil: `gh release delete vX.Y.Z --repo <repo> --cleanup-tag --yes`. Silmeden önce `gh release list --repo <repo>` ile kontrol et; `latest` asla silinmez.
 
 ## Kritik kararlar
-- Güncel sürüm: v1.20.9 (kaynak: `project.godot` `config/version`; bu satır bayatlayabilir, orayı kontrol et)
+- Güncel sürüm: v1.21.0 (kaynak: `project.godot` `config/version`; bu satır bayatlayabilir, orayı kontrol et)
 - v0.10.1: awakening gate, objective, softlock korumaları, tek final (BÖLÜM I SONU / END OF PART I), core_choice kaldırıldı
 - Çalışma planı ve durum: `PROGRESS.md` (her alt görevden sonra güncelle, sıkıştırma sonrası ilk onu oku)

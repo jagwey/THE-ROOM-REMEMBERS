@@ -16,7 +16,13 @@ static var _force_title: bool = false
 var _title_screen: Control
 var _journal: CanvasLayer
 var _book_menu: Control
+const TOUCH_HELP := "Solda hareket. Sağda Kılıç (basılı: Ruh Kesimi) ve Zıpla. Etkileşim için nesneye dokun, atılmak için sağ yarıda kaydır."
+var _help_scroll: ScrollContainer
 var _menu_help: VBoxContainer
+var _settings_host: Control
+var _settings: HBoxContainer
+var _settings_back: Button
+var _audio_scroll: ScrollContainer
 var _audio_box: VBoxContainer
 var _continue_button: Button
 var _settings_button: Button
@@ -64,6 +70,7 @@ func _ready() -> void:
 	_journal = get_tree().get_first_node_in_group("journal_ui") as CanvasLayer
 	if _journal:
 		_build_book_menu()
+	_build_settings()
 	_build_confirm()
 	_build_touch_picker()
 	_title_screen = TitleScreenScript.new()
@@ -82,8 +89,10 @@ func _build_book_menu() -> void:
 	_book_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_journal.mount_menu(_book_menu)
 	_journal.closed.connect(_on_book_closed)
-	var left := _book_column(0.12, 0.47, 0.16)
-	var right := _book_column(0.53, 0.87, 0.40)
+	var left := _book_column(0.09, 0.47)
+	var right := _book_column(0.53, 0.91)
+	_settings_host = _book_column(0.09, 0.91)
+	_settings_host.name = "SettingsHost"
 
 	_main_box = VBoxContainer.new()
 	_main_box.add_theme_constant_override("separation", 6)
@@ -92,24 +101,29 @@ func _build_book_menu() -> void:
 	_settings_button = _book_button(_main_box, "Ayarlar", _show_pause_page.bind(true))
 	_quit_button = _book_button(_main_box, "Kaydet ve Çık", request_save_and_exit)
 	_main_menu_button = _book_button(_main_box, "Ana Menüye Dön", request_main_menu)
-	_menu_help = VBoxContainer.new()
-	right.add_child(_menu_help)
+	_help_scroll = TouchSettingsScroll.new()
+	_menu_help = _settings_list(right, _help_scroll)
 	_ink_label(_menu_help, "Nasıl oynanır?", UiTheme.SPEAKER)
-	## AN2-015: tuş/buton adları tek kaynaktan (MobileInputManager.control_name).
-	var mi := MobileInputManager
-	var help := "A/D yürü, %s zıpla, %s etkileş.\n%s saldırı, %s atılma, %s ruh gücü.\n%s günlük · Esc menü · Sunak: %s." % [
-		mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
-		mi.control_name(&"dash"), mi.control_name(&"skill"), mi.control_name(&"journal"), mi.control_name(&"interact")]
-	if mi.is_touch_ui():
-		help = "Solda hareket. Sağda %s, %s, %s.\nRuh: %s.\nAtılma: %s · Sağ üst: %s." % [
-			mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
-			mi.control_name(&"skill"), mi.control_name(&"dash"), mi.control_name(&"journal")]
-	_ink_label(_menu_help, help, UiTheme.HINT)
+	_ink_label(_menu_help, how_to_play_text(), UiTheme.HINT)
 
+
+## Tek ayar ağacı: başlık modalı veya duraklatma kitabı aynı kontrolleri taşır.
+func _build_settings() -> void:
+	_settings = HBoxContainer.new()
+	_settings.name = "Settings"
+	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings.add_theme_constant_override("separation", 34)
+	if _settings_host:
+		_settings_host.add_child(_settings)
+		_settings_host.hide()
+	else:
+		add_child(_settings)
+		_settings.hide()
 	_settings_box = VBoxContainer.new()
 	_settings_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_settings_box)
-	_ink_label(_settings_box, "Kontroller", UiTheme.BODY)
+	_settings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings.add_child(_settings_box)
+	_ink_label(_settings_box, "Kontroller ve metin", UiTheme.BODY)
 	_settings_scroll = TouchSettingsScroll.new()
 	var controls := _settings_list(_settings_box, _settings_scroll)
 	_joy_button = _book_button(controls, "", _toggle_joystick_mode)
@@ -118,36 +132,57 @@ func _build_book_menu() -> void:
 	_haptics_button = _book_button(controls, "", _toggle_haptics)
 	_text_speed_button = _book_button(controls, "", _cycle_text_speed)
 	_font_button = _book_button(controls, "", _toggle_font_size)
-	_hint_button = _book_button(controls, "", _cycle_hint_level)
-	_shake_button = _book_button(controls, "", _toggle_shake)
 	_fs_button = _book_button(controls, "Tam Ekran (F11)", toggle_fullscreen)
 	_fs_button.visible = not MobileInputManager.is_touch_ui()
 	for b in [_joy_button, _jump_axis_button, _btn_scale_button, _haptics_button]:
 		b.visible = MobileInputManager.is_touch_ui()
-	_book_button(_settings_box, "Geri", _show_pause_page.bind(false))
 
 	_audio_box = VBoxContainer.new()
 	_audio_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(_audio_box)
-	_ink_label(_audio_box, "Ses", UiTheme.BODY)
-	var audio := _settings_list(_audio_box, TouchSettingsScroll.new())
+	_audio_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings.add_child(_audio_box)
+	_ink_label(_audio_box, "Ses ve oyun", UiTheme.BODY)
+	_audio_scroll = TouchSettingsScroll.new()
+	var audio := _settings_list(_audio_box, _audio_scroll)
 	var audio_row := HBoxContainer.new()
 	audio.add_child(audio_row)
 	_vol_button = _book_button(audio_row, "", _cycle_volume)
 	_music_button = _book_button(audio_row, "", _toggle_music)
 	_music_vol_label = _add_stepper(audio, func(d: int): _step_music_volume(d))
 	_sfx_vol_label = _add_stepper(audio, func(d: int): _step_sfx_volume(d))
-	_show_pause_page(false)
+	_hint_button = _book_button(audio, "", _cycle_hint_level)
+	_shake_button = _book_button(audio, "", _toggle_shake)
+	_settings_back = _book_button(_audio_box, "Geri", _back_from_settings)
 	_refresh_settings_buttons()
 
 
-func _book_column(left: float, right: float, top: float) -> VBoxContainer:
+func _back_from_settings() -> void:
+	if _title_screen and _title_screen.visible:
+		_title_screen.back()
+	else:
+		_show_pause_page(false)
+
+
+func mount_settings(host: Control, on_paper: bool) -> void:
+	if _settings.get_parent() != host:
+		_settings.reparent(host, false)
+	_settings.show()
+	_settings_box.show()
+	for label in _settings.find_children("*", "Label", true, false):
+		label.add_theme_color_override("font_color", Palette.DARK_RED if on_paper else Palette.IVORY)
+	_settings_scroll.set_deferred("scroll_vertical", 0)
+	_audio_scroll.set_deferred("scroll_vertical", 0)
+	_focus(_joy_button if _joy_button.visible else _text_speed_button)
+
+
+func _book_column(left: float, right: float) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.anchor_left = left
 	col.anchor_right = right
-	col.anchor_top = top
-	col.anchor_bottom = 0.86
+	col.anchor_top = 0.16
+	col.anchor_bottom = 0.90
+	col.clip_contents = true
 	col.add_theme_constant_override("separation", 6)
 	_book_menu.add_child(col)
 	return col
@@ -168,14 +203,16 @@ func _ink_label(parent: Control, content: String, font_size: int) -> Label:
 	label.text = content
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_label(label, font_size, font_size >= UiTheme.BODY)
-	label.add_theme_color_override("font_color", Color("#3E1423"))
+	label.add_theme_color_override("font_color", Palette.DARK_RED)
 	parent.add_child(label)
 	return label
 
 
-func _settings_list(parent: Control, scroll: ScrollContainer) -> VBoxContainer:
+func _settings_list(parent: Control, scroll: TouchSettingsScroll) -> VBoxContainer:
+	scroll.clip_contents = true
+	scroll.overlay_open = is_overlay_open
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	parent.add_child(scroll)
@@ -193,9 +230,7 @@ func how_to_play_text() -> String:
 		mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
 		mi.control_name(&"dash"), mi.control_name(&"skill"), mi.control_name(&"journal")]
 	if mi.is_touch_ui():
-		text = "Solda hareket. Sağda %s, %s ve %s. Ruh gücü: %s. Atılma: %s. Sağ üstteki %s düğmesi kitabı ve menüyü açar." % [
-			mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
-			mi.control_name(&"skill"), mi.control_name(&"dash"), mi.control_name(&"journal")]
+		text = TOUCH_HELP
 	return text + "\n\nÖlmek son değil. Bedenin odada kalır ve bulmacalara yardım eder."
 
 
@@ -229,12 +264,13 @@ func _open_title() -> void:
 
 func _show_pause_page(settings: bool) -> void:
 	_main_box.visible = not settings
-	_menu_help.visible = not settings
+	_help_scroll.visible = not settings
 	_settings_box.visible = settings
-	_audio_box.visible = settings
+	_settings_host.visible = settings
 	if settings:
-		_settings_scroll.set_deferred("scroll_vertical", 0)
-	_focus(_joy_button if settings and _joy_button.visible else (_vol_button if settings else _settings_button))
+		mount_settings(_settings_host, true)
+	else:
+		_focus(_settings_button)
 
 
 func _on_book_closed() -> void:
@@ -260,7 +296,7 @@ func handle_back() -> void:
 	elif is_title_open():
 		_title_screen.back()
 	elif is_menu_open():
-		if _settings_box.visible:
+		if _settings_host.visible:
 			_show_pause_page(false)
 		else:
 			close_menu()
@@ -270,7 +306,7 @@ func handle_back() -> void:
 
 func _build_touch_picker() -> void:
 	_touch_picker = GothicModalPanel.new()
-	_touch_picker.setup("Hareket Kontrolleri", Vector2(510, 250), &"menu", 0.83)
+	_touch_picker.setup("Hareket Kontrolleri", Vector2(510, 284), 0.83)
 	add_child(_touch_picker)
 	_touch_picker.add_label("Sola ve sağa nasıl hareket etmek istersin?", UiTheme.BODY)
 	var choices := HBoxContainer.new()
@@ -361,7 +397,7 @@ func is_overlay_open() -> bool:
 
 func _build_confirm() -> void:
 	_confirm_panel = GothicModalPanel.new()
-	_confirm_panel.setup("Emin misin?", Vector2(380, 176), &"menu", 0.55)
+	_confirm_panel.setup("Emin misin?", Vector2(420, 212), 0.55)
 	add_child(_confirm_panel)
 	_confirm_text = _confirm_panel.add_label("", UiTheme.BODY)
 	_confirm_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -455,6 +491,7 @@ func request_main_menu() -> void:
 ## Resume dosyası uygulama-kapanış güvenliği içindi; burada silinmezse (daha yeni serial ile) Devam Et
 ## kaydedilmemiş ilerlemeyi geri getirirdi. Bu yüzden önce discard_resume(), sonra sahne yeniden kurulur.
 func _main_menu_no_save() -> void:
+	MobileInputManager.cancel_pending_autosave()
 	SaveManager.discard_resume()
 	_confirm_panel.hide()
 	return_to_title()
@@ -464,8 +501,18 @@ func _main_menu_no_save() -> void:
 func return_to_title() -> void:
 	_force_title = true
 	_title_shown = false
+	AudioManager.enter_title_mode()
 	if _journal:
 		_journal.close_journal()
+	if SaveManager.has_method("reset_all_runtime_state"):
+		SaveManager.reset_all_runtime_state()
+	else:
+		_reset_legacy_state()
+	RoomManager.reset_registry()
+	get_tree().reload_current_scene()
+
+
+func _reset_legacy_state() -> void:
 	DialogueManager.clear()
 	UiGate.set_story(false)
 	UiGate.set_journal(false)
@@ -475,13 +522,12 @@ func return_to_title() -> void:
 	DeathManager.reset_state()
 	UiGate.set_cutscene(false)
 	CurseManager.reset_for_new_life()
-	RoomManager.reset_registry()
-	get_tree().reload_current_scene()
 
 
 ## Yalnız başlık ekranındaki "Oyundan Çık" (onaydan sonra) uygulamayı kapatır.
+## P2-5: ses tween'leri/oynatıcıları kapatılıp karışım boşaltıldıktan sonra çıkılır (ObjectDB sızıntısı yok).
 func _quit_app() -> void:
-	get_tree().quit()
+	AudioManager.prepare_and_quit()
 
 
 func _toggle_joystick_mode() -> void:
@@ -520,7 +566,8 @@ func _add_stepper(parent: Control, on_step: Callable) -> Label:
 	row.add_theme_constant_override("separation", 3)
 	parent.add_child(row)
 	var minus := _book_button(row, "-", on_step.bind(-1))
-	var label := _ink_label(row, "", UiTheme.HINT)
+	var label := _ink_label(row, "", 13)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -586,6 +633,8 @@ func button_scale_text() -> String:
 
 
 func _apply_font_setting() -> void:
+	if _journal:
+		_journal.apply_text_size_setting()
 	for hud in get_tree().get_nodes_in_group("hud"):
 		if hud.has_method("apply_text_size_setting"):
 			hud.apply_text_size_setting()
@@ -610,10 +659,6 @@ func _toggle_music() -> void:
 
 
 func _refresh_settings_buttons() -> void:
-	if _title_screen:
-		_title_screen.refresh_settings()
-	if _book_menu == null:
-		return
 	_joy_button.text = _joy_text()
 	_jump_axis_button.text = up_to_jump_text()
 	_jump_axis_button.disabled = GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS
@@ -711,9 +756,22 @@ func close_menu() -> void:
 
 
 ## Başlıktan onaylı yeni oyun (onay title_screen'de alındı).
+## P1-2: yazım başarısızsa önceki ilerleme korunur; başlık geri açılır ve tekrar deneme sorulur.
 func _start_fresh() -> void:
+	MobileInputManager.cancel_pending_autosave()
 	close_menu()
-	SaveManager.start_new_game()
+	if SaveManager.start_new_game():
+		return
+	_had_save = SaveManager.has_save()
+	_open_title()
+	_show_confirm("Kayıt başarısız",
+		"Yeni oyun kaydı yazılamadı; önceki ilerlemen korundu. Tekrar denemek ister misin?",
+		"Tekrar Dene", _retry_start_fresh)
+
+
+func _retry_start_fresh() -> void:
+	_confirm_panel.hide()
+	_request_start(_start_fresh)
 
 
 static func toggle_fullscreen() -> void:

@@ -4,6 +4,11 @@ extends Node
 signal room_changed(from_room: StringName, to_room: StringName)
 
 const InteractGlowScript := preload("res://scripts/world/interact_glow.gd")
+const FAST_TRAVEL_CUTSCENE := &"fast_travel"
+const AUTOSAVE_MARKERS := [
+	preload("res://scripts/world/crossing_zone.gd"),
+	preload("res://scripts/world/reach_marker.gd"),
+]
 
 ## Sol-alt sanal joystick (x 14..114) arkasında doğmamak için sol sınırdan en az bu kadar içeride doğ.
 const LEFT_SPAWN_MIN_X := 150.0
@@ -70,22 +75,6 @@ const ROOM_TITLES_TR := {
 var _rooms: Dictionary = {} ## StringName -> { root, bounds, spawns, checkpoint, checkpoint_room, atmosphere_bg }
 
 var _current: StringName = &""
-var _extra_bootstrapped: bool = false
-
-## Ek odalar — `main.tscn` dokunulmadan yüklenir (sahne kökü `World` altına eklenir).
-const EXTRA_ROOM_SCENE_PATHS: PackedStringArray = [
-	"res://scenes/rooms/library_hall.tscn",
-	"res://scenes/rooms/library_witness.tscn",
-	"res://scenes/rooms/library_page.tscn",
-	"res://scenes/rooms/experiment_cells.tscn",
-	"res://scenes/rooms/experiment_circuit.tscn",
-	"res://scenes/rooms/experiment_authority.tscn",
-	"res://scenes/rooms/mirrors_reverse.tscn",
-	"res://scenes/rooms/mirrors_dual.tscn",
-	"res://scenes/rooms/mirrors_unbroken.tscn",
-	"res://scenes/rooms/core_threshold.tscn",
-	"res://scenes/rooms/core_seal_chamber.tscn",
-]
 
 
 func _ready() -> void:
@@ -95,6 +84,10 @@ func _ready() -> void:
 
 
 func _on_node_added(n: Node) -> void:
+	if n.has_method("sync_from_state"):
+		n.add_to_group("state_sync")
+	if n is Area2D and n.get_script() in AUTOSAVE_MARKERS:
+		n.add_to_group("autosave_marker")
 	if n is Node2D and n.has_method("on_interact"):
 		call_deferred("_attach_glow", n)
 
@@ -103,34 +96,6 @@ func _on_node_added(n: Node) -> void:
 func _attach_glow(n) -> void:
 	if is_instance_valid(n) and n is Node2D:
 		InteractGlowScript.attach_to(n as Node2D)
-
-
-func _bootstrap_extra_rooms() -> void:
-	if _extra_bootstrapped:
-		return
-	var main := get_tree().current_scene
-	if main == null:
-		return
-	var world := main.get_node_or_null("World") as Node
-	if world == null:
-		push_warning("RoomManager: Main içinde World yok; ek odalar yüklenemedi.")
-		return
-	for path in EXTRA_ROOM_SCENE_PATHS:
-		var scene: PackedScene = load(path) as PackedScene
-		if scene == null:
-			push_warning("RoomManager: sahne yüklenemedi %s" % path)
-			continue
-		var inst := scene.instantiate() as Node2D
-		if inst == null:
-			continue
-		## Sahne kökünün adı (ör. LibraryHall) main.gd ROOM_DEFS["node"] ile eşleşmeli — dosya adı değil.
-		if world.has_node(NodePath(StringName(inst.name))):
-			inst.queue_free()
-			continue
-		inst.visible = false
-		inst.process_mode = Node.PROCESS_MODE_DISABLED
-		world.add_child(inst)
-	_extra_bootstrapped = true
 
 
 func register_room(
@@ -243,6 +208,18 @@ func _clear_of_joystick(pos: Vector2, bounds: Rect2) -> Vector2:
 	return pos
 
 
+## Odanın varsayılan kontrol noktası (kayıttaki koordinat bozuksa güvenli konum). Oda bilinmiyorsa DEFAULT_CHECKPOINT.
+func get_room_default_checkpoint(room_id: StringName) -> Vector2:
+	var e: Variant = _rooms.get(room_id, null)
+	if e == null:
+		return GameState.DEFAULT_CHECKPOINT
+	var cp: Variant = e.get("checkpoint", Vector2.ZERO)
+	if cp is Vector2 and cp != Vector2.ZERO:
+		return cp
+	var bounds: Rect2 = e["bounds"] as Rect2
+	return Vector2(bounds.position.x + bounds.size.x * 0.5, 288.0)
+
+
 func get_room_bounds(room_id: StringName) -> Rect2:
 	var e: Variant = _rooms.get(room_id, null)
 	if e == null:
@@ -292,7 +269,7 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 			fade.queue_free()
 		DoorScript.reset_transition_lock()
 		return
-	if DeathManager.is_dying or CurseManager.possessing:
+	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
 		_abort_travel(player, fade, door)
 		return
 	enter_room(target_room, target_spawn)
@@ -355,6 +332,8 @@ func _abort_travel(player: Node, fade: CanvasLayer, door: Node = null) -> void:
 		door.finish_travel_flags()
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	DoorScript.reset_transition_lock()
+	if door == null:
+		UiGate.pop_cutscene(FAST_TRAVEL_CUTSCENE)
 
 
 ## Hızlı seyahat (defter haritası): boş dönerse gidilebilir, değilse oyuncuya gösterilecek neden.
@@ -369,7 +348,7 @@ func fast_travel_block_reason(room_id: StringName) -> String:
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	if DoorScript and DoorScript.is_transitioning():
 		return "Geçiş sürüyor."
-	if DeathManager.is_dying or CurseManager.possessing:
+	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
 		return "Şimdi olmaz."
 	for d in get_tree().get_nodes_in_group("core_defense"):
 		if d.has_method("is_active") and d.is_active():
@@ -384,8 +363,7 @@ func fast_travel(room_id: StringName) -> bool:
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	var tree := get_tree()
 	DoorScript.begin_transition_lock()
-	UiGate.set_cutscene(true)
-	MobileInputManager.clear_held_inputs()
+	UiGate.push_cutscene(FAST_TRAVEL_CUTSCENE)
 	AudioManager.play_sfx(&"door_open", -6.0)
 	var fade := CanvasLayer.new()
 	fade.name = "FastTravelFade"
@@ -399,7 +377,7 @@ func fast_travel(room_id: StringName) -> bool:
 	var tw := tree.create_tween()
 	tw.tween_property(rect, "color:a", 1.0, float(DoorScript.FADE_OUT) * 1.4)
 	await tw.finished
-	if DeathManager.is_dying or CurseManager.possessing:
+	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
 		_abort_travel(tree.get_first_node_in_group("player"), fade)
 		MobileInputManager.clear_held_inputs()
 		return false
@@ -416,9 +394,34 @@ func fast_travel(room_id: StringName) -> bool:
 		await tw2.finished
 	if is_instance_valid(fade):
 		fade.queue_free()
-	UiGate.set_cutscene(false)
 	DoorScript.reset_transition_lock()
+	UiGate.pop_cutscene(FAST_TRAVEL_CUTSCENE)
 	return true
+
+
+## Oyun içi yüklemede gizli odalar da değişir. Yeni kurulan köprüler
+## bir sonraki oda girişine dek ortak fizik dünyasına katılmamalı.
+func sync_all_rooms() -> void:
+	get_tree().call_group("state_sync", "sync_from_state")
+	for id in _rooms:
+		var room: Variant = _rooms[id]["root"]
+		if id != _current and is_instance_valid(room) and room.is_inside_tree():
+			_set_room_physics(room, false)
+
+
+func _sync_room(root: Node) -> void:
+	for node in get_tree().get_nodes_in_group("state_sync"):
+		if root.is_ancestor_of(node):
+			node.sync_from_state()
+
+
+## Askıdaki bir odanın bulmacası değişirse yalnızca dönüşteki katmanı güncelle.
+func set_room_layer(body: CollisionObject2D, layer: int) -> void:
+	if body.has_meta("room_physics_suspended"):
+		body.set_meta("room_saved_layer", layer)
+		body.collision_layer = 0
+	else:
+		body.collision_layer = layer
 
 
 func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_room_checkpoint: bool = true) -> void:
@@ -434,15 +437,6 @@ func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_ro
 	_deactivate_all_rooms()
 	_current = room_id
 	var entry: Dictionary = _rooms[room_id]
-	var root: Node2D = entry["root"]
-	if root:
-		root.visible = true
-		root.process_mode = Node.PROCESS_MODE_INHERIT
-		_set_room_physics(root, true)
-		_set_room_canvas_layers(root, true)
-		_setup_m3_mechanics(room_id, root, entry["spawns"])
-		SoulManager.ensure_room(room_id, root)
-
 	var bounds: Rect2 = entry["bounds"]
 	var spawns: Dictionary = entry["spawns"]
 	var spawn_pos: Vector2
@@ -455,12 +449,19 @@ func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_ro
 		if spawn_pos == Vector2.ZERO:
 			spawn_pos = Vector2(bounds.position.x + bounds.size.x * 0.5, 288.0)
 	spawn_pos = _clear_of_joystick(spawn_pos, bounds)
+	## Önce oyuncuyu hedef konuma taşı ve fizik sunucusuyla eşitle; sonra yeni odanın
+	## Area2D/çarpışmalarını aç ki önceki odadaki X koordinatıyla sahte tetiklenme olmasın.
+	_teleport_player_for_room(spawn_pos)
 
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player:
-		player.global_position = spawn_pos
-		if player is CharacterBody2D:
-			(player as CharacterBody2D).velocity = Vector2.ZERO
+	var root: Node2D = entry["root"]
+	if root:
+		root.visible = true
+		root.process_mode = Node.PROCESS_MODE_INHERIT
+		_set_room_physics(root, true)
+		_set_room_canvas_layers(root, true)
+		_sync_room(root)
+		_setup_m3_mechanics(room_id, root)
+		SoulManager.ensure_room(room_id, root)
 
 	GameState.character_current_life_knowledge["spawn_id"] = spawn_id
 	GameState.mark_room_visited(room_id)
@@ -469,11 +470,12 @@ func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_ro
 
 	# F27: Gothic Region Title Cards & regions_visited
 	var region := String(room_id).get_slice("_", 0)
-	var visited_regions: Array = GameState.world_memory_state.get("regions_visited", [])
+	## P1-5: bozuk kayıtta liste olmayabilir — her zaman String dizisine çevir (çökme yok).
+	var visited_regions: Array = SaveManager.string_array(GameState.world_memory_state.get("regions_visited", []))
 	if not visited_regions.has(region):
 		visited_regions.append(region)
 		GameState.world_memory_state["regions_visited"] = visited_regions
-		var disc_reg: Array = GameState.player_progress_knowledge.get("discovered_regions", [])
+		var disc_reg: Array = SaveManager.string_array(GameState.player_progress_knowledge.get("discovered_regions", []))
 		if not disc_reg.has(region):
 			disc_reg.append(region)
 			GameState.player_progress_knowledge["discovered_regions"] = disc_reg
@@ -496,7 +498,7 @@ func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_ro
 	CorpseManager.rebuild_world_corpses()
 	if from_id != &"" and from_id != room_id:
 		room_changed.emit(from_id, room_id)
-	SaveManager.call_deferred("save_game")
+	SaveManager.request_resume_save()
 
 
 func _deactivate_all_rooms() -> void:
@@ -519,17 +521,10 @@ func apply_initial_room(room_id: StringName, spawn_id: StringName = &"default", 
 	_deactivate_all_rooms()
 	_current = room_id
 	GameState.character_current_life_knowledge["room"] = room_id
-	GameState.mark_room_visited(room_id)
+	var visited: Array = GameState.player_progress_knowledge.get("rooms_visited", [])
+	if room_id != &"awakening" or not visited.has("awakening"):
+		GameState.mark_room_visited(room_id)
 	var entry: Dictionary = _rooms[room_id]
-	var root: Node2D = entry["root"]
-	if root:
-		root.visible = true
-		root.process_mode = Node.PROCESS_MODE_INHERIT
-		_set_room_physics(root, true)
-		_set_room_canvas_layers(root, true)
-		_setup_m3_mechanics(room_id, root, entry["spawns"])
-		SoulManager.ensure_room(room_id, root)
-
 	var bounds: Rect2 = entry["bounds"]
 	if teleport_to_spawn:
 		var spawns: Dictionary = entry["spawns"]
@@ -547,21 +542,53 @@ func apply_initial_room(room_id: StringName, spawn_id: StringName = &"default", 
 				if spawn_pos == Vector2.ZERO:
 					spawn_pos = Vector2(bounds.position.x + bounds.size.x * 0.5, 288.0)
 			spawn_pos = _clear_of_joystick(spawn_pos, bounds)
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if player:
-			player.global_position = spawn_pos
-			if player is CharacterBody2D:
-				(player as CharacterBody2D).velocity = Vector2.ZERO
+		_teleport_player_for_room(spawn_pos)
+
+	var root: Node2D = entry["root"]
+	if root:
+		root.visible = true
+		root.process_mode = Node.PROCESS_MODE_INHERIT
+		_set_room_physics(root, true)
+		_set_room_canvas_layers(root, true)
+		_sync_room(root)
+		_setup_m3_mechanics(room_id, root)
+		SoulManager.ensure_room(room_id, root)
 
 	_apply_camera(bounds)
 
 	CorpseManager.rebuild_world_corpses()
 
 
+func _teleport_player_for_room(spawn_pos: Vector2) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		return
+	player.global_position = spawn_pos
+	player.force_update_transform()
+	if player is PhysicsBody2D:
+		PhysicsServer2D.body_set_state((player as PhysicsBody2D).get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, player.global_transform)
+	if player.has_method("note_safe_floor"):
+		player.note_safe_floor(spawn_pos)
+	if player is CharacterBody2D:
+		(player as CharacterBody2D).velocity = Vector2.ZERO
+
+
 func _apply_camera(bounds: Rect2) -> void:
 	var cam := get_tree().get_first_node_in_group("follow_camera") as Camera2D
 	if cam == null:
 		return
+	## focus_pulse işaretçisi Main'e bağlı. Yalnızca bu geçici işaretçiyi
+	## kaldır (ona bağlı tween de sonlanır), ör. ölüm ruhunu silme.
+	if cam.has_method("clear_focus"):
+		var focus: Variant = cam.get("_focus")
+		if is_instance_valid(focus) and focus is Marker2D and focus.get_parent() == cam.get_parent() and focus.owner == null:
+			var glow := focus.get_child(0) as Sprite2D if focus.get_child_count() else null
+			if glow and glow.texture is GradientTexture2D:
+				focus.hide()
+				focus.queue_free()
+		cam.clear_focus()
+		cam.set("_trauma", 0.0)
+		cam.offset = Vector2.ZERO
 	if cam.has_method("set_room_bounds"):
 		cam.set_room_bounds(bounds)
 	if cam.has_method("snap_to_target"):
@@ -606,16 +633,6 @@ func _set_room_physics(node: Node, active: bool) -> void:
 		elif object.has_meta("room_physics_suspended"):
 			var saved_layer: int = int(object.get_meta("room_saved_layer"))
 			var saved_mask: int = int(object.get_meta("room_saved_mask"))
-			# Açılmış katı engellerin (PhysicsBody2D) katman 1 olarak yeniden canlanmasını engelle;
-			# etkileşimli Area2D düğümleri (sunak/mühür vb.) etkileşim katmanını korur.
-			if object.has_method("_is_open") and bool(object.call("_is_open")):
-				saved_layer = 0
-			elif object.has_method("is_broken") and bool(object.call("is_broken")):
-				saved_layer = 0
-			elif object is PhysicsBody2D and "puzzle_id" in object and PuzzleManager.is_solved(object.get("puzzle_id")):
-				saved_layer = 0
-			elif object is PhysicsBody2D and "open_flag" in object and object.get("open_flag") != &"" and bool(GameState.get_world_flag(object.get("open_flag"), false)):
-				saved_layer = 0
 			object.collision_layer = saved_layer
 			object.collision_mask = saved_mask
 			object.remove_meta("room_physics_suspended")
@@ -642,10 +659,9 @@ func _set_room_canvas_layers(node: Node, active: bool) -> void:
 func reset_registry() -> void:
 	_rooms.clear()
 	_current = &""
-	_extra_bootstrapped = false
 
 
-func _setup_m3_mechanics(room_id: StringName, root: Node2D, spawns: Dictionary) -> void:
+func _setup_m3_mechanics(room_id: StringName, root: Node2D) -> void:
 	if root == null or root.has_meta("m3_mechanics_ready"):
 		return
 	root.set_meta("m3_mechanics_ready", true)
@@ -662,7 +678,6 @@ func _setup_m3_mechanics(room_id: StringName, root: Node2D, spawns: Dictionary) 
 	}
 	if MIRROR_POSITIONS.has(rid):
 		var pos: Vector2 = MIRROR_POSITIONS[rid]
-		spawns["from_mirror"] = pos + Vector2(24, 0)
 		var mirror_scene := load("res://scenes/props/cracked_mirror.tscn") as PackedScene
 		if mirror_scene:
 			var mirror := mirror_scene.instantiate() as Area2D

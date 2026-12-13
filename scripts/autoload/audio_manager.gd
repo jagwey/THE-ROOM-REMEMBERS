@@ -12,6 +12,16 @@ const MUSIC_DB := -9.0
 const AMB_DB := -7.0
 const FOOT_INTERVAL := 0.28
 const TYPE_INTERVAL := 0.045
+## P2-4: yoğun efekt yığınları için SFX kanalında ~3 dB pay; Master sonunda sınırlayıcı.
+const SFX_HEADROOM_DB := -3.0
+const LIMITER_CEILING_DB := -0.5
+const LIMITER_THRESHOLD_DB := -1.5
+## P2-3: aynı kısa müziğin (ör. discovery) bu pencerede ikinci kez tetiklenmesi yutulur.
+const STINGER_DEDUPE_MS := 120
+## P2-5: çıkışta ses sürücüsünün durdurulan oynatıcıları boşaltması için gereken karışım (mix) adımı
+## sayısı; üst sınır yalnız sürücü takılırsa çıkışı kilitlememek için emniyettir (gecikme değil).
+const QUIT_DRAIN_MIXES := 2
+const QUIT_DRAIN_MAX_FRAMES := 90
 
 var _enabled: bool = false
 var _streams: Dictionary = {}
@@ -48,6 +58,17 @@ var _type_age: float = 0.0
 var _type_speaker: String = ""
 var _blips: Dictionary = {} ## speaker key -> AudioStreamWAV (prosedürel diyalog blip'i)
 var _gen_log: Dictionary = {} ## key -> usec (debug)
+## P2-2: başlık açıkken lanet katmanı ve oyun içi kısa sesler susar; çıkış resume_session() ile.
+var _title_mode: bool = false
+## P2-3: son kısa müzik (stinger) kimliği + zamanı (çift kanal / çift tetik engeli).
+var _last_stinger_id: StringName = &""
+var _last_stinger_ms: int = -100000
+## P2-5: çıkış başladı; yeni ses isteği kabul edilmez.
+var _shutting_down: bool = false
+var _quit_requested: bool = false
+var _master_limiter: AudioEffect
+## Test sayacı: gerçekten başlatılan kısa müzik sayısı (P2-3 tek-çalma doğrulaması).
+var debug_stinger_plays: int = 0
 
 
 func _ready() -> void:
@@ -64,6 +85,21 @@ func _ready() -> void:
 	_thread.start(_worker, Thread.PRIORITY_LOW)
 
 
+## Yalnız test/araç: başsız (headless) / TORIMON_TEST çalıştırmada kapalı olan ses sistemini
+## gerçek veriyolları + oynatıcılar + sentez iş parçacığıyla açar (Dummy sürücüyle ölçüm için).
+func debug_force_enable() -> void:
+	if _enabled:
+		return
+	_enabled = true
+	_setup_buses()
+	_setup_players()
+	_connect_hooks()
+	_enqueue_boot()
+	_thread = Thread.new()
+	_thread.start(_worker, Thread.PRIORITY_LOW)
+	set_process(true)
+
+
 func _exit_tree() -> void:
 	if _enabled:
 		for c in get_children():
@@ -75,6 +111,7 @@ func _exit_tree() -> void:
 			var bi := AudioServer.get_bus_index(bname)
 			while bi >= 0 and AudioServer.get_bus_effect_count(bi) > 0:
 				AudioServer.remove_bus_effect(bi, 0)
+		_remove_master_limiter()
 	if _thread != null and _thread.is_started():
 		_mutex.lock()
 		_exit = true
@@ -94,7 +131,14 @@ func _is_headless_or_test() -> bool:
 # --- public API ----------------------------------------------------------
 
 func play_sfx(id: StringName, volume_db: float = 0.0, pitch: float = -1.0) -> void:
-	if not _enabled:
+	if not _enabled or _shutting_down:
+		return
+	## P2-3: kısa müzikler (discovery, ending_good) her zaman tek kanaldan — stinger yolundan — çalar.
+	if SoundBank.STINGER_IDS.has(id):
+		stinger(id)
+		return
+	## P2-2: başlıkta yalnız arayüz sesleri; oyun içi kısa sesler (fısıltı, adım...) susar.
+	if _title_mode and not String(id).begins_with("ui_"):
 		return
 	var s := _get_sound(id)
 	if s == null:
@@ -118,7 +162,7 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch: float = -1.0) -> vo
 
 
 func set_region(region: StringName) -> void:
-	if not _enabled or region == _region or not SoundBank.is_region(region):
+	if not _enabled or _shutting_down or region == _region or not SoundBank.is_region(region):
 		return
 	_region = region
 	var music_key := "music:%s" % String(region)
@@ -150,8 +194,51 @@ func start_ambient(region: StringName = &"awakening") -> void:
 	play_region_ambient(region)
 
 
+## Başlık ekranı açıldı (P2-2): Uyanış yatağı + lanet katmanı ve oyun içi kısa sesler susar.
+## Çıkış yalnız resume_session() ile (Devam Et / yeni sahne) — tek nokta.
 func play_title_ambience() -> void:
+	enter_title_mode()
+
+
+func enter_title_mode() -> void:
+	if not _enabled or _shutting_down:
+		return
+	_title_mode = true
+	_typing = false
+	_stop_short_sounds()
+	_curse_db = -80.0
+	_update_curse_layer(0.0)
 	start_ambient(&"awakening")
+
+
+func is_title_mode() -> bool:
+	return _title_mode
+
+
+## Oda kimliğinden ses bölgesi ("decay_garden" -> "decay").
+static func region_for_room(room_id: StringName) -> StringName:
+	var s := String(room_id)
+	var cut := s.find("_")
+	return StringName(s if cut < 0 else s.substr(0, cut))
+
+
+## P2-2: oyun oturumu sesini etkin odadan yeniden kurar — başlık kapanınca (Devam Et) ve başlıksız
+## açılışta. Bölge müziği/ortamı odadan seçilir, lanet katmanı CurseManager'ın güncel değerinden.
+func resume_session(room_id: StringName) -> void:
+	_title_mode = false
+	if not _enabled or _shutting_down:
+		return
+	if room_id != &"":
+		set_region(region_for_room(room_id))
+	_on_curse_changed(CurseManager.curse)
+
+
+func _stop_short_sounds() -> void:
+	for p in _sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+	if is_instance_valid(_stinger_player):
+		_stinger_player.stop()
 
 
 func set_master_volume(linear: float) -> void:
@@ -185,17 +272,18 @@ func _apply_bus_volume(bus_name: String, linear: float) -> void:
 		return
 	var i := AudioServer.get_bus_index(bus_name)
 	if i >= 0:
-		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.0001)))
+		var db := linear_to_db(maxf(linear, 0.0001))
+		if bus_name == "SFX":
+			db += SFX_HEADROOM_DB ## P2-4: yoğun efekt yığınları için pay
+		AudioServer.set_bus_volume_db(i, db)
 		AudioServer.set_bus_mute(i, linear <= 0.0001 or (bus_name == "Music" and not _music_on))
 
 
+## P2-6: susturma bayrağı tek yerden (_apply_bus_volume) türetilir; sıfır seviyede müziği açmak
+## kanalın susturmasını kaldırmaz (ayarların uygulanma sırası sonucu değiştirmez).
 func set_music_enabled(enabled: bool) -> void:
 	_music_on = enabled
-	if not _enabled:
-		return
-	var i := AudioServer.get_bus_index("Music")
-	if i >= 0:
-		AudioServer.set_bus_mute(i, not enabled)
+	_apply_bus_volume("Music", _music_linear)
 
 
 ## Ölüm/uyanış: önce ogg, yoksa synth akoru.
@@ -220,7 +308,7 @@ func _load_ogg(path: String, looped: bool) -> AudioStream:
 
 
 func _play_file_or_sfx(path: String, fallback: StringName) -> void:
-	if not _enabled:
+	if not _enabled or _shutting_down or _title_mode:
 		return
 	var stream := _load_ogg(path, false)
 	if stream == null:
@@ -232,16 +320,24 @@ func _play_file_or_sfx(path: String, fallback: StringName) -> void:
 	_stinger_player.play()
 
 
+## Kısa müzik: tek oynatıcı, tek kanal (Music). P2-3: aynı kimlik STINGER_DEDUPE_MS içinde
+## yeniden istenirse (genel puzzle_solved + bulmacaya özel ödül) yalnız bir kez çalar.
 func stinger(id: StringName) -> void:
-	if not _enabled or not SoundBank.STINGER_IDS.has(id):
+	if not _enabled or _shutting_down or _title_mode or not SoundBank.STINGER_IDS.has(id):
+		return
+	var now := Time.get_ticks_msec()
+	if id == _last_stinger_id and now - _last_stinger_ms < STINGER_DEDUPE_MS:
 		return
 	var s := _get_sound(id)
 	if s == null:
 		return
+	_last_stinger_id = id
+	_last_stinger_ms = now
 	_stinger_player.stream = s
 	_stinger_player.volume_db = -2.0
 	_stinger_player.pitch_scale = 1.0
 	_stinger_player.play()
+	debug_stinger_plays += 1
 
 
 ## Debug: synchronously render every SFX/stinger/bed; returns {key: usec}.
@@ -288,8 +384,36 @@ func _setup_buses() -> void:
 				rv.wet = 0.25
 				rv.dry = 1.0
 				AudioServer.add_bus_effect(idx, rv)
+	_ensure_master_limiter()
 	set_music_enabled(_music_on)
+	set_sfx_volume(_sfx_linear)
 	set_master_volume(_master_linear)
+
+
+## P2-4: Master sonunda sınırlayıcı — eşzamanlı efektlerde tepe tam ölçeği (1.0) aşmasın.
+## 4.3+ AudioEffectHardLimiter (ileri bakışlı, tavanı garanti eder); yoksa eski AudioEffectLimiter.
+func _ensure_master_limiter() -> void:
+	if _master_limiter != null:
+		return
+	if ClassDB.class_exists(&"AudioEffectHardLimiter"):
+		_master_limiter = ClassDB.instantiate(&"AudioEffectHardLimiter") as AudioEffect
+		_master_limiter.set("ceiling_db", LIMITER_CEILING_DB)
+		_master_limiter.set("pre_gain_db", 0.0)
+	else:
+		_master_limiter = ClassDB.instantiate(&"AudioEffectLimiter") as AudioEffect
+		_master_limiter.set("ceiling_db", LIMITER_CEILING_DB)
+		_master_limiter.set("threshold_db", LIMITER_THRESHOLD_DB)
+		_master_limiter.set("soft_clip_db", 1.0)
+	AudioServer.add_bus_effect(0, _master_limiter)
+
+
+func _remove_master_limiter() -> void:
+	if _master_limiter == null:
+		return
+	for k in range(AudioServer.get_bus_effect_count(0) - 1, -1, -1):
+		if AudioServer.get_bus_effect(0, k) == _master_limiter:
+			AudioServer.remove_bus_effect(0, k)
+	_master_limiter = null
 
 
 func _setup_players() -> void:
@@ -326,6 +450,7 @@ func _connect_hooks() -> void:
 	CurseManager.curse_changed.connect(_on_curse_changed)
 	EndingManager.ending_reached.connect(_on_ending)
 	PuzzleManager.puzzle_solved.connect(func(_p: StringName) -> void: stinger(&"discovery"))
+	UiGate.gate_changed.connect(_on_gate_changed)
 
 
 func _enqueue_boot() -> void:
@@ -453,6 +578,8 @@ func _free_sfx_player() -> AudioStreamPlayer:
 
 
 func _crossfade(kind: StringName, stream: AudioStream) -> void:
+	if _shutting_down:
+		return
 	var ch: Dictionary = _chan[kind]
 	var ps: Array = ch["players"]
 	var cur: int = ch["cur"]
@@ -479,9 +606,17 @@ func _crossfade(kind: StringName, stream: AudioStream) -> void:
 # --- signal hooks --------------------------------------------------------
 
 func _on_room_changed(room_id: StringName) -> void:
-	var s := String(room_id)
-	var cut := s.find("_")
-	set_region(StringName(s if cut < 0 else s.substr(0, cut)))
+	## Başlık açıkken (kayıt yükleme / oda kurulumu) bölge değişmez; resume_session odadan seçer.
+	if _title_mode:
+		return
+	set_region(region_for_room(room_id))
+
+
+## Başlık bayrağı yükselince (session_menu._open_title, main._ready'den önce) başlık kipine geç;
+## böylece kayıttan oda kurulumu eski oturumun bölge müziğini kısa süreliğine başlatmaz.
+func _on_gate_changed(_layer: int) -> void:
+	if not _title_mode and bool(UiGate.get("_title")):
+		enter_title_mode()
 
 
 func _on_page_shown(speaker: String, _text: String, _i: int, _n: int) -> void:
@@ -513,6 +648,8 @@ func _on_ending(_ending_id: StringName) -> void:
 # --- per-frame -----------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _shutting_down:
+		return
 	if _boot_delay > 0:
 		_boot_delay -= 1
 		return
@@ -523,6 +660,12 @@ func _process(delta: float) -> void:
 
 
 func _update_curse_layer(delta: float) -> void:
+	if _title_mode or _shutting_down:
+		## P2-2: başlıkta lanet katmanı susar; değer korunur, resume_session yeniden uygular.
+		_curse_db = -80.0
+		if _curse_player != null and _curse_player.playing:
+			_curse_player.stop()
+		return
 	_curse_db = move_toward(_curse_db, _curse_target_db, 40.0 * delta)
 	if _curse_db > -70.0 and _streams.has("curse"):
 		if not _curse_player.playing:
@@ -582,7 +725,7 @@ func _make_blip(speaker: String) -> AudioStreamWAV:
 
 
 func _play_blip(speaker: String) -> void:
-	if not _enabled:
+	if not _enabled or _shutting_down or _title_mode:
 		return
 	var key := speaker.strip_edges().to_lower()
 	if not _blips.has(key):
@@ -628,3 +771,65 @@ func _update_footsteps(delta: float) -> void:
 			play_sfx(&"footstep", -8.0, base)
 	else:
 		_foot_t = minf(_foot_t, 0.06)
+
+
+# --- quit (P2-5) ---------------------------------------------------------
+
+## Çıkışa hazırlık (eşzamanlı): yeni ses isteklerini engeller, geçiş tween'lerini iptal eder, tüm
+## oynatıcıları durdurup akışlarını bırakır. Ses sürücüsünün boşaltması için prepare_and_quit kullanın.
+func shutdown_for_quit() -> void:
+	if _shutting_down:
+		return
+	_shutting_down = true
+	_typing = false
+	_curse_target_db = -80.0
+	_curse_db = -80.0
+	if not _enabled:
+		return
+	for kind in _chan:
+		var ch: Dictionary = _chan[kind]
+		var tw: Tween = ch.get("tween")
+		if tw != null and tw.is_valid():
+			tw.kill()
+		ch["tween"] = null
+		ch["cur"] = -1
+	var players: Array[AudioStreamPlayer] = []
+	players.append_array(_sfx_players)
+	players.append(_stinger_player)
+	players.append(_curse_player)
+	for kind in _chan:
+		for p in (_chan[kind]["players"] as Array):
+			players.append(p)
+	for p in players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+
+
+## Uygulamadan güvenli çıkış: shutdown_for_quit + ses karışımının durdurulan oynatmaları bırakmasını
+## bekler (ana iş parçacığı kilitlenmez; sabit süre yok — gerçek mix adımı sayılır), sonra quit().
+func prepare_and_quit(exit_code: int = 0) -> void:
+	if _quit_requested:
+		return
+	_quit_requested = true
+	shutdown_for_quit()
+	if _enabled:
+		await _await_mixer_drain()
+	get_tree().quit(exit_code)
+
+
+## Durdurmadan sonra en az QUIT_DRAIN_MIXES ses karışımı tamamlanana kadar kare bekler; ardından bir
+## kare daha (AudioServer ana iş parçacığında silinen oynatmaları temizler).
+func _await_mixer_drain() -> void:
+	var stop_us := Time.get_ticks_usec()
+	var seen_mix_us := stop_us
+	var mixes := 0
+	var frames := 0
+	while mixes < QUIT_DRAIN_MIXES and frames < QUIT_DRAIN_MAX_FRAMES:
+		await get_tree().process_frame
+		frames += 1
+		var mix_us := Time.get_ticks_usec() - int(AudioServer.get_time_since_last_mix() * 1000000.0)
+		if mix_us > seen_mix_us + 500:
+			seen_mix_us = mix_us
+			mixes += 1
+	await get_tree().process_frame

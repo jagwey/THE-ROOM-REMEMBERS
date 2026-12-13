@@ -194,6 +194,9 @@ func _run() -> void:
 
 
 func _solve_door_puzzles(rm: Node, pm: Node) -> void:
+	var gs := root.get_node("GameState")
+	gs.set_world_flag(&"seal_shard_1", true)
+	gs.set_world_flag(&"seal_shard_2", true)
 	for rid in rm._rooms.keys():
 		var room: Node = rm._rooms[rid].root
 		for n in room.find_children("*", "Area2D", true, false):
@@ -201,6 +204,9 @@ func _solve_door_puzzles(rm: Node, pm: Node) -> void:
 				var req := StringName(n.get("required_puzzle"))
 				if req != &"":
 					pm.mark_solved(req)
+				var req_flag := StringName(n.get("required_world_flag"))
+				if req_flag != &"":
+					gs.set_world_flag(req_flag, true)
 
 
 func _door_between(rm: Node, here: String, nxt: String) -> Node:

@@ -137,6 +137,12 @@ func request_death(reason: StringName = &"unknown", full_reset: bool = false) ->
 			death_pos = player.global_position
 		if player.has_method("play_death"):
 			player.play_death()
+	var bounds := RoomManager.get_room_bounds(RoomManager.get_active_room_id())
+	if bounds.size.x > 0.0:
+		var margin := minf(24.0, bounds.size.x * 0.5)
+		death_pos.x = clampf(death_pos.x, bounds.position.x + margin, bounds.end.x - margin)
+	if bounds.size.y > 0.0:
+		death_pos.y = clampf(death_pos.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - 1.0))
 
 	GameState.player_progress_knowledge["deaths"] = int(GameState.player_progress_knowledge["deaths"]) + 1
 	GameState.player_progress_knowledge["first_death_seen"] = true
@@ -153,6 +159,8 @@ func request_death(reason: StringName = &"unknown", full_reset: bool = false) ->
 		# Yalnız özel sonlar — FAZ 4'te kullanılmaz.
 		pass
 
+	## Uygulama animasyon sırasında kapanırsa kayıt yeni bedenin lanetiyle açılır.
+	CurseManager.restore_curse(0.0)
 	SaveManager.save_game()
 	await _death_presentation()
 	if gen != _gen:
@@ -516,6 +524,8 @@ func _respawn(gen: int) -> void:
 	_set_phase(Phase.RESPAWNING)
 	if player and player.has_method("respawn_at"):
 		player.respawn_at(cp)
+		if player.has_method("note_safe_floor"):
+			player.note_safe_floor(cp)
 		player.visible = false
 	_bed_seal_fx(cp)
 	if is_instance_valid(_soul):
@@ -553,12 +563,17 @@ func _respawn(gen: int) -> void:
 	GameState.character_current_life_knowledge["checkpoint"] = cp
 	GameState.character_current_life_knowledge["checkpoint_room"] = active_room
 	GameState.character_current_life_knowledge["room"] = active_room
+	CurseManager.restore_curse(0.0)
 	SaveManager.save_game()
+	## Fizik sunucusunun oyuncunun yeni doğuş konumunu tüm tehlike alanlarına yansıtmasını bekle
+	## (eski ölüm konumundaki ölümcül tehlike tek karede ikinci kez öldürmesin).
+	for _pf in 2:
+		await get_tree().physics_frame
+		if gen != _gen:
+			return
 	is_dying = false
 	_set_phase(Phase.ALIVE)
 	release_time_scale()
-	## v1.19.5: ölüm laneti sıfırlar (yeni beden temiz doğar). Lanet savaş/yetenekle artar.
-	CurseManager.restore_curse(0.0)
 	rebirth_completed.emit()
 	if loop_deaths >= LOOP_HELPER_DEATHS and not _loop_helper_sent and loop_room == active_room:
 		_loop_helper_sent = true

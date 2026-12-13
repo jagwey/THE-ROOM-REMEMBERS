@@ -2,7 +2,7 @@
   "room": "library_forbidden_wing",
   "sets": {
     "forbidden_shelf": [
-      {"s": "Noroi", "t": "Raflardaki ciltlerin sırtı boş. Başlık yok, tarih yok."},
+      {"s": "Noroi", "t": "Ciltlerin sırtı boş, deri küf ve yağ kokuyor. Başlık yok, tarih yok."},
       {"s": "@shilda", "t": "Yasak olan kitap değildi, kimin okuduğuydu."},
       {"s": "Noroi", "t": "Yani kimin ne okuduğu kaydedilmiş."},
       {"s": "@shilda", "t": "Her okuyan not edilirdi. Ben de bir zamanlar bir satırdım."},

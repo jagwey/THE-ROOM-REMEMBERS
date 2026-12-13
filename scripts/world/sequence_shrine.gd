@@ -3,13 +3,13 @@ extends Node2D
 const DRESS := preload("res://scripts/world/platform_dress.gd")
 ## Sıralı etkileşim. Çocuk sequence_step düğümleri step_id ile basınır.
 ## Yanlış adım zinciri sıfırlar; ilk doğru adım hemen yeniden sayılır.
-## bridge.z > 1 ise çözümde oda koordinatında tek yönlü tahta iner.
+## bridge.z > 0 ise çözümde oda koordinatında tek yönlü tahta iner.
 
 @export var puzzle_id: StringName = &"sequence"
 @export var order: PackedStringArray = PackedStringArray()
 @export var fail_line: String = ""
 @export var success_line: String = ""
-## x, y_top, width. width <= 1 ise tahta yok.
+## x, y_top, width. width <= 0 ise tahta yok.
 @export var bridge: Vector3 = Vector3.ZERO
 ## Açıksa yanlış adım (zinciri yeniden başlatmayan) lanete +1 yazar.
 @export var penalize_wrong: bool = false
@@ -30,10 +30,21 @@ var _progress: int = 0
 
 func _ready() -> void:
 	add_to_group("sequence_shrine")
+	sync_from_state()
+
+
+func sync_from_state() -> void:
 	if PuzzleManager.is_solved(puzzle_id):
 		_progress = order.size()
 		_set_all_lit(true)
 		_spawn_bridge()
+	elif SaveManager.applying_save or _progress == order.size():
+		_progress = 0
+		_set_all_lit(false)
+		var body := get_node_or_null("ShelfBridge")
+		if body:
+			remove_child(body)
+			body.queue_free()
 
 
 func get_progress() -> int:
@@ -74,6 +85,7 @@ func press(step_id: String, source: Node = null) -> void:
 			if success_line != "":
 				DialogueManager.say("Noroi", success_line)
 		return
+	PuzzleManager.register_fail(puzzle_id)
 	_progress = 0
 	_set_all_lit(false)
 	_trauma(0.18)
@@ -176,7 +188,7 @@ func _dot() -> Texture2D:
 
 
 func _spawn_bridge() -> void:
-	if bridge.z <= 1.0 or get_node_or_null("ShelfBridge") != null:
+	if bridge.z <= 0.0 or get_node_or_null("ShelfBridge") != null:
 		return
 	var body := StaticBody2D.new()
 	body.name = "ShelfBridge"
@@ -212,6 +224,7 @@ func _spawn_bridge() -> void:
 	var rw := 1280.0
 	if "room_width" in host:
 		rw = float(host.get("room_width"))
-	## _ready sırasında ebeveyn meşgul olabilir: ekleme + yapılandırma sıraya alınır.
-	host.add_child.call_deferred(dress)
-	dress.call_deferred("configure", bridge.x, bridge.y, bridge.z, rw, PackedVector2Array())
+	## Taşıyıcı ve çizimi aynı anda oluşur ve geri sarmada birlikte kalkar.
+	body.add_child(dress)
+	dress.position = -body.position
+	dress.configure(bridge.x, bridge.y, bridge.z, rw, PackedVector2Array())

@@ -13,6 +13,7 @@ const PLANTER_SCALE := 0.62
 
 
 func _ready() -> void:
+	DeathManager.death_started.connect(func(reason: StringName): PuzzleManager.register_fail(&"decay_greenhouse" if reason == &"thorn" and (get_node("../ThornA")._dying_walk or get_node("../ThornC")._dying_walk) else &""))
 	var tex: Texture2D = load(PLANTER)
 	for x in POT_XS:
 		var spr := Sprite2D.new()
@@ -24,7 +25,17 @@ func _ready() -> void:
 		spr.position = Vector2(x, GROUND_Y - tex.get_height() * PLANTER_SCALE * 0.5 + 2.0)
 		spr.z_index = 1
 		add_child(spr)
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	var shade := get_node_or_null("PotShade")
 	if PuzzleManager.is_solved(&"decay_greenhouse_pot") or PuzzleManager.is_solved(&"decay_greenhouse"):
+		if shade:
+			remove_child(shade)
+			shade.queue_free()
+		return
+	if shade:
 		return
 	var s := Node2D.new()
 	s.set_script(SHADE)

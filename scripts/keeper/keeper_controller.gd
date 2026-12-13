@@ -26,6 +26,8 @@ var _shadow_beat_running: bool = false
 ## Oda her değiştiğinde artar; bekleyen siluet beat'i / otomatik isim sahnesi eski nesil ise kendini iptal eder.
 var _beat_gen: int = 0
 var _auto_naming_running: bool = false
+## Final: Shilda insan formunda; boşta "observe" yerine "human_idle" oynar.
+var human_form: bool = false
 ## Geç bölgelerde Shilda "present" ise ve ad hâlâ bilinmiyorsa isim sahnesi bir kez otomatik oynar.
 ## Sahne hiç çalışamıyorsa (ör. doğrudan core_final yüklemesi: Shilda gizli) son çare sessiz isimlendirme.
 const NAME_FALLBACK_PREFIXES := ["experiment", "mirrors", "core"]
@@ -311,6 +313,8 @@ func _face_idle() -> void:
 	var anim := "observe"
 	if mode == Mode.MOURNING:
 		anim = "grieve"
+	elif human_form and sprite.sprite_frames and sprite.sprite_frames.has_animation("human_idle"):
+		anim = "human_idle"
 	if sprite.animation != anim:
 		sprite.play(anim)
 
@@ -332,6 +336,13 @@ func _process_intervene(delta: float) -> void:
 		if sprite.animation != "observe":
 			sprite.play("observe")
 		_show_hint("Dur.")
+
+
+## Final sahnesi: insan formu boşta animasyonunu açar/kapatır (observe ezmesin).
+func set_human_form(on: bool) -> void:
+	human_form = on
+	if on and sprite != null and sprite.sprite_frames and sprite.sprite_frames.has_animation("human_idle"):
+		sprite.play("human_idle")
 
 
 func set_mode(new_mode: Mode) -> void:
@@ -405,6 +416,7 @@ func _warn_lines(zone_id: StringName) -> Array:
 
 
 func _do_warn(zone_id: StringName) -> void:
+	var my_gen := _beat_gen
 	_busy = true
 	set_mode(Mode.WARN)
 	CurseManager.add_curse(6.0, zone_id)
@@ -413,9 +425,13 @@ func _do_warn(zone_id: StringName) -> void:
 		DialogueManager.whisper(GameState.keeper_speaker_name(), String(line))
 	_show_hint(String(lines[0]))
 	await DialogueManager.dialogue_finished
-	if DeathManager.is_dying:
+	if _beat_gen != my_gen or DeathManager.is_dying:
+		_set_blocker(false)
 		return
 	await get_tree().create_timer(0.35).timeout
+	if _beat_gen != my_gen or DeathManager.is_dying:
+		_set_blocker(false)
+		return
 	if mode != Mode.INTERVENE:
 		set_mode(Mode.OBSERVE)
 		hint.visible = false
@@ -423,6 +439,7 @@ func _do_warn(zone_id: StringName) -> void:
 
 
 func _do_intervene(zone_id: StringName) -> void:
+	var my_gen := _beat_gen
 	_busy = true
 	set_mode(Mode.INTERVENE)
 	var lines: Array = _zone_lines.get(zone_id, {}).get("intervene", ["Dur."])
@@ -431,10 +448,9 @@ func _do_intervene(zone_id: StringName) -> void:
 	# Oyuncu ile yasak nokta arasına yumuşak yerleş.
 	if _player:
 		var px: float = _player.global_position.x
-		var side := 1.0
+		var side := -1.0 if zone_id == &"exit" else 1.0
 		if zone_id == &"exit":
-			side = -1.0 ## çıkışın soluna (oyuncuyu geri it)
-			_approach_target = Vector2(clampf(px + 40.0, _room_min_x() + 120.0, _room_max_x() - 20.0), home_position.y)
+			_approach_target = Vector2(clampf(px + side * 40.0, _room_min_x() + 120.0, _room_max_x() - 20.0), home_position.y)
 		else:
 			_approach_target = Vector2(clampf(px + 36.0 * side, _room_min_x() + 100.0, _room_max_x() - 40.0), home_position.y)
 	else:
@@ -442,13 +458,13 @@ func _do_intervene(zone_id: StringName) -> void:
 	_intervening = true
 	_set_blocker(false)
 	await DialogueManager.dialogue_finished
-	if DeathManager.is_dying:
-		_intervening = false
+	if _beat_gen != my_gen or DeathManager.is_dying:
+		_set_blocker(false)
 		return
 	# Kısa bekle; yaklaşma _physics_process'te biter.
 	await get_tree().create_timer(0.8).timeout
-	if DeathManager.is_dying:
-		_intervening = false
+	if _beat_gen != my_gen or DeathManager.is_dying:
+		_set_blocker(false)
 		return
 	_intervening = false
 	_set_blocker(true)
@@ -456,7 +472,7 @@ func _do_intervene(zone_id: StringName) -> void:
 		sprite.play("observe")
 	_show_hint("Dur.")
 	await get_tree().create_timer(1.2).timeout
-	if DeathManager.is_dying:
+	if _beat_gen != my_gen or DeathManager.is_dying:
 		_set_blocker(false)
 		return
 	# Engeli kaldır, eve dön — öldürme yok.
@@ -501,7 +517,7 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 	if sprite.sprite_frames and sprite.sprite_frames.has_animation("flower"):
 		sprite.play("flower")
 	if corpse_id != "":
-		CorpseManager.mark_flower_on_corpse(corpse_id)
+		CorpseManager.mark_mourn_flower(corpse_id)
 	else:
 		GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
 	if first:
@@ -604,10 +620,12 @@ func on_interact(_by: Node) -> void:
 		return
 	# İyi yol: hazırlık varsa güven teklifi
 	var st: Dictionary = EndingManager.prep_status()
-	if st["weight"] and st["code"] and st["echo"] and not st["trusted"] and not bool(GameState.player_progress_knowledge.get("keeper_trust_offered", false)):
+	if active_room.begins_with("core") and EndingManager.has_both_shards() \
+			and st["weight"] and st["code"] and st["echo"] and not st["trusted"] \
+			and not bool(GameState.player_progress_knowledge.get("keeper_trust_offered", false)):
 		DialogueManager.say(GameState.keeper_speaker_name(), "Bana… güvenebilir misin?")
 		DialogueManager.say("Noroi", "…Güveniyorum.")
-		DialogueManager.say(GameState.keeper_speaker_name(), "O zaman Çekirdek'e git. Mührü birlikte kıralım.")
+		DialogueManager.say(GameState.keeper_speaker_name(), "O zaman kristale birlikte yaklaşalım. Mührü ikimiz kıracağız.")
 		await _await_dialogue_or_smoke()
 		GameState.player_progress_knowledge["keeper_trust_offered"] = true
 		GameState.add_vigil_trust(1)
@@ -615,7 +633,8 @@ func on_interact(_by: Node) -> void:
 		SaveManager.save_game()
 		return
 	if st["trusted"]:
-		DialogueManager.say(GameState.keeper_speaker_name(), "Çekirdek seni bekliyor.")
+		var line := "Kristal burada. Hazırsan yaklaş." if active_room.begins_with("core") else "Çekirdek seni bekliyor."
+		DialogueManager.say(GameState.keeper_speaker_name(), line)
 		return
 	match mode:
 		Mode.WARN:
@@ -652,9 +671,7 @@ func _queue_stage_talk(room: String) -> void:
 		DialogueManager.say("Noroi", "Korkuyor musun?")
 		DialogueManager.say("Shilda", "Evet. Ama bu sefer sen varsın.")
 	else:
-		DialogueManager.say("Shilda", "Buradan uzak dur.")
-		DialogueManager.say("Noroi", "Neden?")
-		DialogueManager.say("Shilda", "Çünkü orası güvenli değil.")
+		DialogueManager.say("Shilda", "İleriden uzak dur. Çünkü orası güvenli değil.")
 
 
 ## Perde 1 sonu: yüz yüze, konuşan ???. Ad söylenmez. Yol açılır, gölge gider.
@@ -776,7 +793,7 @@ func _queue_naming_lines() -> void:
 	DialogueManager.say_with("Noroi", "Ben Noroi.", func(): GameState.set_shilda_named(true))
 	DialogueManager.say("Shilda", "Biliyorum.")
 	DialogueManager.say("Noroi", "Adımı nereden biliyorsun?")
-	DialogueManager.say("Shilda", "Şimdi değil. Oda senden önce konuşur.")
+	DialogueManager.say("Shilda", "Senden önce içeri bir kâğıt düştü. Adın üstündeydi.")
 
 
 func receive_player_strike() -> void:
@@ -880,6 +897,8 @@ func _on_player_reborn() -> void:
 func _on_player_death_started(_reason: StringName) -> void:
 	## Ruh hedef alınmaz: savaş anında durur.
 	_abort_combat()
+	_intervening = false
+	_set_blocker(false)
 	_attack_grace = REBIRTH_GRACE
 	if bool(GameState.character_current_life_knowledge.get("struck_keeper", false)):
 		GameState.world_memory_state["keeper_bandaged"] = true

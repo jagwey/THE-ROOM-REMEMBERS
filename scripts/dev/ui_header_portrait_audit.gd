@@ -71,12 +71,19 @@ func _run() -> void:
 	gs.set_shilda_named(false)
 	gs.character_current_life_knowledge["room"] = &"awakening"
 	gs.player_progress_knowledge["pocket_watch_seen"] = false
+	gs.player_progress_knowledge["deaths"] = 0
 	gs.clear_story_flags()
-	check(not ("Gölgeyle" in gs.get_current_objective()), "room 1 objective: no 'Gölgeyle konuş' before the first death (Shilda absent)")
+	check(not ("Gölge" in gs.get_current_objective()) and not ("Shilda" in gs.get_current_objective()), "room 1 objective: no 'Gölge' or 'Shilda' before the first death (K-02)")
+	gs.player_progress_knowledge["deaths"] = 1
 	gs.set_story_flag(&"first_death_completed")
-	check(("Gölgeyle konuş" in gs.get_current_objective()) and not ("Shilda" in gs.get_current_objective()), "after first death, unnamed: objective 'Gölgeyle konuş' without the name")
+	var post_death_obj: String = gs.get_current_objective()
+	check(("Bedenin" in post_death_obj) and not ("Gölge" in post_death_obj) and not ("Shilda" in post_death_obj), "after first death, unnamed: body objective without 'Gölge' or 'Shilda' (K-02 / §4.3)")
+	gs.character_current_life_knowledge["room"] = &"mirrors_unbroken"
+	check(("siluet" in gs.get_current_objective()) and not ("Shilda" in gs.get_current_objective()) and not ("Gölge" in gs.get_current_objective()), "unnamed objective masks Shilda as siluet (K-02)")
 	gs.set_shilda_named(true)
-	check(gs.keeper_speaker_name() == "Shilda" and not ("Gölgeyle" in gs.get_current_objective()), "named -> Shilda, objective step dropped")
+	check(gs.keeper_speaker_name() == "Shilda" and ("Shilda" in gs.get_current_objective()) and not ("Gölge" in gs.get_current_objective()), "named -> Shilda in speaker & objective")
+	gs.player_progress_knowledge["deaths"] = 0
+	gs.character_current_life_knowledge["room"] = &"awakening"
 	gs.set_shilda_named(false)
 	# say_with: ad açıklama satırında geri çağrı, konuşmacı anında Shilda
 	var dm2 := root.get_node("DialogueManager")
@@ -227,7 +234,7 @@ func _medallion_checks() -> void:
 	hud.queue_free()
 
 
-const ALLOWED_SPEAKERS := ["", "???", "X?", "X", "Sistem", "Kayıt", "Shilda", "Noroi", "Arşivci", "Yansıma", "Ses", "Çekirdek", "GameState.keeper_speaker_name()"]
+const ALLOWED_SPEAKERS := ["", "???", "X?", "X", "Sistem", "Kayıt", "Shilda", "Noroi", "Arşivci", "Yansıma", "Yankı", "Ses", "Çekirdek", "GameState.keeper_speaker_name()"]
 
 
 ## Verilen alt dizgeyi içeren fonksiyon adları (üst düzey func satırına göre).

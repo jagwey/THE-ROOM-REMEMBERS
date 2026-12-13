@@ -1,7 +1,8 @@
 extends Area2D
-## Hafıza Mührü: kayıt noktası ve lanet mühürleme. Yalnızca lanet etkisindeyken (curse > 0) çalışır.
-## Etkileşim: CurseManager.clear_curse(absorbed) ve SaveManager.commit_save(&"memory_seal", spawn, oda).
-## Tehlikede (ölüm/diyalog/yakın düşman) veya lanetsizken tepki vermez.
+## Hafıza Mührü: kayıt noktası ve lanet mühürleme. Her zaman kayıt alır ve mührü keşfeder;
+## lanet etkisindeyken (curse > 0) ayrıca laneti temizler.
+## Etkileşim: SaveManager.commit_save(&"memory_seal", spawn, oda) (+ varsa CurseManager.clear_curse).
+## Tehlikede (ölüm/diyalog/yakın düşman) tepki vermez.
 
 const ENEMY_RANGE := 120.0
 const SEAL_GROUP := &"memory_seal_point"
@@ -12,6 +13,7 @@ const KEEPER_RANGE := 320.0
 
 @export var room_id: StringName = &""
 
+var _pedestal: Sprite2D
 var _t: float = 0.0
 var _glow: float = 0.0
 
@@ -22,6 +24,11 @@ func _ready() -> void:
 	monitoring = false
 	monitorable = true
 	add_to_group(SEAL_GROUP)
+	_pedestal = Sprite2D.new()
+	_pedestal.texture = preload("res://assets/props/memory_seal_pedestal.png")
+	_pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_pedestal.position.y = -29
+	add_child(_pedestal)
 	if get_node_or_null("CollisionShape2D") == null:
 		var cs := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
@@ -46,32 +53,8 @@ func get_glow_kind() -> StringName:
 func _process(delta: float) -> void:
 	_t += delta
 	_glow = maxf(0.0, _glow - delta * 0.8)
-	queue_redraw()
-
-
-func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_t * 2.0)
-	var stone := Color(0.16, 0.13, 0.18)
-	var edge := Color(0.34, 0.28, 0.36)
-	# Kaide.
-	draw_rect(Rect2(-18, -8, 36, 8), stone)
-	draw_rect(Rect2(-18, -8, 36, 2), edge)
-	draw_rect(Rect2(-12, -20, 24, 12), stone)
-	draw_rect(Rect2(-12, -20, 24, 2), edge)
-	# Kırık halka (üstte açık yay).
-	var c := Vector2(0, -38)
-	var ring := Color(0.78, 0.7, 0.76, 0.55 + 0.25 * pulse + _glow * 0.2)
-	draw_arc(c, 12.0, deg_to_rad(-60), deg_to_rad(235), 20, ring, 2.0)
-	draw_arc(c, 12.0, deg_to_rad(255), deg_to_rad(300), 6, ring, 2.0)
-	# Kırmızı-beyaz kristal.
-	var k := 0.55 + 0.45 * pulse + _glow
-	var red := Color(0.85, 0.16, 0.24, minf(1.0, 0.7 + 0.3 * k))
-	var white := Color(1.0, 0.9, 0.92, minf(1.0, 0.6 + 0.4 * k))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, 0), c + Vector2(0, 9), c + Vector2(-6, 0)]), red)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, 0), c + Vector2(0, 0)]), white)
-	# Hale.
-	var halo := Color(1.0, 0.3, 0.38, 0.10 + 0.10 * k)
-	draw_circle(c, 16.0 + 6.0 * k, halo)
+	_pedestal.modulate = Color(1.0 + 0.28 * pulse + _glow, 1.0 + _glow * 0.6, 1.0 + _glow * 0.7)
 
 
 func _is_danger() -> bool:
@@ -101,21 +84,25 @@ func on_interact(_by: Node = null) -> void:
 	if _is_danger():
 		DialogueManager.say("Noroi", "Tehlike varken mühür tepki vermiyor.")
 		return
-	if CurseManager == null or CurseManager.curse <= 0.0:
-		DialogueManager.say("Noroi", "Kanımda aktif bir lanet yok, bu mühür yalnız lanet altındayken uyanır.")
-		return
 	var was_known := GameState.discovered_seals.has(room_id)
-	var absorbed := CurseManager.curse
-	CurseManager.clear_curse(absorbed)
+	var absorbed: float = CurseManager.curse if CurseManager != null else 0.0
+	var had_curse := absorbed > 0.0
+	if had_curse:
+		CurseManager.clear_curse(absorbed)
 	GameState.discover_seal(room_id)
-	GameState.set_checkpoint(_spawn_position(), room_id)
-	var ok := SaveManager.commit_save(&"memory_seal", _spawn_position(), room_id)
+	var spawn := _spawn_position()
+	var ok := SaveManager.commit_save(&"memory_seal", spawn, room_id)
 	if not ok:
-		CurseManager.set_curse(absorbed)
+		if had_curse:
+			CurseManager.set_curse(absorbed)
 		if not was_known:
 			GameState.discovered_seals.erase(room_id)
 		SealBanner.show_banner("MÜHÜR YAZILAMADI", "Kayıt yapılamadı, tekrar dene.")
 		return
+	GameState.set_checkpoint(spawn, room_id)
 	_glow = 1.0
 	AudioManager.play_sfx(&"seal_open")
-	SealBanner.show_banner("LANET MÜHÜRLENDİ", "Lanet etkisi temizlendi (%d%%) ve mühre kazındı." % int(round(absorbed)))
+	if had_curse:
+		SealBanner.show_banner("LANET MÜHÜRLENDİ", "Lanet etkisi temizlendi (%d%%) ve mühre kazındı." % int(round(absorbed)))
+	else:
+		SealBanner.show_banner("HAFIZA MÜHÜRLENDİ", "Hafızam mühürlendi.")

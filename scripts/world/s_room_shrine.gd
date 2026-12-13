@@ -9,8 +9,14 @@ const EXCHANGE := [
 	["Noroi", "Duvardaki her sayfa senin elinden geçmiş."],
 	["Shilda", "Lanet bu defterin yarım kaldığı yerde başladı, Noroi."],
 	["Noroi", "O zaman yarım kalanı tamamlarız. Kaydı ben sürdürürüm."],
-	["Shilda", "Bu kez unutmadan çıkarız. Her satırı yanımıza alırız."],
-	["Noroi", "Birlikte. Kapılar hâlâ önümüzde; işimiz bitmedi."],
+]
+const BEFORE_END := [
+	["Shilda", "Bu defteri bitirmeden Çekirdek'e gitmeyelim."],
+	["Noroi", "Bu kez unutmadan çıkacağız."],
+]
+const AFTER_END := [
+	["Noroi", "Defter burada bitiyor. Bizimki bitmedi."],
+	["Noroi", "Kapılar hâlâ önümüzde."],
 ]
 
 
@@ -19,11 +25,13 @@ static func done() -> bool:
 
 
 func _add_evidence() -> void:
+	evidence_title = "S.'nin Defteri (1921–1927)"
 	super._add_evidence()
 	if done():
 		return
 	GameState.player_progress_knowledge[FLAG] = true
-	for e in EXCHANGE:
+	var closing := AFTER_END if GameState.has_story_flag(&"game_completed") else BEFORE_END
+	for e in EXCHANGE + closing:
 		var who: String = String(e[0])
 		if who == "Shilda":
 			who = GameState.keeper_speaker_name()

@@ -307,6 +307,14 @@ var save_pending: bool = false
 var _pending_retry_running: bool = false
 ## Test için: masaüstünde de mobil yolu çalıştır.
 var force_mobile_for_test: bool = false
+## Test için: bekleyen kayıt deneme aralığı (<= 0 → PENDING_SAVE_RETRY_S).
+var retry_interval_for_test: float = 0.0
+## P1-3: denemeler bittiğinde son yazım hâlâ başarısızsa true (ve autosave_failed yayılır).
+var last_autosave_failed: bool = false
+var _last_attempt_failed: bool = false
+## Yeni oyun / başlığa dönüş eski bekleyen döngüyü geçersiz kılar (bayat kayıt yazılmasın).
+var _autosave_gen: int = 0
+signal autosave_failed
 
 const _ROOM_TRANSITION := preload("res://scripts/world/room_transition.gd")
 
@@ -331,9 +339,16 @@ func _try_autosave(open_menu: bool) -> bool:
 	var wrote := false
 	var now := Time.get_ticks_msec()
 	if now - _last_save_ms >= AUTOSAVE_DEBOUNCE_MS:
-		SaveManager.save_resume_point()
+		## P1-3: yalnız gerçekten yazıldıysa debounce ilerler ve bekleyen kayıt temizlenir.
+		wrote = SaveManager.save_resume_point()
+		if not wrote:
+			_last_attempt_failed = true
+			push_warning("Otomatik kayıt yazılamadı — tekrar denenecek")
+			_schedule_pending_save()
+			return false
 		_last_save_ms = now
-		wrote = true
+		_last_attempt_failed = false
+		last_autosave_failed = false
 	save_pending = false
 	if open_menu and menu and menu.has_method("open_menu") and UiGate.current_layer() == UiGate.Layer.NONE:
 		menu.open_menu()
@@ -349,13 +364,17 @@ func _schedule_pending_save() -> void:
 
 
 func _run_pending_save() -> void:
+	var gen := _autosave_gen
 	var tries := 0
 	while save_pending and tries < PENDING_SAVE_MAX_TRIES:
 		tries += 1
 		var tree := get_tree()
 		if tree == null:
 			break
-		await tree.create_timer(PENDING_SAVE_RETRY_S).timeout
+		var wait := retry_interval_for_test if retry_interval_for_test > 0.0 else PENDING_SAVE_RETRY_S
+		await tree.create_timer(wait).timeout
+		if gen != _autosave_gen:
+			return ## iptal edildi (yeni oyun / başlık); yeni döngünün bayrağına dokunma
 		if not save_pending:
 			break
 		if DeathManager.is_dying or UiGate.current_layer() == UiGate.Layer.ENDING:
@@ -365,8 +384,28 @@ func _run_pending_save() -> void:
 			continue
 		_try_autosave(false)
 	_pending_retry_running = false
-	if tries >= PENDING_SAVE_MAX_TRIES:
+	if save_pending and tries >= PENDING_SAVE_MAX_TRIES:
 		save_pending = false
+		if _last_attempt_failed:
+			_notify_autosave_failed()
+
+
+## P1-3: tekrar denemeler tükendi ve kayıt yazılamadı — sessiz kalma, oyuncuyu uyar.
+func _notify_autosave_failed() -> void:
+	last_autosave_failed = true
+	push_warning("Otomatik kayıt tekrar denemelere rağmen yazılamadı")
+	autosave_failed.emit()
+	var banner: Variant = load("res://scripts/ui/seal_banner.gd")
+	if banner and get_tree() and get_tree().current_scene:
+		banner.show_banner("Kayıt başarısız", "Otomatik kayıt yazılamadı — depolama alanını kontrol et")
+
+
+## Bekleyen otomatik kaydı iptal eder (yeni oyun / başlığa dönüş / sıfırlama).
+func cancel_pending_autosave() -> void:
+	save_pending = false
+	_pending_retry_running = false
+	_last_attempt_failed = false
+	_autosave_gen += 1
 
 
 ## Uygulama arka plana geçince ilerlemeyi yaz ve oyunu duraklat (telefon araması, ana ekran).

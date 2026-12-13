@@ -18,22 +18,42 @@ var _trial_index: int = -1
 
 
 class Dial extends Area2D:
+	const TURN_LOCK_MS := 100
 	var owner_puzzle: Node
 	var index: int = 0
+	var stand: Sprite2D
+	var _last_turn_ms: int = -1000
+
+	func draw_hand() -> void:
+		var hour: int = owner_puzzle.values()[index]
+		var direction := Vector2.UP.rotated(TAU * hour / 12.0)
+		## Kadranın merkezi dokuda (25,25); akrep tam piksel adımlarıyla ilerler.
+		var center := Vector2(0, -6)
+		for step in range(1, 12):
+			var pixel := center + (direction * step).round()
+			stand.draw_rect(Rect2(pixel, Vector2(2, 2)), Palette.GOLD)
+		stand.draw_rect(Rect2(center - Vector2.ONE, Vector2(3, 3)), Palette.IVORY)
+
+	func get_interact_cooldown_ms() -> int:
+		return TURN_LOCK_MS
+
+	func get_interact_label() -> String:
+		if owner_puzzle and owner_puzzle.has_method("get_dial_label"):
+			return String(owner_puzzle.call("get_dial_label", index))
+		return "Kadran"
 
 	func on_interact(_by: Node) -> void:
+		var now := Time.get_ticks_msec()
+		if now - _last_turn_ms < TURN_LOCK_MS:
+			return
+		_last_turn_ms = now
 		owner_puzzle.call("turn", index)
 
 
 func _ready() -> void:
-	_solved = PuzzleManager.is_solved(puzzle_id)
-	_heal_also_solve()
-	var rm := get_node_or_null("/root/RoomManager")
-	if rm and rm.has_signal("room_changed"):
-		rm.room_changed.connect(func(_f: StringName, _t: StringName) -> void: _heal_also_solve())
+	RoomManager.room_changed.connect(_heal_also_solve.unbind(2))
 	_values.resize(targets.size())
-	for i in targets.size():
-		_values[i] = targets[i] if _solved else 12
+	_values.fill(12)
 	var half := float(targets.size() - 1) * 0.5
 	for i in targets.size():
 		var d := Dial.new()
@@ -50,20 +70,35 @@ func _ready() -> void:
 		rect.size = Vector2(64, 64)
 		cs.shape = rect
 		d.add_child(cs)
-		var spr := Sprite2D.new()
-		spr.texture = load("res://assets/props/halo.png")
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.modulate = Color(0.8, 0.7, 1.0, 1.0)
-		d.add_child(spr)
+		d.stand = Sprite2D.new()
+		d.stand.texture = preload("res://assets/props/clock_dial_stand.png")
+		d.stand.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		d.stand.position.y = -23
+		d.stand.draw.connect(d.draw_hand)
+		d.add_child(d.stand)
 		var lbl := Label.new()
-		lbl.position = Vector2(-60, -64)
-		lbl.size = Vector2(120, 24)
+		lbl.name = "DialValue"
+		lbl.position = Vector2(-60, -67)
+		lbl.size = Vector2(120, 20)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiTheme.apply_label(lbl, 16)
+		UiTheme.apply_label(lbl, UiTheme.HINT)
 		d.add_child(lbl)
 		add_child(d)
 		_dials.append(d)
 		_value_labels.append(lbl)
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	var solved := PuzzleManager.is_solved(puzzle_id)
+	if SaveManager.applying_save or solved != _solved:
+		_trial_index = -1
+		_values.fill(12)
+	_solved = solved
+	_heal_also_solve()
+	for i in _dials.size():
+		if _solved and i != _trial_index:
+			_values[i] = targets[i]
 		_refresh(i)
 
 
@@ -120,6 +155,7 @@ func turn(index: int) -> void:
 		am.play_sfx(&"plate_press")
 	for i in targets.size():
 		if _values[i] != targets[i]:
+			if _values[index] == 12: PuzzleManager.register_fail(&"library_clockroom" if puzzle_id == &"library_clock_dials" else puzzle_id)
 			return
 	_solve()
 
@@ -139,11 +175,24 @@ func _solve() -> void:
 		_refresh(i)
 
 
+func get_dial_label(index: int) -> String:
+	var val: int = _values[index] if index >= 0 and index < _values.size() else 12
+	if index >= 0 and index < labels.size() and labels[index] != "":
+		return "%s (%d)" % [labels[index], val]
+	return "Kadran %d (%d)" % [index + 1, val]
+
+
 func _refresh(i: int) -> void:
 	if i >= _value_labels.size():
 		return
 	var prefix := ""
 	if i < labels.size() and labels[i] != "":
 		prefix = labels[i] + " "
+	(_dials[i] as Dial).stand.queue_redraw()
 	(_value_labels[i] as Label).text = "%s%d" % [prefix, _values[i]]
-	(_dials[i] as Node2D).modulate = Palette.SOLVED_GREEN if _solved else Color(1, 1, 1, 1)
+	if _trial_index == i:
+		(_dials[i] as Node2D).modulate = Palette.GOLD
+	elif _solved:
+		(_dials[i] as Node2D).modulate = Palette.SOLVED_GREEN
+	else:
+		(_dials[i] as Node2D).modulate = Color(1, 1, 1, 1)

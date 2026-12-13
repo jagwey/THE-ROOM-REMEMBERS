@@ -7,9 +7,11 @@ extends Area2D
 @export var curse_per_second: float = 50.0
 @export var safe_radius: float = 120.0
 
+const PUFF := preload("res://assets/props/curse_cloud_puff.png")
+
 var _player_inside: bool = false
 var _t: float = 0.0
-var _puffs: Array = []
+var _puffs := PackedVector3Array() # x, y, dalga fazı
 
 
 func _ready() -> void:
@@ -28,14 +30,19 @@ func _ready() -> void:
 	body_exited.connect(func(b): if b.is_in_group("player"): _player_inside = false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name))
-	for i in 34:
-		_puffs.append([Vector2(rng.randf_range(-size.x * 0.5, size.x * 0.5), rng.randf_range(-size.y, 0)), rng.randf_range(18, 34), rng.randf() * TAU])
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	## Şaşırtmalı sıralar sınırları gösterir, faz farkı sisin ızgaraya dönüşmesini önler.
+	for y in range(8, int(size.y), 10):
+		for x in range(8 if y % 20 == 8 else 14, int(size.x), 12):
+			_puffs.append(Vector3(x - size.x * 0.5, -y, rng.randf() * TAU))
 	z_index = 4
 
 
 func _physics_process(delta: float) -> void:
+	var frame := int(_t * 15.0)
 	_t += delta
-	queue_redraw()
+	if frame != int(_t * 15.0):
+		queue_redraw()
 	if not _player_inside or UiGate.pauses_world_threats() or DeathManager.is_dying:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
@@ -67,13 +74,14 @@ func _draw() -> void:
 		if c is Node2D and (c as Node2D).is_visible_in_tree() and _contains((c as Node2D).global_position):
 			corpses.append(to_local((c as Node2D).global_position).x)
 	for p in _puffs:
-		var pos: Vector2 = p[0] + Vector2(sin(_t * 0.6 + p[2]) * 8.0, cos(_t * 0.4 + p[2]) * 4.0)
-		## an3 #5: eşmerkezli, düşük alfa (dış 0.06 / iç 0.18); üst üste binince düz kırmızı leke olmaz.
-		var k := 1.0 + 0.3 * sin(_t * 1.3 + p[2])
+		var phase := _t * 1.2 + p.z
+		var pos := Vector2(p.x + sin(phase) * 5.0, p.y + cos(phase) * 4.0).round()
+		var wave := sin(p.x * 0.045 + _t) * 9.0
+		var band := sin((p.y + wave) * 0.15 + _t * 0.7)
+		var alpha := 0.48 + 0.26 * band + 0.1 * sin(phase)
 		for cx in corpses:
-			var d := absf(pos.x - float(cx))
-			if d < safe_radius:
-				k *= clampf((d - safe_radius * 0.6) / (safe_radius * 0.4), 0.0, 1.0)
-		if k > 0.05:
-			draw_circle(pos, float(p[1]), Color(Palette.CRIMSON, 0.06 * k))
-			draw_circle(pos, float(p[1]) * 0.55, Color(Palette.CRIMSON, 0.18 * k))
+			if absf(pos.x - float(cx)) <= safe_radius:
+				alpha = 0.0
+				break
+		if alpha > 0.0:
+			draw_texture(PUFF, pos - Vector2(8, 8), Color(Color.WHITE, alpha))

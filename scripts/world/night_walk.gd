@@ -13,9 +13,17 @@ var _shade: Node2D = null
 
 func _ready() -> void:
 	add_to_group("night_walk")
-	if PuzzleManager.is_solved(WALK_ID) or PuzzleManager.is_solved(&"mirrors_1927"):
-		return
-	_spawn()
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	var solved := PuzzleManager.is_solved(WALK_ID) or PuzzleManager.is_solved(&"mirrors_1927")
+	if is_instance_valid(_shade) and (solved or SaveManager.applying_save):
+		remove_child(_shade)
+		_shade.queue_free()
+		_shade = null
+	if not solved and not is_instance_valid(_shade):
+		_spawn()
 
 
 func _spawn() -> void:
@@ -43,6 +51,7 @@ func _on_reached(id: StringName) -> void:
 	if id != SHADE_ID:
 		return
 	PuzzleManager.mark_solved(WALK_ID)
+	SaveManager.request_resume_save()
 	if is_instance_valid(_shade):
 		var tw := _shade.create_tween()
 		tw.tween_property(_shade, "modulate:a", 0.0, 1.2)

@@ -71,7 +71,7 @@ func on_interact(_by: Node) -> void:
 
 		_:
 
-			DialogueManager.say("Noroi", "Bir şey hatırlamaya çalışıyor.")
+			DialogueManager.say("Noroi", "Bir şey hatırlamaya çalışıyorum.")
 
 			await DialogueManager.dialogue_finished
 
@@ -164,7 +164,7 @@ func _cell_record(cell: String) -> void:
 			DialogueManager.say("Noroi", "Ben denektim, kurucu değilim.")
 			DialogueManager.say("Shilda", "Kurucu başlattı. Sen içeride kaldın.")
 			DialogueManager.say("Shilda", "Sesler bedenlerinden koptu. Oda onları sakladı.")
-			DialogueManager.say("Shilda", "Kimseyi feda etmeyeceğiz.")
+			DialogueManager.say("Noroi", "Seni burada bırakmayacağım.")
 			DialogueManager.say("Shilda", "İleride bir devre yankını bekliyor. Bir ucunu o tutar.")
 			DialogueManager.say("Shilda", "Ötekini sen açacaksın. Bu sefer tek başına değil.")
 
@@ -204,9 +204,10 @@ func _experiment_circuit() -> void:
 
 		return
 
-	DialogueManager.say("Shilda", "Yankın bir anahtarı tutarken ötekini sen açacaksın. Sekiz saniyen var.")
-
-	DialogueManager.say("Shilda", "Kaçırırsan baştan al. Sunak yeniden kayıt tutar.")
+	DialogueManager.say("Shilda", "Yankın uzun dayanmaz; kapı kapanmadan geç.")
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast("Yankı süresi: 8 sn")
 
 	var ok: bool = await DialogueManager.dialogue_finished
 
@@ -216,19 +217,14 @@ func _experiment_circuit() -> void:
 
 func _experiment_authority() -> void:
 
-	DialogueManager.say("Kayıt", "Protokol yetkilisi: [kazınmış]. Araştırma Yardımcısı S.")
-	DialogueManager.say("Kayıt", "Acil kapatma talebi reddedildi; mühür kodu üç hane. Haneler kayıtlara dağıtılmış.")
-	DialogueManager.say("Kayıt", "Kayıt şeridinde silik bir fısıltı izi kalmış. Sözler seçilmiyor.")
-
-	DialogueManager.say("Noroi", "Biri kimse çıkmasın diye kapıyı kilitlemiş, sesler içeride kalmış.")
-
-	DialogueManager.say("Noroi", "Benden önce kimler vardı?")
-	DialogueManager.say("Shilda", "Çok fazla insan. Çoğunun adını oda unuttu.")
-	DialogueManager.say("Noroi", "Hepsini tanıyor muydun?")
-	DialogueManager.say("Shilda", "Bazılarını tanıyacak kadar zamanım oldu.")
-	DialogueManager.say("Shilda", "Dosyanı kazıdılar. Ben satırı ezberledim, söz vermiştim.")
-	DialogueManager.say("Shilda", "Altmış sekiz yıl oldu. Kapı 1927'den beri kilitli.")
-	DialogueManager.say("Shilda", "Sen 1995'te geldin.")
+	## §3.4.8 ODA 21: S. = Shilda açığa çıkar (1927 / 1995 / altmış sekiz yıl).
+	DialogueManager.say("Kayıt", "9 Mart 1927, acil kapatma talebi. İmza: Araştırma Yardımcısı S. — REDDEDİLDİ.")
+	DialogueManager.say("Kayıt", "Transfer belgesi, 1995; Denek 14: Noroi. Gönderen imzası kazınmış.")
+	DialogueManager.say("Noroi", "S. … Talebi yazan sendin.")
+	DialogueManager.say("Shilda", "Bendim. Kurucu'nun yardımcısıydım; kapatmak istedim, izin vermedi.")
+	DialogueManager.say("Noroi", "Belgedeki tarih 1995. Sen ne zamandan beri buradasın?")
+	DialogueManager.say("Shilda", "1927'den. Bu kâğıt düştüğünde saydım: altmış sekiz yıl.")
+	DialogueManager.say("Kayıt", "Mühür kodu üç hane. Haneler kayıtlara dağıtılmış.")
 	DialogueManager.say("Noroi", "Geri dönmeyeceğim. Devam edelim.")
 
 	var ok: bool = await DialogueManager.dialogue_finished
@@ -239,7 +235,7 @@ func _experiment_authority() -> void:
 
 	GameState.set_story_flag(&"shilda_past_discovered")
 
-	_evidence("ev_authority_desk", "Yetki masası kaydı", "Yetki masasındaki imza kazınmış; kayıtta silik bir fısıltı izi kaldı. Düzeni kimin kurduğu okunmuyor.", "evidence", "gunluk")
+	_evidence("ev_authority_desk", "Yetki masası kaydı", "Kapatma talebini S. yazmış, 1927'de reddedilmiş. 1995 transferinde gönderen imzası kazınmış.", "evidence", "gunluk")
 
 	SaveManager.save_game()
 
@@ -256,7 +252,7 @@ func _mirrors_unbroken() -> void:
 	DialogueManager.say("Shilda", "Bekleyen ben değilim. Hatırlayan biri olmalı, o kadar.")
 	DialogueManager.say("Noroi", "Hatırlamakla saklamak aynı şey değil.")
 	DialogueManager.say("Noroi", "Bu aynalarda sen yoksun. Neden hiçbir camda görünmüyorsun?")
-	DialogueManager.say("Shilda", "Gölgenin yansıması olmaz. Ayna yalnız seni görür.")
+	DialogueManager.say("Shilda", "Mührün bağladığı kişinin yansıması olmaz. Ayna yalnız seni görür.")
 	DialogueManager.say("Noroi", "Cebimdeki çiçek senin elinden. Kabul kaydı bunu söylüyor.")
 	DialogueManager.say("Shilda", "Evet. Bir gölgeden ancak bu gelirdi: tek bir çiçek.")
 	DialogueManager.say("Noroi", "Beni içeri sen mi çektin? Dürüst ol.")
@@ -379,7 +375,7 @@ func _evidence(eid: String, title: String, body: String, kind: String, section: 
 func _deaths_line() -> String:
 	var n := int(GameState.player_progress_knowledge.get("deaths", 0))
 	if n <= 0:
-		return "Ben on iki kez öldüm."
+		return "Henüz düşmedim. Ama bu odalar düşenleri sayıyor."
 	return "Ben %s kez öldüm." % _tr_number(n)
 
 
@@ -388,7 +384,7 @@ func _tr_number(n: int) -> String:
 	var tens: Array[String] = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
 	if n >= 100:
 		return str(n)
-	var parts: PackedStringArray = []
+	var parts := PackedStringArray()
 	if n >= 10:
 		parts.append(tens[int(n / 10)])
 	if n % 10 > 0:

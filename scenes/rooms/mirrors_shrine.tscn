@@ -1,5 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=16 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="shard_door"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Script" path="res://scripts/world/ability_pickup.gd" id="ability"]
@@ -9,6 +10,9 @@
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
+[ext_resource type="Texture2D" path="res://assets/layers/mirror_shards.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/props/candles.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/trr_refresh/mirrors/fractured_glass_cluster.png" id="w3d_2"]
 
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
@@ -23,10 +27,13 @@ region_id = &"mirrors"
 room_width = 960.0
 bg_region = "mirrors"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "mirrors_labyrinth", "spawn": "from_mirrors_shrine"}, {"x": 920.0, "to": "mirrors_1927", "spawn": "from_mirrors_shrine", "req": "mirrors_shrine_trial", "msg": "Gölge Atılması'yla tapınağı geçmeliyim."}]
+doors = [{"x": 40.0, "to": "mirrors_labyrinth", "spawn": "from_mirrors_shrine"}]
 floor_gaps = PackedVector2Array(660.0, 740.0)
 
 [node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_mirrors_1927" type="Marker2D" parent="Spawns"]
+position = Vector2(872, 288)
 
 [node name="from_mirrors_labyrinth" type="Marker2D" parent="Spawns"]
 position = Vector2(88, 288)
@@ -37,7 +44,45 @@ position = Vector2(88, 288)
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
 position = Vector2(170, 288)
 
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="ShrineShardsA" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(270, 31)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("w3d_0")
+
+[node name="ShrineCandles" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(375, 272)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("w3d_1")
+
+[node name="ShrineShardsB" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(700, 31)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("w3d_0")
+flip_h = true
+
+[node name="ShrineGlass" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(860, 267)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("w3d_2")
+
 [node name="Interactive" type="Node2D" parent="."]
+
+[node name="Door_mirrors_1927" type="Area2D" parent="Interactive"]
+position = Vector2(920, 268)
+script = ExtResource("shard_door")
+target_room_id = &"mirrors_1927"
+target_spawn_id = &"from_mirrors_shrine"
+required_puzzle = &"mirrors_shrine_trial"
+locked_message = "Gölge Atılması'yla tapınağı geçmeliyim."
+required_world_flag = &"seal_shard_2"
+missing_world_flag_message = "Mühür parçası olmadan bu tapınaktan çıkamazsın."
 
 [node name="ShadowDash" type="Area2D" parent="Interactive"]
 position = Vector2(220.0, 288.0)

@@ -44,7 +44,7 @@ relic_id = "intake_file"
 dialogue_room = &"experiment_intake"
 dialogue_set = &"file"
 evidence_title = "Kabul Kaydı 1995"
-evidence_body = "1995 kabulü. Denek 14. Eşyalar: cep saati, kurumuş çiçek, kazınmış bir ad. Son hane: sekiz."
+evidence_body = "1995 kabulü. Denek 14. Eşyalar: cep saati, yırtık fotoğraf, bir defter. Son hane: sekiz."
 
 [node name="Coat" type="Area2D" parent="Interactive"]
 position = Vector2(440, 288)

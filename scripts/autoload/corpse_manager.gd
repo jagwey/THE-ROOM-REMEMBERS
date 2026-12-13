@@ -42,6 +42,7 @@ func record_corpse_at(pos: Vector2, reason: StringName = &"unknown") -> String:
 		"room": String(room),
 		"life_index": int(GameState.player_progress_knowledge["deaths"]),
 		"has_flower": has_flower,
+		"mourn_flower": false,
 		"echo_id": "echo_%s" % id,
 		"weight": 1,
 		"usable_for_puzzle": true,
@@ -95,33 +96,18 @@ func _trim_excess() -> void:
 	var corpses: Array = GameState.world_memory_state["corpses"]
 	var traces: Array = GameState.world_memory_state["traces"]
 	while corpses.size() > MAX_CORPSES:
-		## Aktif bulmacayı tutan cesetler silinmez.
 		var idx := -1
 		var active_room := String(RoomManager.get_active_room_id())
-		## Önce başka odada tutulan (uzak) ceset kırpılır: dönüşte oyuncu köprüyü/plakayı yeniden kurar.
-		for i in corpses.size():
-			var c0: Dictionary = corpses[i] as Dictionary
-			var held0 := bool(c0.get("anchoring", false)) or bool(c0.get("anchored", false))
-			if held0 and String(c0.get("room", active_room)) != active_room:
+		## Yeni bedenin plaka hesabı henüz yapılmadı; yalnız eski bedenlerden yer aç.
+		for i in corpses.size() - 1:
+			if not _holds_anchor(corpses, i):
 				idx = i
 				break
 		if idx < 0:
-			## En yeni beden (az önce düşen) asla kırpılmaz: yanlış plakalardaki eski bedenler
-			## sınırı doldurunca doğru plakadaki yeni ceset iz'e dönüşüp odayı kilitliyordu.
+			## Tüm eski bedenler bağlıysa önce başka odadaki bir bağlantıdan vazgeç.
 			for i in corpses.size() - 1:
-				var c: Dictionary = corpses[i] as Dictionary
-				var held := bool(c.get("anchoring", false)) or bool(c.get("anchored", false))
-				## Çözülmüş plakaya bağlı ceset artık bulmacayı tutmuyor: kırpılabilir.
-				var plate := String(c.get("anchor_plate", ""))
-				if held and plate != "" and PuzzleManager.is_solved(StringName(plate)):
-					held = false
-				## Aynı plakayı daha yeni bir beden de tutuyorsa bu eski beden fazlalık.
-				if held and plate != "":
-					for j in range(i + 1, corpses.size()):
-						if String((corpses[j] as Dictionary).get("anchor_plate", "")) == plate:
-							held = false
-							break
-				if not held:
+				var c: Dictionary = corpses[i]
+				if String(c.get("room", active_room)) != active_room:
 					idx = i
 					break
 		if idx < 0:
@@ -143,10 +129,29 @@ func _trim_excess() -> void:
 			"room": old.get("room", "awakening"),
 		}
 		traces.append(trace)
-		if kind == "flower" and not bool(old.get("has_flower", false)):
+		if kind == "flower" and not (bool(old.get("has_flower", false)) or bool(old.get("mourn_flower", false))):
 			GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
 		trace_added.emit(trace)
 		corpse_lost_to_limit.emit(trace)
+
+
+func _holds_anchor(corpses: Array, index: int) -> bool:
+	var corpse: Dictionary = corpses[index]
+	if not (bool(corpse.get("anchoring", false)) or bool(corpse.get("anchored", false))):
+		return false
+	var plate := String(corpse.get("anchor_plate", ""))
+	## Eski plaka kayıtlarında puzzle_id, anchor_plate alanına yazılıyordu.
+	var legacy_id := plate if bool(corpse.get("usable_for_puzzle", true)) else ""
+	var puzzle_id := StringName(String(corpse.get("anchor_puzzle_id", legacy_id)))
+	if puzzle_id != &"" and PuzzleManager.is_solved(puzzle_id):
+		return false
+	if plate != "":
+		for j in range(index + 1, corpses.size()):
+			var newer: Dictionary = corpses[j]
+			if newer.get("room", "") == corpse.get("room", "") and String(newer.get("anchor_plate", "")) == plate \
+					and (bool(newer.get("anchoring", false)) or bool(newer.get("anchored", false))):
+				return false
+	return true
 
 
 func get_corpses() -> Array:
@@ -162,6 +167,9 @@ func set_corpse_anchored(corpse_id: String, anchored: bool = true) -> void:
 		if c is Dictionary and String(c.get("id", "")) == corpse_id:
 			c["anchored"] = anchored
 			c["anchoring"] = anchored
+			if not anchored:
+				c.erase("anchor_plate")
+				c.erase("anchor_puzzle_id")
 			break
 	for node in _spawned:
 		if is_instance_valid(node) and "corpse_id" in node and String(node.corpse_id) == corpse_id:
@@ -173,14 +181,17 @@ func set_corpse_anchored(corpse_id: String, anchored: bool = true) -> void:
 				node.is_anchored = anchored
 
 
-func mark_flower_on_corpse(corpse_id: String) -> void:
+func mark_mourn_flower(corpse_id: String) -> void:
 	for c in GameState.world_memory_state["corpses"]:
 		if c is Dictionary and String(c.get("id", "")) == corpse_id:
-			if not bool(c.get("has_flower", false)):
+			if not (bool(c.get("has_flower", false)) or bool(c.get("mourn_flower", false))):
 				GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
-			c["has_flower"] = true
+			c["mourn_flower"] = true
 			break
-	rebuild_world_corpses()
+	for node in _spawned:
+		if is_instance_valid(node) and "corpse_id" in node and node.corpse_id == corpse_id:
+			node.refresh_flower()
+			break
 
 
 func _find_active_corpses_root() -> Node:

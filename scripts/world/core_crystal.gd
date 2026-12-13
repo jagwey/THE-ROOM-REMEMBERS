@@ -20,6 +20,10 @@ func on_interact(_by: Node) -> void:
 		DialogueManager.say("Noroi", "Kristal sustu, artık söyleyeceği bir şey yok.")
 		await DialogueManager.dialogue_finished
 		return
+	var missing_shard := GameState.missing_seal_shard_message()
+	if missing_shard != "":
+		DialogueManager.say("", missing_shard)
+		return
 	if EndingManager.can_begin_final():
 		var defense := get_tree().get_first_node_in_group("core_defense")
 		if defense != null and not PuzzleManager.is_solved(defense.puzzle_id):
@@ -36,11 +40,6 @@ func on_interact(_by: Node) -> void:
 	DialogueManager.say("Noroi", "Çekirdek uğulduyor, mühür hâlâ sağlam.")
 	if not PuzzleManager.is_solved(&"core_seal"):
 		DialogueManager.say("", "Mühür odasındaki bağlar henüz çözülmedi.")
-	if not st["shards"]:
-		if not bool(GameState.get_world_flag(&"seal_shard_1", false)):
-			DialogueManager.say("", "1. mühür parçası eksik: Yasak Kanat.")
-		if not bool(GameState.get_world_flag(&"seal_shard_2", false)):
-			DialogueManager.say("", "2. mühür parçası eksik: Ayna Tapınağı.")
 	if not st["slash"]:
 		DialogueManager.say("", "Bağları kesecek güç henüz uyanmadı: Ruh Kesimi.")
 	await DialogueManager.dialogue_finished

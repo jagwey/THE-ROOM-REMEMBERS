@@ -38,22 +38,17 @@ func _ready() -> void:
 		spr = Sprite2D.new()
 		spr.name = "Sprite2D"
 		add_child(spr)
-	## an3 #8: kristal yerine kendine ait piksel diken (yanlışlıkla sunak/kristal sanılmasın).
-	## Sprite2D düğümü dış referanslar için kalır ama boş/gizli.
-	spr.texture = null
-	spr.visible = false
-	var art := Node2D.new()
-	art.name = "ThornArt"
-	add_child(art)
-	art.draw.connect(_draw_thorn.bind(art))
-	art.queue_redraw()
-	var tw := art.create_tween().set_loops()
-	tw.tween_property(art, "modulate", Color(1.35, 1.15, 1.15, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(art, "modulate", Color(0.85, 0.8, 0.8, 1.0), 0.9).set_trans(Tween.TRANS_SINE)
+	spr.texture = preload("res://assets/props/blood_thorn.png")
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	## Odalarda etkileşim merkezi zeminden 18 px yukarıda da olabilir.
+	spr.position = Vector2(0, clampf(288.0 - position.y, -2.0, 18.0) - 20.0)
+	var tw := spr.create_tween().set_loops()
+	tw.tween_property(spr, "modulate", Color(1.35, 1.15, 1.15), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(spr, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
 	_build_marker()
 	if hold_corpse and bridge_plank_width > 0.0:
 		_build_plank()
-		_update_plank.call_deferred()
+	sync_from_state.call_deferred()
 
 
 ## Köprü bedeninin altındaki kemik kalas: üst yüzü ceset üstüyle aynı (zemin -15), tek yönlü.
@@ -74,19 +69,6 @@ func _build_plank() -> void:
 	add_child(_plank)
 	var fy := anchor_y if anchor_y >= 0.0 else global_position.y
 	_plank.global_position = Vector2(anchor_x, fy - 10.0)
-
-
-## Üç dikenli küme: DARK_RED gövde, CRIMSON uç; tamsayı köşeler (piksel netliği).
-func _draw_thorn(art: Node2D) -> void:
-	for sp in [[-7.0, 5.0, 22.0], [7.0, 5.0, 20.0], [0.0, 6.0, 34.0]]:
-		var x: float = sp[0]
-		var w: float = sp[1]
-		var h: float = sp[2]
-		art.draw_colored_polygon(PackedVector2Array([Vector2(x - w, 0), Vector2(x + w, 0), Vector2(x, -h)]), Palette.DARK_RED)
-		var ty := roundf(-h * 0.62)
-		var tw := roundf(w * 0.38)
-		art.draw_colored_polygon(PackedVector2Array([Vector2(x - tw, ty), Vector2(x + tw, ty), Vector2(x, -h)]), Palette.CRIMSON)
-	art.draw_rect(Rect2(-12, -2, 24, 2), Palette.DARK_RED.darkened(0.35))
 
 
 func _draw_plank() -> void:
@@ -157,6 +139,10 @@ func _process(delta: float) -> void:
 	if _marker_poll < 0.5 or _marker == null:
 		return
 	_marker_poll = 0.0
+	sync_from_state()
+
+
+func sync_from_state() -> void:
 	_update_plank()
 	var done := _occupied()
 	if not done and hold_corpse:
@@ -198,9 +184,14 @@ func on_interact(by: Node) -> void:
 		return
 	if not _armed:
 		_armed = true
-		DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
-		DialogueManager.say("Noroi", body_line)
-		DialogueManager.say("Noroi", "(Yine dokunursan bilerek ölürsün.)")
+		if DialogueData.death_count() <= 0:
+			## R0: ilk ölümden önce ölümsüzlük/beden ipucu yok (CANON §3.4.1).
+			DialogueManager.say("Noroi", "Kırmızı dikenler soğuk ama nabız gibi atıyor. Dokunmak tehlikeli.")
+			DialogueManager.say("Noroi", "Bir daha uzanırsam elim dikene değecek.")
+		else:
+			DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
+			DialogueManager.say("Noroi", body_line)
+			DialogueManager.say("Noroi", "Bir daha dokunursam ne olacağını biliyorum.")
 		await DialogueManager.dialogue_finished
 		return
 	_armed = false
@@ -218,6 +209,12 @@ func on_interact(by: Node) -> void:
 		await tw.finished
 	if not is_inside_tree():
 		_dying_walk = false
+		return
+	## Yürüyüş tween'i sırasında başka bir sebeple ölüm/ele geçirilme başladıysa sahte çözüm yazma (FA2-018).
+	if DeathManager.is_dying or CurseManager.possessing:
+		_dying_walk = false
+		if player != null and is_instance_valid(player) and "_input_locked" in player:
+			player.set("_input_locked", prev_locked)
 		return
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):

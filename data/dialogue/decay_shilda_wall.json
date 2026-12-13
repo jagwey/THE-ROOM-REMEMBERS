@@ -3,11 +3,11 @@
   "sets": {
     "wall_marks": [
       {"s": "Noroi", "t": "Duvarda tırnak izleri var. Hepsi aynı yüksekliğe uzanmış."},
-      {"s": "@shilda", "t": "O izler benim. Buradan geçmene izin vermem."},
-      {"s": "Noroi", "t": "Kaçmıyorum. Arkasında ne saklıyorsan görmek istiyorum."},
-      {"s": "@shilda", "t": "Öyleyse darbeme dayan. Taş kırılmadan geçemezsin."},
-      {"s": "Noroi", "t": "Beni korkutmaya çalışıyorsun, ama hâlâ konuşuyorsun."},
-      {"s": "@shilda", "t": "Söz bitti. Hazırlan."}
+      {"s": "@shilda", "t": "O izler benim. Mühür yaklaşanı bana durdurtuyor, istesem de istemesem de."},
+      {"s": "Noroi", "t": "O zaman ne yapacağım?"},
+      {"s": "@shilda", "t": "Geç. Saldırırsam kenara çekil; vuran ben değilim, mühür.", "stern": true},
+      {"s": "Noroi", "t": "Taşın tozu hâlâ taze; izlerin dibinde kırmızı bir leke kurumuş."},
+      {"s": "@shilda", "t": "O leke eski; mühür beni her çektiğinde tırnaklarım aynı yere iniyor."}
     ]
   }
 }

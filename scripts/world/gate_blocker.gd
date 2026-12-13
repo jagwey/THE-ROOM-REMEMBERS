@@ -41,13 +41,11 @@ func _ready() -> void:
 	PuzzleManager.puzzle_solved.connect(_on_puzzle)
 	PuzzleManager.live_changed.connect(_on_live)
 	GameState.room_changed.connect(_on_room_changed)
-	DeathManager.rebirth_completed.connect(_refresh)
-	SaveManager.game_loaded.connect(_refresh)
+	DeathManager.rebirth_completed.connect(sync_from_state)
 	var par := get_parent() as CanvasItem
 	if par != null:
 		par.visibility_changed.connect(_reset_side)
-	_grace_until_ms = Time.get_ticks_msec() + FEEDBACK_GRACE_MS
-	_apply(_is_open())
+	sync_from_state()
 
 
 func _reset_side() -> void:
@@ -98,15 +96,17 @@ func _is_open() -> bool:
 	return false
 
 
-func _on_flag(f: StringName, value: Variant) -> void:
+func _on_flag(f: StringName, _value: Variant) -> void:
 	if f == open_flag:
-		if bool(value):
+		var open := _is_open()
+		if open:
 			_pulse_open()
-		_apply(bool(value))
+		_apply(open)
 
 
-func _refresh() -> void:
-	_apply(_is_open())
+func sync_from_state() -> void:
+	_reset_side()
+	_apply(_is_open(), false)
 
 
 func _on_puzzle(puzzle_id: StringName) -> void:
@@ -182,16 +182,14 @@ func _physics_process(_delta: float) -> void:
 		_latch_solve(ids)
 
 
-func _apply(open: bool) -> void:
-	var was_visible := visible
-	collision_layer = 0 if open else 1
-	if has_meta("room_saved_layer"):
-		set_meta("room_saved_layer", 0 if open else 1)
+func _apply(open: bool, animate := true) -> void:
+	var was_visible := is_visible_in_tree()
+	RoomManager.set_room_layer(self, 0 if open else 1)
 	if shape:
 		shape.set_deferred("disabled", open)
 	visible = not open
 	if sprite:
-		if open and was_visible and is_inside_tree() and get_parent() != null and sprite.texture != null:
+		if animate and not SaveManager.applying_save and open and was_visible and sprite.texture != null:
 			_spawn_open_ghost()
 		sprite.modulate = Color(1, 1, 1, 0.0) if open else Color(1, 1, 1, 1)
 
@@ -205,14 +203,14 @@ func _spawn_open_ghost() -> void:
 	ghost.texture_filter = sprite.texture_filter
 	ghost.scale = sprite.scale
 	ghost.flip_h = sprite.flip_h
-	ghost.global_position = sprite.global_position
+	ghost.position = transform * sprite.position
 	ghost.z_index = z_index
-	par.add_child(ghost)
-	var tw := ghost.create_tween()
+	par.add_child.call_deferred(ghost)
+	var tw := get_tree().create_tween().bind_node(ghost)
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.28)
 	tw.tween_callback(ghost.queue_free)
 	var puff := CPUParticles2D.new()
-	puff.global_position = sprite.global_position
+	puff.position = transform * sprite.position
 	puff.amount = 12
 	puff.lifetime = 0.45
 	puff.one_shot = true
@@ -226,14 +224,14 @@ func _spawn_open_ghost() -> void:
 	puff.scale_amount_max = 4.0
 	puff.color = Color(Palette.PALE_LILAC, 0.78)
 	puff.emitting = true
-	par.add_child(puff)
-	var clean := puff.create_tween()
+	par.add_child.call_deferred(puff)
+	var clean := get_tree().create_tween().bind_node(puff)
 	clean.tween_interval(0.6)
 	clean.tween_callback(puff.queue_free)
 
 
 func _pulse_open() -> void:
-	if not is_visible_in_tree():
+	if SaveManager.applying_save or not is_visible_in_tree():
 		return
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("focus_pulse"):

@@ -9,6 +9,7 @@ const MAX_HINT := 70
 const RULES := [
 	"three_dots", "banned_word", "english_residue", "json_shilda_speaker",
 	"line_length", "hint_length", "speaker_format", "unknown_placeholder",
+	"fourth_wall", "deaths_placeholder",
 ]
 
 ## Yeni konuşmacı eklemek bu listeye eklemeyi gerektirir.
@@ -27,11 +28,14 @@ const ENGLISH_RESIDUE := ["DOMAIN", "END OF PART", "PART I", "İz: "]
 const TEXT_PROP_SUFFIXES := ["_line", "_lines", "_text", "_title", "_body", "_hint", "_message", "_msg"]
 const TEXT_PROP_NAMES := ["text", "title", "lines", "dialogue_sets"]
 ## Konuşmacı|metin biçimi zorunlu olanlar.
-const TSCN_SPEAKER_PROPS := ["lines", "locked_lines", "repeat_line", "dialogue_sets"]
+const TSCN_SPEAKER_PROPS := ["lines", "pre_death_lines", "post_past_lines", "post_complete_lines", "locked_lines", "untrusted_lines", "repeat_line", "dialogue_sets"]
 
 var failures := 0
 var fail_by_rule := {}
 var allowed_used := {}
+var _json_uses_deaths := false
+var _rhythm_re: RegEx
+var _fw_re: RegEx
 
 
 func _initialize() -> void:
@@ -41,6 +45,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_rhythm_re = RegEx.new()
+	_rhythm_re.compile("^[^.?!…]{1,30}[.!?] [^.?!…]{1,30}[.!?]$")
+	_fw_re = RegEx.new()
+	_fw_re.compile("(?i)(?:\\([^)]*\\)|[+-]?%\\d|\\b\\d+\\s*saniye\\b|\\btuş|\\bcheckpoint\\b|\\bkaydedildi\\b|\\bseviye\\b|\\bekran\\b|bas\\s+tuş)")
 	for r in RULES:
 		fail_by_rule[r] = 0
 	for path in _walk("res://data/dialogue", ".json"):
@@ -51,6 +59,7 @@ func _run() -> void:
 		if path.begins_with("res://scripts/dev/"):
 			continue
 		_scan_gd(path)
+	_check_deaths_placeholder()
 	for key in ALLOW.keys():
 		print("LINT ALLOW ", key, " used=", allowed_used.has(key), " | ", ALLOW[key])
 	for r in RULES:
@@ -167,6 +176,20 @@ func _check_hint(path: String, line: int, text: String) -> void:
 		_fail("hint_length", path, line, "(%d) %s" % [text.length(), text])
 
 
+func _check_fourth_wall(path: String, line: int, text: String) -> void:
+	if _fw_re.search(text) != null:
+		_fail("fourth_wall", path, line, text)
+
+
+func _check_deaths_placeholder() -> void:
+	if not _json_uses_deaths:
+		return
+	var dd_path := "res://scripts/autoload/dialogue_data.gd"
+	var dd_src := FileAccess.get_file_as_string(dd_path)
+	if not (dd_src.contains("{deaths}") and dd_src.contains(".replace(")):
+		_fail("deaths_placeholder", dd_path, 1, "JSON {deaths} kullanıyor ama dialogue_data.gd değiştirme desteği yok")
+
+
 # --- literal ayrıştırma ----------------------------------------------------
 
 ## Satırdaki çift tırnaklı literal'leri çözülmüş haliyle döndürür; tırnak dışı '#' yorumu keser.
@@ -220,14 +243,32 @@ func _scan_json(path: String) -> void:
 	if typeof(sets) != TYPE_DICTIONARY:
 		return
 	for set_id in (sets as Dictionary).keys():
+		var sh_total := 0
+		var sh_short := 0
 		for entry in (sets as Dictionary)[set_id]:
 			if typeof(entry) != TYPE_DICTIONARY:
 				continue
 			if (entry as Dictionary).has("variants"):
+				var slot_is_sh := false
+				var slot_hits := false
 				for variant in (entry as Dictionary)["variants"]:
 					_scan_json_entry(path, raw, variant)
+					if typeof(variant) == TYPE_DICTIONARY and String((variant as Dictionary).get("s", "")) in ["@shilda", "Shilda"]:
+						slot_is_sh = true
+						if _rhythm_re.search(String((variant as Dictionary).get("t", ""))) != null:
+							slot_hits = true
+				if slot_is_sh:
+					sh_total += 1
+					if slot_hits:
+						sh_short += 1
 			else:
 				_scan_json_entry(path, raw, entry)
+				if String((entry as Dictionary).get("s", "")) in ["@shilda", "Shilda"]:
+					sh_total += 1
+					if _rhythm_re.search(String((entry as Dictionary).get("t", ""))) != null:
+						sh_short += 1
+		if sh_total > 0 and float(sh_short) / float(sh_total) > 0.35:
+			print("LINT WARN shilda_rhythm ", path.trim_prefix("res://"), "/", set_id, " ", sh_short, "/", sh_total)
 
 
 func _scan_json_entry(path: String, raw: String, entry: Variant) -> void:
@@ -235,10 +276,14 @@ func _scan_json_entry(path: String, raw: String, entry: Variant) -> void:
 		return
 	var text := String((entry as Dictionary).get("t", ""))
 	var line := _line_of(raw, "\"t\": \"%s" % text.substr(0, 24))
+	if text.contains("{deaths}"):
+		_json_uses_deaths = true
 	if String((entry as Dictionary).get("s", "")) == "Shilda":
 		_fail("json_shilda_speaker", path, line, text)
 	_check_style(path, line, text)
 	_check_dialogue_length(path, line, text, false)
+	if String((entry as Dictionary).get("s", "")) != "":
+		_check_fourth_wall(path, line, text)
 
 
 # --- tscn ------------------------------------------------------------------
@@ -292,6 +337,10 @@ func _scan_tscn(path: String) -> void:
 				_check_hint(path, lineno, s)
 			if has_speaker:
 				_check_speaker_format(path, lineno, s)
+				for part in s.split(";;"):
+					var idx := String(part).find("|")
+					var body := String(part).substr(idx + 1) if idx >= 0 else String(part)
+					_check_fourth_wall(path, lineno, body)
 
 
 # --- gd --------------------------------------------------------------------
@@ -323,9 +372,13 @@ func _scan_gd(path: String) -> void:
 		if cm != null:
 			var rest := src.substr(cm.get_end())
 			if rest.contains(")"):
-				var arg_text := _call_text_literal(rest)
+				var arg_pair := _call_speaker_and_text(rest)
+				var arg_speaker := String(arg_pair[0])
+				var arg_text := String(arg_pair[1])
 				if arg_text != "":
 					_check_dialogue_length(path, lineno, arg_text, false)
+					if arg_speaker != "\"\"":
+						_check_fourth_wall(path, lineno, arg_text)
 			elif ln + 1 < lines.size():
 				# Çok satırlı çağrı: sonraki satırdaki literal'ler (en iyi çaba).
 				for lit2 in _literals(String(lines[ln + 1]), true):
@@ -339,6 +392,7 @@ func _scan_gd(path: String) -> void:
 			if speaker != "":
 				if speaker != "" and not KNOWN_SPEAKERS.has(speaker):
 					_fail("speaker_format", path, lineno, "bilinmeyen konuşmacı '%s' | %s" % [speaker, body])
+				_check_fourth_wall(path, lineno, body)
 			_check_dialogue_length(path, lineno, body, false)
 
 
@@ -346,8 +400,8 @@ func _unescape(t: String) -> String:
 	return t.replace("\\\"", "\"").replace("\\n", "\n")
 
 
-## say(speaker, "metin") çağrısının ikinci argümanı bir literal ile başlıyorsa onu döndürür.
-func _call_text_literal(rest: String) -> String:
+## say(speaker, "metin") çağrısının [speaker_expr, text_literal] çiftini döndürür.
+func _call_speaker_and_text(rest: String) -> Array:
 	var depth := 0
 	var in_str := false
 	var args: Array = []
@@ -385,11 +439,12 @@ func _call_text_literal(rest: String) -> String:
 	if cur != "":
 		args.append(cur)
 	if args.size() < 2:
-		return ""
+		return ["", ""]
+	var first := String(args[0]).strip_edges()
 	var second := String(args[1]).strip_edges()
 	if not second.begins_with("\""):
-		return ""
+		return [first, ""]
 	var lits := _literals(second, false)
 	if lits.is_empty():
-		return ""
-	return String(lits[0]["s"])
+		return [first, ""]
+	return [first, String(lits[0]["s"])]

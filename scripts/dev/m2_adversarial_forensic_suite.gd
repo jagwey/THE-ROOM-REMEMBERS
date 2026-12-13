@@ -90,30 +90,37 @@ func _run() -> void:
 	check(seal.get_interact_label() == "Laneti Mühürle (100%)", "100.0 rounds to 100%", seal.get_interact_label())
 
 	print("\n==================================================")
-	print("ADVERSARIAL SUITE 2: ZERO CURSE REPETITIVE INFILTRATION")
+	print("ADVERSARIAL SUITE 2: ZERO CURSE REPETITIVE COMMITS (FA2-015)")
 	print("==================================================")
 	curse.curse = 0.0
 	sm.delete_all_save_files()
-	var s_init := _serial(save_path)
-	var cp_init: Vector2 = gs.get_checkpoint()
+	var s_prev := _serial(save_path)
+	var seal_pos := seal.global_position
 
-	# Fire 5 times rapidly
+	# Fire 5 times rapidly: FA2-015 zero-curse seal always commits cleanly without refusal dialogue
 	for i in range(5):
 		dm.clear()
 		seal.on_interact(player)
-		check(dm.is_open and dm._full_line == "Kanımda aktif bir lanet yok, bu mühür yalnız lanet altındayken uyanır.", "Interact %d rejected with canonical dialogue" % i)
+		var s_now := _serial(save_path)
+		check(s_now > s_prev and not dm.is_open, "Interact %d committed cleanly at zero curse (FA2-015)" % i, [s_prev, s_now])
+		s_prev = s_now
 
-	check(_serial(save_path) == s_init, "5 repetitive zero-curse interacts caused ZERO save commits")
-	check(gs.get_checkpoint() == cp_init, "Checkpoint remained completely unchanged")
-	check(get_nodes_in_group("seal_banner").is_empty(), "Zero seal banners created")
+	await _wait(0.05)
+	check(gs.get_checkpoint().distance_to(seal_pos) < 1.0, "Checkpoint anchored to seal position", gs.get_checkpoint())
+	check(gs.discovered_seals.has(&"awakening"), "Zero-curse interact discovered seal")
+	check(curse.curse == 0.0, "Curse remained exactly 0.0 across 5 zero-curse commits", curse.curse)
+	check(not get_nodes_in_group("seal_banner").is_empty(), "Zero-curse seal banner queued")
+	for b in get_nodes_in_group("seal_banner"):
+		b.queue_free()
+	await _wait(0.05)
 	dm.clear()
 
 	print("\n==================================================")
-	print("ADVERSARIAL SUITE 3: RAPID DOUBLE INTERACT & IMMEDIATE EXHAUSTION")
+	print("ADVERSARIAL SUITE 3: RAPID DOUBLE INTERACT (CURSE -> ZERO-CURSE FA2-015)")
 	print("==================================================")
 	curse.curse = 45.0
 	var s_before_double := _serial(save_path)
-	
+
 	# First interaction: curse=45.0 -> absorbed, save committed
 	seal.on_interact(player)
 	var glow1: float = seal._glow
@@ -122,13 +129,13 @@ func _run() -> void:
 	var s_mid := _serial(save_path)
 	check(s_mid > s_before_double, "First interact incremented save serial")
 
-	# Second immediate interaction: curse is now 0.0 -> must be rejected!
+	# Second immediate interaction: curse is now 0.0 -> FA2-015 still commits cleanly without refusal dialogue
 	dm.clear()
 	seal.on_interact(player)
 	await _wait(0.05)
-	check(dm.is_open and dm._speaker == "Noroi", "Second interact immediately blocked by 0 curse")
-	check(dm._full_line == "Kanımda aktif bir lanet yok, bu mühür yalnız lanet altındayken uyanır.", "Second interact displayed zero-curse line")
-	check(_serial(save_path) == s_mid, "Second interact did NOT write another save commit")
+	check(not dm.is_open, "Second interact at 0 curse does NOT open refusal dialogue (FA2-015)")
+	check(curse.curse == 0.0, "Second interact keeps curse at 0.0", curse.curse)
+	check(_serial(save_path) > s_mid, "Second interact committed cleanly at 0 curse (FA2-015)", [s_mid, _serial(save_path)])
 	dm.clear()
 
 	# Clean up banners

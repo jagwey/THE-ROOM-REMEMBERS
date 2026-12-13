@@ -19,6 +19,7 @@ var _vis: Node2D
 var _shape: CollisionShape2D
 var _hint_done: bool = false
 var _solving: bool = false
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -52,10 +53,22 @@ func _ready() -> void:
 	tw.tween_property(sigil, "modulate:a", 0.5, 0.9)
 	tw.tween_property(sigil, "modulate:a", 1.0, 0.9)
 	PuzzleManager.puzzle_solved.connect(func(id: StringName): if id == puzzle_id and not _solving and (_shape.disabled == false or not blocking): _open(false))
+	if back_side != 0:
+		_add_back_sensor()
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	if _fade and _fade.is_valid():
+		_fade.kill()
+	_solving = false
+	_vis.modulate = Color.WHITE
 	if PuzzleManager.is_solved(puzzle_id):
 		_open(false)
-	elif back_side != 0:
-		_add_back_sensor()
+	else:
+		_vis.visible = true
+		RoomManager.set_room_layer(self, 1 | 32)
+		_shape.set_deferred("disabled", not blocking)
 
 
 func _add_back_sensor() -> void:
@@ -116,7 +129,8 @@ func receive_sword_hit(_from: Node, _dir: float, _combo: int) -> void:
 		return
 	_hint_done = true
 	if bool(GameState.player_progress_knowledge.get("ability_soul_slash", false)):
-		DialogueManager.whisper("Noroi", "Kılıç taşı keser ama bu mühür ruh istiyor: %s." % MobileInputManager.control_name(&"skill"))
+		DialogueManager.whisper("Noroi", "Kılıç taşı keser ama bu mühür ruh istiyor.")
+		_toast("Ruh mühürleri Ruh Kesimi ile açılır: %s" % MobileInputManager.control_name(&"skill"))
 	elif refusal_line != "":
 		DialogueManager.whisper("Noroi", refusal_line)
 	else:
@@ -131,10 +145,17 @@ func set_trial_ghost(on: bool) -> void:
 
 
 func _open(animate: bool) -> void:
+	RoomManager.set_room_layer(self, 0)
 	_shape.set_deferred("disabled", true)
 	if animate:
-		var tw := create_tween()
-		tw.tween_property(_vis, "modulate:a", 0.0, 0.6)
-		tw.tween_callback(func(): _vis.visible = false)
+		_fade = create_tween()
+		_fade.tween_property(_vis, "modulate:a", 0.0, 0.6)
+		_fade.tween_callback(_vis.hide)
 	else:
 		_vis.visible = false
+
+
+func _toast(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast(text)

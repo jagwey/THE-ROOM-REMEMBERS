@@ -85,7 +85,8 @@ func on_interact(_by: Node) -> void:
 		if am:
 			am.play_sfx(&"discovery")
 		MobileInputManager.vibrate(20)
-		DialogueManager.whisper("Noroi", "Çatlak yüzey titredi. Gördüğüm her odaya haritadan geçebilirim.")
+		DialogueManager.whisper("Noroi", "Kırık aynalar birbirine bağlı. Birinden ötekine geçebilirim.")
+		_toast("Kırık aynalar arası geçiş günlük haritasında açıldı.")
 		return
 
 	_open_unified_map()
@@ -116,3 +117,9 @@ func _resolve_room_id() -> StringName:
 			return p.get("room_id")
 		p = p.get_parent()
 	return RoomManager.get_active_room_id()
+
+
+func _toast(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast(text)

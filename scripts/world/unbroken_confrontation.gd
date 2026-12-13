@@ -12,18 +12,24 @@ var _shade: Node2D = null
 
 func _ready() -> void:
 	add_to_group("unbroken_reflection")
-	if PuzzleManager.is_solved(MIMIC_ID) or PuzzleManager.is_solved(&"mirrors_unbroken"):
-		return
 	PuzzleManager.puzzle_solved.connect(_on_solved)
-	_spawn()
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	var solved := PuzzleManager.is_solved(MIMIC_ID) or PuzzleManager.is_solved(&"mirrors_unbroken")
+	if is_instance_valid(_shade) and (solved or SaveManager.applying_save):
+		remove_child(_shade)
+		_shade.queue_free()
+		_shade = null
+	if not solved and not is_instance_valid(_shade):
+		_spawn()
 
 
 func _on_solved(id: StringName) -> void:
 	if id != MIMIC_ID and id != &"mirrors_unbroken":
 		return
-	if is_instance_valid(_shade):
-		_shade.queue_free()
-	_shade = null
+	sync_from_state()
 
 
 func _spawn() -> void:

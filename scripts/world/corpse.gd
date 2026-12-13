@@ -70,10 +70,18 @@ func setup_from_data(data: Dictionary) -> void:
 	if flower:
 		flower.texture = load("res://assets/props/red_flower.png")
 		flower.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		flower.visible = bool(data.get("has_flower", false))
-		flower.scale = FLOWER_SCALE
 		flower.position = FLOWER_POS
+	refresh_flower()
 	_setup_lantern(bool(data.get("has_flower", false)))
+
+
+func refresh_flower() -> void:
+	if not flower:
+		return
+	var lantern := bool(_data.get("has_flower", false))
+	flower.visible = lantern or bool(_data.get("mourn_flower", false))
+	flower.scale = FLOWER_SCALE if lantern else FLOWER_SCALE * 0.7
+	flower.modulate = Color.WHITE if lantern else Color(0.72, 0.58, 0.64, 0.85)
 
 
 func on_interact(by: Node) -> void:
@@ -158,11 +166,32 @@ func drop() -> void:
 	var spot := _last_safe
 	for x: float in [by.global_position.x + facing * 20.0, by.global_position.x]:
 		var cx := clampf(x, bounds.position.x + 40.0, bounds.end.x - 40.0) if bounds.size.x > 0.0 else x
+		cx = _drop_x_before_wall(by, cx)
 		var y = _floor_y_at(cx, by.global_position.y)
 		if y != null:
 			spot = Vector2(cx, float(y))
 			break
 	_release(spot)
+
+
+func _drop_x_before_wall(by: Node2D, drop_x: float) -> float:
+	var start := by.global_position + Vector2(0, -14)
+	var direction := signf(drop_x - start.x)
+	var space := get_world_2d().direct_space_state
+	if direction == 0.0 or space == null:
+		return drop_x
+	var ray := PhysicsRayQueryParameters2D.create(start, Vector2(drop_x, start.y), 1)
+	var excluded := _ground_exclude().duplicate()
+	if by is CollisionObject2D and not excluded.has(by.get_rid()):
+		excluded.append(by.get_rid())
+	ray.exclude = excluded
+	ray.hit_from_inside = true
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return drop_x
+	var hit_position: Vector2 = hit["position"]
+	var distance := maxf(0.0, absf(hit_position.x - start.x) - 8.0)
+	return start.x + direction * distance
 
 
 func _release(at: Vector2) -> void:
@@ -649,32 +678,36 @@ func set_anchored(value: bool) -> void:
 var _anchor_plate: StringName = &""
 
 
-func set_anchoring(value: bool, plate_id: StringName = &"") -> void:
+func set_anchoring(value: bool, puzzle_id: StringName = &"") -> void:
 	## Aynı odada birden çok plaka olabilir: başka plakaya kilitli ceset, diğer plakanın "basılı değil" çağrısıyla serbest kalmaz.
-	if not value and plate_id != &"" and is_anchored and _anchor_plate != &"" and _anchor_plate != plate_id:
+	if not value and puzzle_id != &"" and is_anchored and _anchor_plate != &"" and _anchor_plate != puzzle_id:
 		return
-	if value:
-		_anchor_plate = plate_id
-	elif plate_id == &"" or _anchor_plate == plate_id:
+	if value and puzzle_id != &"":
+		_anchor_plate = puzzle_id
+	elif not value:
 		_anchor_plate = &""
 	var was_anchored := is_anchored
 	is_anchored = value
-	if _data is Dictionary:
-		_data["anchored"] = value
-		_data["anchoring"] = value
+	_store_anchoring(_data, value, puzzle_id)
 	for c in GameState.world_memory_state["corpses"]:
 		if c is Dictionary and String(c.get("id", "")) == corpse_id:
-			if value:
-				c["anchored"] = true
-				c["anchoring"] = true
-				if plate_id != &"":
-					c["anchor_plate"] = String(plate_id)
-			elif plate_id == &"" or String(c.get("anchor_plate", "")) == String(plate_id):
-				c["anchored"] = false
-				c["anchoring"] = false
+			if not is_same(c, _data):
+				_store_anchoring(c, value, puzzle_id)
 			break
 	if value and not was_anchored:
 		_land_feedback()
+
+
+func _store_anchoring(data: Dictionary, value: bool, puzzle_id: StringName) -> void:
+	data["anchored"] = value
+	data["anchoring"] = value
+	if value and puzzle_id != &"":
+		## Basınç plakası kendi puzzle_id değerini verir. Bulmaca kimliğini ayrı sakla.
+		data["anchor_plate"] = String(puzzle_id)
+		data["anchor_puzzle_id"] = String(puzzle_id)
+	elif not value:
+		data.erase("anchor_plate")
+		data.erase("anchor_puzzle_id")
 
 
 func _poll_step() -> void:

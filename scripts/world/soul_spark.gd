@@ -87,6 +87,8 @@ func time_left() -> float:
 
 
 func _on_body_entered(body: Node) -> void:
+	if UiGate.pauses_world_threats() or DeathManager.is_dying:
+		return
 	if body.is_in_group("player"):
 		claim()
 

@@ -12,6 +12,7 @@ var health: int = 3
 var _facing: float = -1.0
 var _hurt_timer: float = 0.0
 var _contact_cd: float = 0.0
+var _origin: Vector2
 var _dead: bool = false
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -19,6 +20,7 @@ var _dead: bool = false
 
 
 func _ready() -> void:
+	_origin = global_position
 	add_to_group("memory_shade")
 	add_to_group("enemy")
 	collision_layer = 4 ## LAYER_HITBOX
@@ -56,6 +58,10 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
+	if global_position.y > 900.0:
+		global_position = _origin
+		velocity = Vector2.ZERO
+		return
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 
@@ -92,6 +98,11 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 200.0 * delta)
 
+	if is_on_floor() and not is_zero_approx(velocity.x):
+		var ahead := global_position + Vector2(signf(velocity.x) * 12.0, -6.0)
+		var ray := PhysicsRayQueryParameters2D.create(ahead, ahead + Vector2.DOWN * 24.0, collision_mask)
+		if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			velocity.x = 0.0
 	move_and_slide()
 
 

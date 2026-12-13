@@ -44,8 +44,6 @@ var _idx: int = 0
 var _time_left: float = 0.0
 var _shrine: Node = null
 var _hud: CanvasLayer = null
-var _timer_label: Label = null
-var _seq_label: Label = null
 var _label: Label = null
 var _recalled: bool = false
 var _ability_done: bool = false
@@ -131,7 +129,10 @@ func _ready() -> void:
 	RoomManager.room_changed.connect(_on_room_changed)
 	PuzzleManager.puzzle_solved.connect(_on_puzzle_solved)
 	SaveManager.game_loaded.connect(_on_game_loaded)
+	if not UiGate.gate_changed.is_connected(_on_gate_changed):
+		UiGate.gate_changed.connect(_on_gate_changed)
 	_refresh_label()
+	_on_gate_changed(UiGate.current_layer())
 
 
 func _exit_tree() -> void:
@@ -143,6 +144,8 @@ func _exit_tree() -> void:
 		SaveManager.game_loaded.disconnect(_on_game_loaded)
 	if PuzzleManager.puzzle_solved.is_connected(_on_puzzle_solved):
 		PuzzleManager.puzzle_solved.disconnect(_on_puzzle_solved)
+	if UiGate.gate_changed.is_connected(_on_gate_changed):
+		UiGate.gate_changed.disconnect(_on_gate_changed)
 
 
 func get_interact_label() -> String:
@@ -166,6 +169,11 @@ func _on_game_loaded() -> void:
 func _on_room_changed(_from_room: StringName, _to_room: StringName) -> void:
 	if _active:
 		_end(&"abort")
+
+
+func _on_gate_changed(layer) -> void:
+	if _label:
+		_label.visible = int(layer) == int(UiGate.Layer.NONE)
 
 
 func _refresh_label() -> void:
@@ -301,7 +309,9 @@ func handle_step(shrine: Node, step_id: String, source: Node) -> bool:
 		return true
 	_idx = 0
 	_recalled = false
-	_ability_done = false
+	_ability_done = (ability_kind == &"")
+	if ability_kind == &"soul_slash":
+		_set_soul_seal_ghosts(true)
 	if shrine.has_method("_set_all_lit"):
 		shrine._set_all_lit(false)
 	if shrine.has_method("_trauma"):
@@ -414,45 +424,24 @@ func _reward() -> void:
 
 func _build_hud() -> void:
 	_free_hud()
-	_hud = CanvasLayer.new()
-	_hud.layer = 40
-	_timer_label = Label.new()
-	_timer_label.anchor_left = 0.0
-	_timer_label.anchor_right = 1.0
-	_timer_label.offset_top = 56.0
-	_timer_label.offset_bottom = 84.0
-	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_seq_label = Label.new()
-	_seq_label.anchor_left = 0.0
-	_seq_label.anchor_right = 1.0
-	_seq_label.offset_top = 84.0
-	_seq_label.offset_bottom = 108.0
-	_seq_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if UiTheme.has_method("apply_outlined"):
-		UiTheme.call("apply_outlined", _timer_label, 22, true)
-		UiTheme.call("apply_outlined", _seq_label, 14)
-	_hud.add_child(_timer_label)
-	_hud.add_child(_seq_label)
-	add_child(_hud)
+	_hud = get_tree().get_first_node_in_group("hud") as CanvasLayer
 
 
 func _free_hud() -> void:
-	if _hud != null and is_instance_valid(_hud):
-		_hud.queue_free()
+	if is_instance_valid(_hud):
+		_hud.clear_echo_trial()
 	_hud = null
-	_timer_label = null
-	_seq_label = null
 
 
 func _update_hud(note: String) -> void:
-	if _timer_label == null:
+	if not is_instance_valid(_hud):
 		return
 	var secs := int(ceil(_time_left))
-	_timer_label.text = "Yankı Sınavı  %d:%02d" % [secs / 60, secs % 60]
+	var timer_text := "Yankı Sınavı  %d:%02d" % [secs / 60, secs % 60]
 	var s := "%s  (%d/%d)" % [order_text(), _idx, order.size()]
 	var ts := twist_status()
 	if ts != "":
 		s = "%s  ·  %s" % [s, ts]
 	if note != "":
 		s = "%s  ·  %s" % [note, s]
-	_seq_label.text = s
+	_hud.show_echo_trial(timer_text, s)

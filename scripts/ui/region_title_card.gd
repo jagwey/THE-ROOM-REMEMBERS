@@ -17,151 +17,151 @@ const REGION_CARDS := {
 static func region_name(region_id: String) -> String:
 	return String((REGION_CARDS.get(region_id, {}) as Dictionary).get("name", region_id.capitalize()))
 
-static var instance: Node = null
+
+## Bölge ve mühür aynı şeridi paylaşır. Kapı kapalıyken sıra ve süre korunur.
+const TitleCardStyle := preload("res://scripts/ui/title_card_style.gd")
+const WIDTH := 440.0
+const HEIGHT := 48.0
+const MAX_CARD_HEIGHT := 64.0
+const FADE_IN := 0.28
+const HOLD := 2.15
+const FADE_OUT := 0.42
+static var instance: CanvasLayer
 
 var _container: Control
 var _title_label: Label
 var _sub_label: Label
-var _top_line: ColorRect
-var _bottom_line: ColorRect
-var _tween: Tween
-## Diyalog/kapı açıkken gelen kartlar sıraya girer, kapı boşalınca gösterilir.
-var _queue: Array[String] = []
-## Ekrandaki kartın bölgesi; kart sürerken diyalog açılırsa kart gizlenip sıraya geri alınır.
-var _current := ""
-## Kart, üst-orta oda başlığının (y 6..38) ve sol üst hedef/ipucunun (y 40..96) altında durur.
-const CARD_Y := 112.0
-const TitleCardStyle := preload("res://scripts/ui/title_card_style.gd")
+var _queue: Array[Control] = []
+var _region := ""
+var _elapsed := 0.0
+var _hud: CanvasLayer
 
 
 func _ready() -> void:
 	instance = self
 	add_to_group("region_title_card")
-	layer = 28
-	_build_ui()
-	## Bölge değişince önceki bölgenin kartı hiçbir odada çıkmasın.
-	if not RoomManager.room_changed.is_connected(_on_room_changed):
-		RoomManager.room_changed.connect(_on_room_changed)
-
-
-func _build_ui() -> void:
-	if _container:
-		return
+	layer = 11
 	_container = Control.new()
 	_container.name = "TitleCardContainer"
-	_container.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_container.offset_top = CARD_Y
-	_container.offset_left = -200.0
-	_container.offset_right = 200.0
-	_container.offset_bottom = CARD_Y + 64.0
-	_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_container.modulate.a = 0.0
+	_container.hide()
 	add_child(_container)
-
-	# Koyu zemin: arkadaki dünya etiketleri ([E] Geç, prop adları) kartla çakışmasın.
-	var parts := TitleCardStyle.build(_container, 400.0, 60.0, Color(Palette.PALE_LILAC.r, Palette.PALE_LILAC.g, Palette.PALE_LILAC.b, 0.45))
-	_top_line = parts["top_line"]
-	_bottom_line = parts["bottom_line"]
+	var parts := TitleCardStyle.build(_container, WIDTH, HEIGHT, Color(Palette.PALE_LILAC, 0.75))
 	_title_label = parts["title"]
 	_sub_label = parts["sub"]
+	RoomManager.room_changed.connect(_on_room_changed)
+	set_process(false)
 
 
-static func show_region_title(region_name: String) -> void:
-	if instance and is_instance_valid(instance):
-		instance.call("display_card", region_name)
-	else:
+static func lane() -> CanvasLayer:
+	if not is_instance_valid(instance) or instance.is_queued_for_deletion():
 		var tree := Engine.get_main_loop() as SceneTree
-		if tree and tree.root:
-			var scene := load("res://scenes/ui/region_title_card.tscn") as PackedScene
-			var inst: Node = null
-			if scene:
-				inst = scene.instantiate()
-			else:
-				var script_cls = load("res://scripts/ui/region_title_card.gd")
-				inst = script_cls.new()
-			if inst:
-				tree.root.call_deferred("add_child", inst)
-				inst.call_deferred("display_card", region_name)
+		if not tree or not tree.current_scene:
+			return null
+		instance = new()
+		tree.current_scene.add_child.call_deferred(instance)
+	return instance
 
 
-## Kart ekrandayken true: dünya etiketleri (kapı adları) bu sürede gizlenir, kartın arkasından sızmaz.
+static func show_region_title(region_id: String) -> void:
+	var host := lane()
+	if host:
+		host.call_deferred("display_card", region_id)
+
+
 static func is_showing() -> bool:
-	if instance == null or not is_instance_valid(instance):
-		return false
-	var c: Control = instance.get("_container")
-	return c != null and c.modulate.a > 0.02
+	return is_instance_valid(instance) and instance.visible and instance.has_visible_card()
 
 
-## Oda/bölge değişti: eski sıra ve ekrandaki kart temizlenir (yeni bölge kartı hemen ardından gelir).
+func has_visible_card() -> bool:
+	return not _queue.is_empty() and is_instance_valid(_queue[0]) and _queue[0].visible
+
+
 func _on_room_changed(_from_room: StringName, to_room: StringName) -> void:
-	var to_region := String(to_room).get_slice("_", 0)
-	var keep: Array[String] = []
-	for q in _queue:
-		if q == to_region:
-			keep.append(q)
-	_queue = keep
-	if _current != "" and _current != to_region:
-		if _tween and _tween.is_valid():
-			_tween.kill()
-		if _container:
-			_container.modulate.a = 0.0
-		_current = ""
+	if not _region.is_empty() and _region != String(to_room).get_slice("_", 0):
+		_remove_region()
 
 
-func _is_gated() -> bool:
-	return DialogueManager.is_open or UiGate.blocks_gameplay_input()
+func _remove_region() -> void:
+	if _queue.find(_container) == 0:
+		_elapsed = 0.0
+	_queue.erase(_container)
+	_container.hide()
+	_region = ""
 
 
-func _process(_delta: float) -> void:
-	if _is_gated():
-		# Kart ekrandayken diyalog/kapı açıldı: üst üste binmesin, kartı sakla ve sonra yeniden göster.
-		if _container and _container.modulate.a > 0.02:
-			if _tween and _tween.is_valid():
-				_tween.kill()
-			_container.modulate.a = 0.0
-			if _current != "" and not _queue.has(_current):
-				_queue.push_front(_current)
+func display_card(region_id: String) -> void:
+	if not REGION_CARDS.has(region_id) or _region == region_id:
 		return
+	_remove_region()
+	_region = region_id
+	_title_label.text = REGION_CARDS[region_id]["title"]
+	_sub_label.text = REGION_CARDS[region_id]["sub"]
+	enqueue(_container)
+
+
+func _fit_card_size(card: Control, avail_w: float = WIDTH) -> void:
+	if card == _container:
+		card.size = Vector2(WIDTH, HEIGHT)
+		return
+	var w := minf(WIDTH, avail_w) if avail_w > 0.0 else WIDTH
+	card.custom_minimum_size = Vector2(w, 0.0) if card is Label else Vector2.ZERO
+	card.size.x = w
+	var h := clampf(maxf(HEIGHT, card.get_combined_minimum_size().y), HEIGHT, MAX_CARD_HEIGHT)
+	card.size = Vector2(w, h)
+
+
+func enqueue(card: Control) -> void:
+	var avail_w := WIDTH
+	if is_instance_valid(_hud) and _hud.safe_area != null and _hud.safe_area.size.x > 0.0:
+		avail_w = _hud.safe_area.size.x
+	card.hide()
+	if card != _container:
+		# Aynı mührü peş peşe kaydettiğinde yalnız son değeri göster.
+		for previous in _queue.duplicate():
+			if is_instance_valid(previous) and previous != _container and previous.get_meta(&"title") == card.get_meta(&"title"):
+				if _queue.front() == previous:
+					_elapsed = 0.0
+				_queue.erase(previous)
+				previous.queue_free()
+		_fit_card_size(card, avail_w)
+		add_child(card)
+	_fit_card_size(card, avail_w)
+	card.position.y = -HEIGHT
+	_queue.append(card)
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	while not _queue.is_empty() and not is_instance_valid(_queue[0]):
+		_queue.pop_front()
+		_elapsed = 0.0
 	if _queue.is_empty():
+		set_process(false)
 		return
-	_show_now(_queue.pop_front())
-
-
-func display_card(region_name: String) -> void:
-	if not REGION_CARDS.has(region_name):
+	visible = not (DialogueManager.is_open or UiGate.blocks_gameplay_input())
+	if not visible:
 		return
-	if _is_gated():
-		if not _queue.has(region_name):
-			_queue.append(region_name)
-		return
-	_show_now(region_name)
-
-
-func _show_now(region_name: String) -> void:
-	var info: Dictionary = REGION_CARDS.get(region_name, {})
-	if info.is_empty():
-		return
-	_build_ui()
-	_current = region_name
-	_title_label.text = String(info.get("title", ""))
-	_sub_label.text = String(info.get("sub", ""))
-
-	var am := get_node_or_null("/root/AudioManager")
-	if am:
-		if am.has_method("play_stinger"):
-			am.play_stinger(&"discovery")
-		elif am.has_method("play_sfx"):
-			am.play_sfx(&"discovery")
-
-	if _tween and _tween.is_valid():
-		_tween.kill()
-
-	_container.position.y = CARD_Y + 8.0
-	_container.modulate.a = 0.0
-
-	_tween = create_tween()
-	_tween.tween_property(_container, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_container, "position:y", CARD_Y, 2.2).set_trans(Tween.TRANS_SINE)
-	_tween.tween_property(_container, "modulate:a", 0.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tween.tween_callback(func(): _current = "")
+	if not is_instance_valid(_hud):
+		_hud = get_tree().get_first_node_in_group("hud") as CanvasLayer
+	var rect := get_viewport().get_visible_rect()
+	var top := 96.0
+	if _hud and _hud.has_method("notification_top"):
+		rect = _hud.safe_area.get_global_rect()
+		top = _hud.notification_top()
+	var card := _queue[0]
+	if _elapsed == 0.0 and card == _container:
+		AudioManager.stinger(&"discovery")
+	_elapsed += delta
+	_fit_card_size(card, rect.size.x)
+	card.position = Vector2(roundf(rect.get_center().x - card.size.x * 0.5), rect.position.y + top)
+	card.show()
+	var remaining := FADE_IN + HOLD + FADE_OUT - _elapsed
+	card.modulate.a = clampf(minf(_elapsed / FADE_IN, remaining / FADE_OUT), 0.0, 1.0)
+	if remaining <= 0.0:
+		_elapsed = 0.0
+		if card == _container:
+			_remove_region()
+		else:
+			_queue.pop_front()
+			card.queue_free()

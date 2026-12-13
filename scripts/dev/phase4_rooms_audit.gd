@@ -663,6 +663,9 @@ func _rooms_32_34() -> void:
 	for i in 6:
 		await physics_frame
 	check(pm.is_solved(&"mirrors_shrine_trial"), "r33_trial_solved_at_marker")
+	gs.set_world_flag(&"seal_shard_2", false)
+	check(not _fwd_door_open(&"mirrors_shrine"), "r33_fwd_door_needs_shard2")
+	gs.set_world_flag(&"seal_shard_2", true)
 	check(_fwd_door_open(&"mirrors_shrine"), "r33_fwd_door_open_after_trial")
 	gs.player_progress_knowledge["ability_shadow_dash"] = false
 	# --- 34 mirrors_1927 ---
@@ -682,7 +685,7 @@ func _rooms_32_34() -> void:
 	for n in n7.find_children("*", "Node2D", true, false):
 		if "shade_id" in n and String(n.shade_id) == "mirrors_1927_night":
 			shade = n
-		elif "symbol_text" in n and String(n.symbol_text) == "1927":
+		elif "symbol_text" in n and String(n.symbol_text).contains("1927"):
 			brick = n
 		elif "relic_id" in n and String(n.relic_id) == "night_1927":
 			night = n
@@ -1125,6 +1128,8 @@ func _rooms_38_39() -> void:
 	g["steps"]["2"].on_interact(player)
 	check(pm.is_solved(&"core_bloom_order"), "r39_dash_then_4_1_2_solves")
 	check((gs.world_memory_state["corpses"] as Array).is_empty(), "r39_solved_with_zero_corpses")
+	gs.set_world_flag(&"seal_shard_1", true)
+	gs.set_world_flag(&"seal_shard_2", true)
 	check(_fwd_door_open(&"core_bloom_garden"), "r39_fwd_door_opens")
 	dm.clear()
 	# Uzlasma: guvensiz -> yazmaz
@@ -1359,7 +1364,7 @@ func _room_40_final() -> void:
 	check(pm.is_solved(&"core_defense") and done[0] and not df.is_active(), "r40_three_waves_solve")
 	check(_shade_count_in(cr) == 0, "r40_no_shades_after_defense")
 	check(dm.is_open and dm._full_line == df.finish_line and dm._speaker == gs.keeper_speaker_name(), "r40_defended_feedback_line", [dm.is_open, dm._speaker])
-	check(df.finish_line.contains("dokun") and FileAccess.get_file_as_string("res://scripts/story/campaign_objectives.gd").contains("sonra kristale yeniden dokun"), "r40_objective_mentions_second_touch")
+	check(df.finish_line.contains("dokun") and FileAccess.get_file_as_string("res://scripts/story/campaign_objectives.gd").contains("kristal seni bekliyor"), "r40_objective_mentions_second_touch")
 	dm.clear()
 	# --- kayip: dalgalar sifirlanir, oyuncu canli, ceset yok ---
 	_unsolve(["core_defense"])
@@ -1432,7 +1437,7 @@ func _room_40_final() -> void:
 		check(String(lr.get("variant", "")) == String(want) and bool(lr.get("part_label", false)), "r40_run_variant_" + tag, lr.get("variant"))
 		check(gs.has_story_flag(&"final_together") == (want == &"together"), "r40_final_together_flag_" + tag)
 		check(lines.has("Bu kez yanında yürüyorum.") == (want == &"together"), "r40_together_line_" + tag)
-		check(lines.has("Anlıyorum. Yine de yürü.") == (want == &"apart"), "r40_apart_line_" + tag)
+		check(lines.has("Kalkıyorum. Onu bulacağım.") == (want == &"apart"), "r40_apart_line_" + tag)
 		check(em.last_ending == em.Ending.PART_ONE, "r40_single_ending_" + tag)
 	# --- savunma sonrasi kristal finali tetikler (son sinama: dizi arka planda kalir) ---
 	gs.story_flags.erase(&"game_completed")
@@ -1475,6 +1480,8 @@ func _softlock() -> void:
 	gs.world_memory_state["puzzles"] = {}
 	for id in _LEGACY_IDS:
 		(gs.world_memory_state["puzzles"] as Dictionary)[id] = true
+	gs.set_world_flag(&"seal_shard_1", true)
+	gs.set_world_flag(&"seal_shard_2", true)
 	gs.player_progress_knowledge["trusted_keeper"] = true
 	gs.player_progress_knowledge["ability_shadow_dash"] = false
 	gs.character_current_life_knowledge["room"] = "core_threshold"

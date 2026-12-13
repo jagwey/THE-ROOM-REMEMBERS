@@ -1,56 +1,70 @@
 class_name CampaignObjectives
 extends RefCounted
 ## HUD hedef metinleri — `GameState.get_current_objective()` ve oda kimliğiyle eşleşir.
+## Kaynak: docs/specs/CANON_SPINE_2026.md §4.3 (47 oda, ≤70 karakter, cevapsız).
+## Kural: kod/sıra/doğru nesne söylenmez; isimden önce Shilda yok; Shilda'ya "Gölge" denmez.
 
+const MAX_LEN := 70
+const FALLBACK := "Kayıtları incele; sağdaki geçidi takip et."
+
+## Dinamik dalı olan odalar (awakening, awakening_s_room, awakening_crypt, core)
+## objective_for_room içinde çözülür; buradaki metin onların varsayılan dalıdır.
 const _BY_ROOM: Dictionary = {
-	"awakening": "Durmuş saate bak, gölgeyi dinle; sağdaki geçide yürü.",
-	"awakening_passage": "Halkalara yankıdaki sırayla dokun, kristalle basamak kur.",
-	"awakening_seal": "İki kristal, iki beden, iki plaka. Kapı açılınca sayıyı mühre yaz.",
-	"decay_vines": "Çiçeği al, kırık camda öl; çiçekli ceset sarmaşığı yakar.",
-	"decay_weight": "Taşı plakaya it, dikene iki kez dokunup bedenini öbür plakada bırak.",
-	"decay_garden": "Çiçekleri camda okuduğun sırayla aç; yaprağı ışıkta oku.",
-	"library_hall": "Kayıt A'yı oku, raf kitaplarını sırayla çek.",
-	"library_witness": "Yankıları dinle; rakamları saat, çiçek, mühür sırasıyla gir.",
-	"library_page": "Sayfalar dağılmış. Olayları oldukları sıraya koy.",
-	"experiment_cells": "Hücre A ve B kayıtlarını oku, kapıları ceset plakasıyla aç.",
-	"experiment_circuit": "Yankın bir anahtarı sekiz saniye tutsun, sen ötekini aç.",
-	"experiment_authority": "Hücre ve kabul kayıtlarındaki haneleri bul, mührü aç.",
-	"mirrors_reverse": "Aynalı zeminde yön ters; kırmızı şeritlere basmadan sağ uca var.",
-	"mirrors_dual": "Yankın ters yürür; plakayı ve kolu o tetiklesin. Kapıya bedenle bas.",
-	"mirrors_unbroken": "Yansıma bir yol yürür; yankınla izle, sonra Shilda ile yüzleş.",
-	"core_threshold": "Bulutun kırmızı kristallerinde öl, cesetlerin korumasıyla karşıya geç.",
-	"core_seal_chamber": "Üç bağı Ruh Kesimi ile soldan sağa kes, sonra kayda dokun.",
-	"core": "Yankını plakaya bırak; dalgaları yen, sonra kristale yeniden dokun.",
-	"awakening_balcony": "Sütunlara bedenini basamak yap, karşıya geç.",
-	"awakening_crypt": "Sayfaları tarih sırasına diz; bedenini yatağa bırak.",
-	"decay_catacombs": "Çiçekli beden ışık ve köprü olur. Sembolleri oku, mührü aç.",
-	"decay_shilda_wall": "Cesedini buluta bırak, geç; Shilda atılınca kenara çekil.",
+	"awakening": "Durmuş saati incele; sağdaki geçidi açmanın yolunu ara.",
+	"awakening_s_room": "Kilitleri aç; duvardaki yıllar sayfaların sırasını saklar.",
+	"awakening_balcony": "Uçurumun karşısına geçmenin yolunu bul; merceğe bak.",
+	"awakening_crypt": "Dağınık sayfaları düzene sok; yataktaki anıyı dinle.",
+	"awakening_passage": "Yarıktaki sesi dinle; halkalar bir sıra bekliyor.",
+	"awakening_seal": "Kapıyı aç; mühür üç hane ister. Haneler balkonda ve mahzende.",
+	"awakening_vigil": "Siluetle konuş, sonra yerdeki izi takip et.",
+	"awakening_bellroom": "Sessiz çanları uyandır; plakalar tek başına tutulmaz.",
+	"decay_vines": "Sarmaşık kılıçla kesilmiyor. Çiçek ile bedenin bağını çöz.",
+	"decay_catacombs": "Mahzen karanlık; sembolleri okuyup mührü aç.",
+	"decay_weight": "İki plaka iki ağırlık ister. Taş yetmezse başka ağırlık bul.",
+	"decay_cistern": "Su seviyesini vanalarla değiştir; üç ıslak sayfayı topla.",
+	"decay_greenhouse": "Doğru saksıyı bul; camdaki yazı neden orası olduğunu söyler.",
+	"decay_shilda_wall": "Bulutu aş, duvarın ardına geç; siluetin hamlesine dikkat et.",
+	"decay_garden": "Bahçeyi uyandır; çiçekler camdaki sırayı bekliyor.",
+	"decay_rootworks": "Üç plakayı aynı anda tut; kökler defterdeki sırayı izler.",
+	"library_hall": "Arşivciyi dinle, Kayıt A'yı oku; rafların sırası orada.",
+	"library_witness": "Üç tanığı dinle; rakamları anlattıkları sırayla gir.",
+	"library_clockroom": "Saatleri ve cep saatini dinle; kadran bir sıra bekliyor.",
+	"library_page": "Dağılmış kayıtları olayların gerçekleştiği sıraya koy.",
 	"library_upper_stacks": "Rafları ipucundaki sırayla seç; tahta inince tırman.",
-	"library_forbidden_wing": "Havadaki kesiği al, iki mührü sırayla kes.",
-	"experiment_quarantine": "Cesedini sise bırak, güvenli koridordan rafa zıpla.",
-	"experiment_core_conduit": "Kayıttaki sırayla üç damarı Ruh Kesimi'yle kes.",
-	"mirrors_labyrinth": "Mavi taş gerçek. Son boşlukta kırmızı kristale dokun, köprü ol.",
-	"core_memory_vault": "Sütunları tarih sırasıyla uyandır.",
-	"core_bloom_garden": "Perdeyi Gölge Atılması ile aş, taçları sayıp taşları uyandır.",
-	"mirrors_shrine": "Sunaktan Gölge Atılması'nı al, üç perdeyi ve boşluğu atılarak geç.",
-	"awakening_vigil": "Gölgeyle konuş, sonra kapıya yürüyen izin peşinden git.",
-	"decay_greenhouse": "Gölgenin diz çöktüğü saksının dikeninde öl; camdaki yazıyı oku.",
-	"library_clockroom": "İki saati ve cep saatini dinle; akreplerin sırasını kadrana gir.",
-	"library_reading_cell": "Kabin mührünü Ruh Kesimi'yle aç, çentiklere bak.",
-	"experiment_intake": "Kabul kaydını oku, mührü kes; iki taşı terazi kefelerine it.",
-	"mirrors_gallery": "Taşı ilk plakaya it, mührü ruhla kes, taşı son plakaya götür.",
-	"mirrors_1927": "Gece kendi kendine oynuyor. Gölgenin peşinden git, yankıyı dinle.",
-	"decay_cistern": "Suyu vanalarla oynat, üç ıslak sayfayı topla.",
-	"experiment_observation": "Yankını projektör plakasına bırak, kolu çekip camı izle.",
-	"awakening_bellroom": "Üç plakayı beden, yankı ve kendinle tut; çanları sırayla çal.",
-	"decay_rootworks": "Beden, taş ve salla üç plakayı tut; defterdeki sırayı izle.",
-	"library_archive_vault": "Kasayı beden, yankı ve kadranla aç; rafları tarih sırasıyla aç.",
-	"experiment_twin_lab": "Tartıyı yükle, mührü Ruh Kesimi'yle kır; föydeki sırayı izle.",
-	"mirrors_inverse_hall": "Salonun sonundaki plakaya bas; aynaları notlardaki sırayla yak.",
-	"core_last_record": "Kasayı beden, yankı, kesim ve atılışla aç; sayfaları sırayla çevir.",
-	"awakening_s_room": "Dört kilidi aç; duvardaki yıllara bakıp beş sayfayı sırayla çevir.",
-	"core_ascent": "Mührü kes, perdeyi aş; yankını plakaya bırak, kapıdan geç.",
+	"library_archive_vault": "Kasayı aç; raflar ve kadranlar tarih bekliyor.",
+	"library_forbidden_wing": "Havadaki kesiği al; kanadın mühürlerini aş.",
+	"library_reading_cell": "Kabin mührünü aç; duvardaki çentiklere bak.",
+	"experiment_cells": "Hücre kayıtlarını oku; kapılar bir ağırlık bekliyor.",
+	"experiment_intake": "Kabul kaydını oku; terazinin iki kefesini dengele.",
+	"experiment_circuit": "Bir anahtarı yankın tutsun, ötekini sen aç.",
+	"experiment_twin_lab": "İkiz kayıtları karşılaştır; föydeki sıra kapıyı açar.",
+	"experiment_authority": "Yetki mührünün hanelerini hücre ve kabul kayıtlarında ara.",
+	"experiment_quarantine": "Sisi aş; güvenli koridor bir bedenle açılır.",
+	"experiment_core_conduit": "Damarları kayıttaki sırayla kes.",
+	"experiment_observation": "Projektörü çalıştır ve camın ardını izle.",
+	"mirrors_reverse": "Ayna zemininde yön ters; kırmızıya basmadan sağ uca var.",
+	"mirrors_dual": "Yankın ters yürür; plakayı o tutsun, kapıyı sen aç.",
+	"mirrors_gallery": "Taşı plakalara taşı; aradaki mührü ruhla kes.",
+	"mirrors_unbroken": "Yansımanın yolunu izle, sonra Shilda ile yüzleş.",
+	"mirrors_labyrinth": "Gerçek taşı sahtesinden ayır; son boşluğu bedeninle kapat.",
+	"mirrors_inverse_hall": "Aynaları notlardaki sırayla yak.",
+	"mirrors_shrine": "Sunaktaki gücü al, perdeleri aş; bir mühür parçası burada.",
+	"mirrors_1927": "Gece kendi kendine oynuyor. Kaydı sonuna kadar izle.",
+	"core_threshold": "Bulutu ölümlerinle aş; cesetlerin seni korur.",
+	"core_ascent": "Mührü kes, perdeyi aş; kapı bir yankı bekliyor.",
+	"core_seal_chamber": "Üç bağı Ruh Kesimi'yle kes, sonra kayda dokun.",
+	"core_memory_vault": "Sütunları olayların sırasına göre uyandır.",
+	"core_last_record": "Kasayı dört yetinle aç; sayfalar bir veda sırası saklar.",
+	"core_bloom_garden": "Perdeyi aş; taçları say ve taşları uyandır.",
+	"core": "Yankını plakaya bırak, dalgaları yen; kristal seni bekliyor.",
 }
+
+## Dinamik dal metinleri (§4.3).
+const AWAKENING_AFTER_DEATH := "Bedenin hâlâ yerde. Onu kapıyı açmak için kullan."
+const S_ROOM_COMPLETED := "Defter seni bekliyor. Bu kez son sayfayı da oku."
+const CRYPT_DIGITS_DONE := "Mührün hanelerini topladın; Mühürlü Eşik'e dön."
+const CORE_COMPLETED := "Çekirdek sustu. Kalan odalar ve ruhlar hâlâ burada."
+
 
 static func get_objective(room_id: String) -> String:
 	return objective_for_room(room_id)
@@ -58,51 +72,30 @@ static func get_objective(room_id: String) -> String:
 
 ## Yalnız hedef metni (oda adı öneki yok — oda adı HUD başlığında).
 static func objective_for_room(room_id: String) -> String:
-	if room_id == "awakening":
-		return _awakening_objective()
-	if room_id == "awakening_balcony":
-		if PuzzleManager.is_solved(&"awakening_balcony_crossed"):
-			return "Karşıya geçtin. Kapı açık, mahzene in."
-		return "Sütunlara bedenini basamak yap, karşıya geç."
-	if room_id == "awakening_crypt":
-		var pages := PuzzleManager.is_solved(&"awakening_crypt_pages")
-		var bed := PuzzleManager.is_solved(&"awakening_crypt_bed")
-		if pages and bed:
-			return "Halkanın hanelerini topladın. Defteri oku."
-		if pages:
-			return "Bedenini yatağa bırak, anıyı aç."
-		if bed:
-			return "Defter sayfalarını tarih sırasına diz."
-		return "Sayfaları tarih sırasına diz; bedenini yatağa bırak."
-	var raw := String(_BY_ROOM.get(room_id, "Kayıtları incele; sağdaki geçidi takip et."))
-	var i := raw.find(" · ")
-	if i > 0 and i <= 32:
-		raw = raw.substr(i + 3)
-	if not GameState.is_shilda_named():
-		raw = raw.replace("Shilda'yı", "gölgeyi") \
-			.replace("Shilda'nın", "gölgenin") \
-			.replace("Shilda'ya", "gölgeye") \
-			.replace("Shilda ile", "gölge ile") \
-			.replace("Shilda", "Gölge")
+	match room_id:
+		"awakening":
+			if int(GameState.player_progress_knowledge.get("deaths", 0)) >= 1:
+				return AWAKENING_AFTER_DEATH
+		"awakening_s_room":
+			if GameState.has_story_flag(&"game_completed"):
+				return S_ROOM_COMPLETED
+		"awakening_crypt":
+			if GameState.all_seal_digits_found():
+				return CRYPT_DIGITS_DONE
+		"core":
+			if GameState.has_story_flag(&"game_completed"):
+				return CORE_COMPLETED
+	var raw := String(_BY_ROOM.get(room_id, FALLBACK))
+	## Güvenlik: isim öğrenilmeden HUD'da Shilda adı görünmez ("Gölge" değil, siluet).
+	if not GameState.is_shilda_named() and raw.contains("Shilda"):
+		raw = raw.replace("Shilda ile", "siluetle").replace("Shilda", "siluet")
 	return raw
 
 
-## Uyanış: kalan adımlar "Saate bak · Gölgeyle konuş · taşı plakaya it · ceset plakası" biçiminde kısalır.
-static func _awakening_objective() -> String:
-	var k: Dictionary = GameState.player_progress_knowledge
-	var steps: PackedStringArray = []
-	if not bool(k.get("pocket_watch_seen", false)):
-		steps.append("Saate bak")
-	if GameState.has_story_flag(&"first_death_completed") and not GameState.is_shilda_named():
-		steps.append("Gölgeyle konuş")
-	if not (PuzzleManager.is_solved(&"awakening_weight") or PuzzleManager.is_live(&"awakening_weight")):
-		steps.append("taşı plakaya it")
-	## Eski kayıt: taş plakası çözülmüşse kapı zaten açık, ceset adımı gerekmez.
-	var legacy_open := PuzzleManager.is_solved(&"awakening_weight")
-	if not legacy_open and not (PuzzleManager.is_solved(&"awakening_corpse_plate") or PuzzleManager.is_live(&"awakening_corpse_plate")):
-		steps.append("bedenini plakaya bırak")
-	if steps.is_empty():
-		return "Kırık Geçit açık. Kırmızı yarıklara basma."
-	var first := steps[0]
-	steps[0] = first.substr(0, 1).to_upper() + first.substr(1)
-	return " · ".join(steps)
+## Audit/test yardımcısı: her oda ve her dal metni (§4.3'ün 47 satırı).
+static func all_objective_texts() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in _BY_ROOM:
+		out.append(String(_BY_ROOM[k]))
+	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CRYPT_DIGITS_DONE, CORE_COMPLETED])
+	return out

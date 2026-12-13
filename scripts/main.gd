@@ -8,6 +8,8 @@ const EyeOpenIntro := preload("res://scripts/ui/eye_open_intro.gd")
 @onready var keeper: Node2D = $Keeper
 
 var _continued: bool = false
+var _load_checked := false
+var _intro_played := false
 
 ## room_id -> { node_name, bounds, spawns, checkpoint, bg }
 const ROOM_DEFS := {
@@ -118,16 +120,31 @@ func _add_side_doors() -> void:
 			spawns[StringName("from_%s" % target)] = Vector2(float(d.get("spawn_x", float(d["x"]) + inward)), float(d.get("spawn_y", 288.0)))
 
 
+## Oda çocuklarının _ready çağrılarından önce yükle. Kayıtsız açılışta
+## yalnızca açık bir yeni oyun / vazgeçme işlemi belleği sıfırlar.
+func _enter_tree() -> void:
+	## Sicil sadece önceki sahnenin düğüm referanslarını içerir. Yeni oda
+	## kökleri kendi _ready çağrılarında yeniden kaydolur.
+	if RoomManager:
+		RoomManager.reset_registry()
+	if SaveManager and SaveManager.is_node_ready():
+		_load_initial_save()
+
+
+func _load_initial_save() -> void:
+	if _load_checked:
+		return
+	_load_checked = true
+	GameState.session_loaded_from_save = false
+	if SaveManager.consume_fresh_start() or OS.get_environment("TORIMON_SMOKE") == "1" or OS.get_environment("TORIMON_FRESH") == "1":
+		return
+	_continued = SaveManager.load_game(false) ## P1-1: has_save ile aynı seçici; okunamayan dosya = yeni oyun
+
+
 func _ready() -> void:
 	DeathManager.release_time_scale()
 	RenderingServer.set_default_clear_color(Palette.VOID)
-	_continued = false
-	GameState.session_loaded_from_save = false
-	var fresh_pending := SaveManager.consume_fresh_start()
-	if not fresh_pending and OS.get_environment("TORIMON_SMOKE") != "1" and OS.get_environment("TORIMON_FRESH") != "1":
-		if SaveManager.has_save():
-			if SaveManager.load_game(false):
-				_continued = true
+	_load_initial_save()
 	_register_rooms()
 	_add_side_doors()
 	if not _continued:
@@ -141,11 +158,8 @@ func _ready() -> void:
 		start_room = &"awakening"
 		start_spawn = &"default"
 	if _continued:
+		SaveManager.sync_curse_feedback()
 		RoomManager.apply_initial_room(start_room, &"checkpoint", true)
-		var s := String(start_room)
-		var cut := s.find("_")
-		var reg := StringName(s if cut < 0 else s.substr(0, cut))
-		AudioManager.play_region_ambient(reg)
 		if keeper:
 			keeper.place_for_room(start_room)
 	else:
@@ -153,15 +167,39 @@ func _ready() -> void:
 
 	# Başlık ekranı açıksa açılış repliği oyuncu "Başla/Devam et" deyince gelir.
 	var menu := get_node_or_null("SessionMenu")
+	## P2-2: oturum sesi tek noktadan — başlık açıksa başlık kipi; başlık kapanınca (Devam Et) etkin
+	## odadan bölge + lanet katmanı yeniden kurulur. Yeni Oyun sahneyi yeniden yükler; yeni main
+	## başlıksız açılır ve aşağıdaki else dalı Uyanış'ı kurar (eski oturum sesi sızmaz).
 	if menu and menu.has_method("is_title_open") and menu.is_title_open():
 		AudioManager.play_title_ambience()
-		menu.title_closed.connect(_play_intro, CONNECT_ONE_SHOT)
+		menu.title_closed.connect(_on_title_closed_audio)
 	else:
+		AudioManager.resume_session(RoomManager.get_active_room_id())
+		_intro_played = true
 		_play_intro()
 	CorpseManager.rebuild_world_corpses()
 	call_deferred("_clear_session_loaded_flag")
 	if DisplayServer.get_name() == "headless" and OS.get_environment("TORIMON_SMOKE") == "1":
 		call_deferred("_headless_faz67_smoke")
+
+
+func _on_title_closed_audio() -> void:
+	call_deferred("_resume_audio_after_title")
+
+
+## Başlık kapandıktan sonra (aynı karenin sonunda): Yeni Oyun yeniden yükleme yolunda bu sahne
+## ağaçtan çıkmış ya da fresh_start_pending kalkmıştır; başarısız Yeni Oyun başlığı yeniden açar.
+## Bu üç durumda dokunma — yalnız gerçek "Devam Et" oturum sesini etkin odadan kurar ve girişi oynar.
+func _resume_audio_after_title() -> void:
+	if not is_inside_tree() or SaveManager.fresh_start_pending:
+		return
+	var menu := get_node_or_null("SessionMenu")
+	if menu and menu.has_method("is_title_open") and menu.is_title_open():
+		return
+	AudioManager.resume_session(RoomManager.get_active_room_id())
+	if not _intro_played:
+		_intro_played = true
+		_play_intro()
 
 
 func _play_intro() -> void:

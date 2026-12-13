@@ -3,10 +3,11 @@
   "sets": {
     "vine_hold": [
       {"s": "Noroi", "t": "Sarmaşıklar çiçekleri sarmış. Boğmuyor, tutuyor."},
-      {"s": "@shilda", "t": "Kökleri koparmaya çalışma. Daha sıkı sarar."},
+      {"s": "@shilda", "t": "Kökleri koparmaya çalışma; çektikçe dikenleri bileğine daha sıkı sarılır."},
       {"s": "Noroi", "t": "Sen mi ektin bunları?"},
-      {"s": "@shilda", "t": "Hayır. Kendiliğinden büyüdüler."},
-      {"s": "Noroi", "t": "Çiçekler de mi?"}
+      {"s": "@shilda", "t": "Hayır, sarmaşıklar kendiliğinden büyüdü; taş çatladıkça içeri sızdılar."},
+      {"s": "Noroi", "t": "Çiçekler de mi?"},
+      {"s": "@shilda", "t": "Onları ben bıraktım. Sana yol olsun diye."}
     ]
   }
 }

@@ -55,7 +55,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _claimed:
+	if _claimed or UiGate.pauses_world_threats() or DeathManager.is_dying:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null:
@@ -69,17 +69,54 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
+	if _claimed or UiGate.pauses_world_threats() or DeathManager.is_dying:
+		return
 	if body.is_in_group("player"):
 		_claim()
 
 
 func _claim() -> void:
-	if _claimed:
+	if _claimed or UiGate.pauses_world_threats() or DeathManager.is_dying:
 		return
 	_claimed = true
 	CurseManager.clear_curse(10.0)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx(&"seal_open")
-	DialogueManager.whisper("Noroi", "+%10 Berraklık")
+	## Modal diyalog yok; savaşı kesmeyen HUD toast'u (FA2-014, CANON §5.2).
+	_toast("Berraklık +%10")
 	queue_free()
+
+
+func _float_label(text: String) -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	var lbl := Label.new()
+	lbl.name = "ClarityLabel"
+	lbl.text = text
+	lbl.add_to_group("clarity_float_label")
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.size = Vector2(220, 28)
+	var at := global_position
+	if host is Node2D:
+		at = (host as Node2D).to_local(at)
+	lbl.position = at - Vector2(110, 70)
+	lbl.z_index = 50
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(lbl)
+	var tw := lbl.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 40.0, 1.4)
+	tw.tween_property(lbl, "modulate:a", 0.0, 1.4).set_delay(0.4)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _toast(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast(text)

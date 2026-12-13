@@ -29,6 +29,10 @@ var _crystal: Node2D
 var _x: Node2D
 var _bonds: Node2D
 var _overlay: CanvasLayer
+var _final_marked: bool = false
+var _retry_box: Control
+## Bekleyen final kaydı tekrar denemesi: RefCounted örnek düğme bağlantısı sırasında canlı kalsın.
+static var _pending_retry: RefCounted
 var _flash: ColorRect
 var _fade: ColorRect
 var _skip_waits: bool = false
@@ -93,7 +97,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["X", "Merhaba, Shilda."],
 		["Shilda", "Yaşıyorsunuz…"],
 		["X", "Elbette."],
-		["Shilda", "Yıllarca sizi aradım. İnsanlar öldü, ben burada kaldım."],
+		["Shilda", "Altmış sekiz yıl sizi bekledim. İnsanlar öldü, ben burada kaldım."],
 		["X", "Biliyorum."],
 		["Shilda", "Ne?"],
 		["X", "Her şeyi kaydettim."],
@@ -118,6 +122,8 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		["Shilda", "Noroi!"],
 		["Shilda", "Ona ne yaptınız?"],
 		["X", "İhtiyacım olan şeyi aldım."],
+		["X", "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin."],
+		["X", "Şimdi görevi bitti."],
 		["Shilda", "Bizi neden kurtarmadınız?"],
 		["X", "Çünkü henüz işiniz bitmemişti."],
 		["Noroi", "Mührü kırdık. Bizden ne istiyorsun?"],
@@ -128,18 +134,20 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		await _say([
 			["Shilda", "Noroi… beni duyuyor musun?"],
 			["Noroi", "Duyuyorum; bu sefer adın aklımda kalacak."],
-			["Shilda", "O zaman yürü. Geri dönemeyiz."],
+			["Shilda", "Noroi… göğsündeki kıymık gitti."],
+			["Shilda", "Bundan sonra ölüm seni eskisi gibi geri getirmeyebilir."],
+			["Noroi", "Biliyorum. Ama bu sefer unutmuyorum."],
+			["Shilda", "Çıkış açık. Ama öteki kapıların ardında da insanlar var."],
+			["Noroi", "O zaman onları bulacağız. Birlikte."],
 			["Shilda", "Bu kez yanında yürüyorum."],
 		])
 		GameState.set_story_flag(&"final_together", true)
 	else:
-		var apart_line := "Duyuyorum. Ama sana hâlâ güvenmiyorum."
-		if bool(GameState.player_progress_knowledge.get("trusted_keeper", false)):
-			apart_line = "Duyuyorum. Sana güveniyorum ama her şeyi hâlâ bilmiyorum."
+		## Ayrı kapanış (K-18): mutlak "geri dönemezsin" yok; Shilda öte yanda, arayış sürer.
 		await _say([
-			["Shilda", "Noroi… duyuyor musun?"],
-			["Noroi", apart_line],
-			["Shilda", "Anlıyorum. Yine de yürü."],
+			["Noroi", "Göğsümdeki sıcaklık gitti. Bir daha düşersem kalkamayabilirim."],
+			["Noroi", "Shilda öte yanda kaldı. Kapılar açılmadan ona ulaşamam."],
+			["Noroi", "Kalkıyorum. Onu bulacağım."],
 		])
 	await _title_card()
 	await _credits()
@@ -247,6 +255,10 @@ func _shilda_human() -> void:
 	if spr != null:
 		t.tween_property(spr, "scale", spr.scale * 0.94, d)
 	await _wait(d)
+	## W3a: insan formu boşta animasyonu (keeper "observe" ile ezmez).
+	if _keeper.has_method("set_human_form"):
+		_keeper.set_human_form(true)
+		last_run["human_idle"] = true
 	var t2 := glow.create_tween()
 	t2.tween_property(glow, "modulate:a", 0.0, d * 0.6)
 	await _wait(d * 0.6 + 0.2)
@@ -263,6 +275,9 @@ func _x_enters() -> void:
 	fx.modulate.a = 0.0
 	_scene.add_child(fx)
 	fx.global_position = Vector2(clampf(maxf(px, base.x) + 190.0, 120.0, 900.0), base.y)
+	## X Noroi'ye dönük durur (sheet sağa bakar; oyuncu soldaysa aynala).
+	if fx.sprite != null:
+		fx.sprite.flip_h = px < fx.global_position.x
 	_flag(&"x_revealed")
 	last_run["x_seen"] = true
 	var d := 1.6 if not fast else 0.05
@@ -331,8 +346,12 @@ func _shard_pull() -> void:
 	tw.tween_property(red, "modulate:a", 1.0, d)
 	_camera_trauma(0.5)
 	await _wait(d + 0.2)
-	## Parça X'in avucuna uçar
-	var target := (_x.global_position if _x != null else chest + Vector2(180, 0)) + Vector2(-14, -36)
+	## Parça X'in uzanan elinin önüne uçar (X'in bakış yönünü izler).
+	if _x != null and _x.has_method("play_reach"):
+		_x.play_reach()
+		last_run["x_reach"] = true
+	var target := _x_hand_target() if _x != null else chest + Vector2(180, 0)
+	last_run["x_target_offset"] = target - _x.global_position if _x != null else Vector2.ZERO
 	var fly := _make_glow(Color(1.0, 0.25, 0.25, 1.0), 10.0)
 	_scene.add_child(fly)
 	fly.global_position = chest
@@ -353,6 +372,18 @@ func _shard_pull() -> void:
 	red.queue_free()
 
 
+## X'in uzanan elinin hemen önü (x_sheet "reach" son karesi: el ≈ (+37, -68), sağa bakar).
+const X_HAND_FRONT := Vector2(44, -68)
+
+
+func _x_hand_target() -> Vector2:
+	var facing := 1.0
+	var xs := _x.get("sprite") as AnimatedSprite2D
+	if xs != null and xs.flip_h:
+		facing = -1.0
+	return _x.global_position + Vector2(X_HAND_FRONT.x * facing, X_HAND_FRONT.y)
+
+
 func _portal_leave() -> void:
 	_stage(&"portal")
 	if _x == null:
@@ -369,6 +400,12 @@ func _portal_leave() -> void:
 	tw.tween_property(portal, "modulate:a", 1.0, d)
 	await _wait(d)
 	await _say([["X", "İkiniz de beklentilerimi aştınız."]])
+	if _x.has_method("play_vanish"):
+		var xs := _x.get("sprite") as AnimatedSprite2D
+		if xs != null:
+			xs.flip_h = portal.global_position.x < _x.global_position.x
+		_x.play_vanish()
+		last_run["x_vanish"] = true
 	var tw2 := _x.create_tween().set_parallel(true)
 	tw2.tween_property(_x, "global_position:x", portal.global_position.x, 1.2 if not fast else 0.05)
 	tw2.tween_property(_x, "modulate:a", 0.0, 1.2 if not fast else 0.05)
@@ -481,26 +518,77 @@ func _credits() -> void:
 
 func _finish() -> void:
 	is_running = false
-	_stage(&"finish")
-	_flag(&"game_completed")
-	SaveManager.commit_save(&"final")
+	if not _final_marked:
+		_final_marked = true
+		_stage(&"finish")
+		_flag(&"game_completed")
+	_commit_final()
+
+
+## P1-4: final kaydı doğrulanmadan final_seen işaretlenmez ve başlığa dönülmez.
+## Başarısızlıkta örtü üstünde "Kaydı Tekrar Dene" düğmesi açılır (veya oturum menüsü onayı).
+func _commit_final() -> bool:
+	if not SaveManager.commit_save(&"final"):
+		last_run["save_failed"] = true
+		push_warning("Final kaydı yazılamadı — tekrar deneme bekleniyor")
+		_pending_retry = self
+		_show_save_retry()
+		return false
+	last_run["save_failed"] = false
+	if _pending_retry == self:
+		_pending_retry = null
+	if _retry_box != null and is_instance_valid(_retry_box):
+		_retry_box.queue_free()
+	_retry_box = null
 	mark_final_seen()
 	UiGate.set_cutscene(false)
 	if fast:
 		last_run["title_requested"] = true
 		if _overlay != null and is_instance_valid(_overlay):
 			_overlay.queue_free()
-		return
+		return true
 	var menu := _tree.get_first_node_in_group("session_menu")
 	if menu != null and menu.has_method("return_to_title"):
 		last_run["title_requested"] = true
 		menu.return_to_title()
-		return
+		return true
 	## Başlık yolu yoksa siyah örtü tek başına kalmasın: örtüyü kaldır, sahneyi baştan yükle.
 	last_run["title_requested"] = true
 	if _overlay != null and is_instance_valid(_overlay):
 		_overlay.queue_free()
 	_tree.reload_current_scene()
+	return true
+
+
+## Yalnız kayıt + başlık adımını yeniden çalıştırır (sahneler/bayraklar tekrar oynamaz).
+func retry_final_save() -> bool:
+	return _commit_final()
+
+
+func _show_save_retry() -> void:
+	if _retry_box != null and is_instance_valid(_retry_box):
+		return
+	if _overlay == null or not is_instance_valid(_overlay):
+		var menu := _tree.get_first_node_in_group("session_menu") if _tree else null
+		if menu != null and menu.has_method("_show_confirm"):
+			menu._show_confirm("Kayıt başarısız", "Final kaydı yazılamadı. Tekrar denemek ister misin?",
+				"Kaydı Tekrar Dene", retry_final_save)
+		return
+	var box := VBoxContainer.new()
+	box.name = "FinalSaveRetry"
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var label := Label.new()
+	label.text = "Kayıt yazılamadı. İlerlemen henüz kaydedilmedi."
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(label)
+	var button := Button.new()
+	button.text = "Kaydı Tekrar Dene"
+	button.pressed.connect(retry_final_save)
+	box.add_child(button)
+	_overlay.add_child(box)
+	_retry_box = box
+	button.call_deferred("grab_focus")
 
 
 # --- Yardımcılar -------------------------------------------------------------------------

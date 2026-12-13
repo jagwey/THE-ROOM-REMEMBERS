@@ -11,6 +11,7 @@ signal story_flag_changed(id: StringName, value: bool)
 
 const MAX_HEARTS := 3
 const DEFAULT_CHECKPOINT := Vector2(120, 280)
+const SEAL_CODE := "725"
 
 ## Oyuncu meta bilgisi (ölümler arası kalır).
 var player_progress_knowledge: Dictionary = {
@@ -25,6 +26,7 @@ var player_progress_knowledge: Dictionary = {
 	"journal_notes": [],
 	"echoes_seen": [],
 	"memory_codes": {},
+	"seal_digits": {"7": false, "2": false, "5": false},
 	"endings_seen": [],
 	"play_time_sec": 0.0, ## oyun içi toplam süre (başlık/duraklatma hariç), kayıtla taşınır
 }
@@ -57,6 +59,8 @@ var world_memory_state: Dictionary = {
 	},
 	## Bulmaca çözümleri — string id -> bool (kalıcı).
 	"puzzles": {},
+	"hint_fails": {},
+	"hint_deaths": {},
 	## Parçalanmış Ruhlar defteri (kalıcı): toplanan ruh id'leri.
 	"souls": {"collected": []},
 }
@@ -217,11 +221,18 @@ func reset_character_life(keep_room: StringName = &"", keep_cp: Vector2 = Vector
 
 
 func get_checkpoint() -> Vector2:
+	## P1-5: bozuk kayıtta (x = [], "abc", NaN/INF) çökmeden varsayılana düş.
+	## SaveManager.read_coord ile aynı kural; autoload bağımlılığı olmasın diye yerel.
 	var cp: Variant = character_current_life_knowledge.get("checkpoint", DEFAULT_CHECKPOINT)
 	if cp is Vector2:
-		return cp
+		return cp if (cp as Vector2).is_finite() else DEFAULT_CHECKPOINT
 	if cp is Dictionary:
-		return Vector2(float(cp.get("x", DEFAULT_CHECKPOINT.x)), float(cp.get("y", DEFAULT_CHECKPOINT.y)))
+		var x: Variant = (cp as Dictionary).get("x", null)
+		var y: Variant = (cp as Dictionary).get("y", null)
+		if typeof(x) in [TYPE_INT, TYPE_FLOAT] and typeof(y) in [TYPE_INT, TYPE_FLOAT]:
+			var v := Vector2(float(x), float(y))
+			if v.is_finite():
+				return v
 	return DEFAULT_CHECKPOINT
 
 
@@ -314,6 +325,39 @@ func learn_memory_code(key: String, code: String) -> void:
 		lives[key] = int(player_progress_knowledge.get("deaths", 0))
 	player_progress_knowledge["memory_code_life"] = lives
 	knowledge_changed.emit(&"player")
+
+
+func learn_seal_digit(digit: String) -> void:
+	if digit.length() != 1 or not SEAL_CODE.contains(digit) or has_seal_digit(digit):
+		return
+	var stored: Variant = player_progress_knowledge.get("seal_digits")
+	var digits: Dictionary = stored if stored is Dictionary else {}
+	digits[digit] = true
+	player_progress_knowledge["seal_digits"] = digits
+	if all_seal_digits_found():
+		learn_memory_code("awakening", SEAL_CODE)
+	else:
+		knowledge_changed.emit(&"player")
+
+
+func has_seal_digit(digit: String) -> bool:
+	var digits: Variant = player_progress_knowledge.get("seal_digits")
+	return digits is Dictionary and bool(digits.get(digit, false))
+
+
+func all_seal_digits_found() -> bool:
+	for digit in SEAL_CODE:
+		if not has_seal_digit(digit):
+			return false
+	return true
+
+
+func missing_seal_shard_message() -> String:
+	if not bool(get_world_flag(&"seal_shard_1", false)):
+		return "Mühür parçalarından biri eksik: Yasak Kanat'ta kaldı."
+	if not bool(get_world_flag(&"seal_shard_2", false)):
+		return "Mühür parçalarından biri eksik: Ayna Tapınağı'nda kaldı."
+	return ""
 
 
 ## &"same_life" | &"past_life" | &"unknown"

@@ -53,12 +53,22 @@ func _run_audit() -> void:
 	var EXPECTED_MASK := 1 | 16 # LAYER_WORLD (1) | LAYER_CURSE_BARRIER (16) = 17
 	check(player.collision_mask == EXPECTED_MASK, "Initial player collision_mask is 17 (1 | 16)", "mask=%d" % player.collision_mask)
 	
-	# Scenario A: Dash interrupted by Curse Stagger
+	# Scenario A: Since v1.19.5 the curse pulse is visual only, even mid-dash.
 	player._on_dash()
 	check(player._state == &"dash" and player.collision_mask == 1, "Dash active: collision_mask temporarily reduced to 1 for curse barrier pass-through")
+	await physics_frame
+	await physics_frame
+	var remaining: float = player._dash_timer
 	player._on_curse_stagger()
-	check(player.collision_mask == EXPECTED_MASK, "Curse stagger interruption restores collision_mask to 17", "actual: %d" % player.collision_mask)
-	check(player._state != &"dash", "State reset from dash after curse stagger")
+	check(player._state == &"dash" and player.collision_mask == 1 and player._dash_timer == remaining and player._stagger_timer <= 0.0,
+		"Curse pulse leaves the active dash and mask unchanged", "state=%s mask=%d" % [player._state, player.collision_mask])
+	# Bound the wait so a stuck dash fails the check instead of hanging the suite.
+	for frame in range(ceili(player.DASH_TIME * Engine.physics_ticks_per_second) + 2):
+		if player._state != &"dash":
+			break
+		await physics_frame
+	check(player._state != &"dash" and player._dash_timer <= 0.0 and player.collision_mask == EXPECTED_MASK,
+		"Natural dash completion restores collision_mask to 17", "state=%s mask=%d" % [player._state, player.collision_mask])
 	player._dash_cd = 0.0
 
 	# Scenario B: Dash interrupted by Story/UiGate lock

@@ -6,7 +6,6 @@ signal start_requested
 signal new_game_requested
 signal quit_requested
 
-const TouchSettingsScroll := preload("res://scripts/ui/touch_settings_scroll.gd")
 const RoomTransitionScript := preload("res://scripts/world/room_transition.gd")
 const BG_DIR := "res://assets/backgrounds/awakening/"
 const DRIFT := 18.0
@@ -21,14 +20,8 @@ var _new_button: Button ## Yeni Oyun
 var _has_save: bool = false
 var _credits_panel: GothicModalPanel
 var _credits_scroll: CreditsScroll
-var _settings_scroll: ScrollContainer
-var _vol_button: Button
-var _music_button: Button
-var _joy_button: Button
-var _jump_axis_button: Button
-var _haptics_button: Button
-var _btn_scale_button: Button
-var _fs_button: Button
+var _main_layout: Control
+var _settings_panel: GothicModalPanel
 var _card_box: VBoxContainer
 var _t: float = 0.0
 var _closing: bool = false
@@ -47,7 +40,6 @@ func open(has_save: bool) -> void:
 	_has_save = has_save
 	_start_button.disabled = not has_save
 	_refresh_card()
-	refresh_settings()
 	_show_page(&"main")
 	modulate.a = 0.0
 	show()
@@ -146,6 +138,7 @@ func _build_background() -> void:
 
 func _build_layout() -> void:
 	var margin := MarginContainer.new()
+	_main_layout = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 28)
@@ -188,7 +181,7 @@ func _build_layout() -> void:
 	column.custom_minimum_size.x = 230
 	row.add_child(column)
 	_build_main_page(column)
-	_build_settings_page(column)
+	_build_settings_page()
 	_build_credits_panel()
 	_build_confirm_page(column)
 
@@ -216,14 +209,15 @@ func _new_page(parent: Control, id: StringName) -> VBoxContainer:
 	return page
 
 
-func _button(parent: Control, text: String, cb: Callable) -> Button:
+func _button(parent: Control, text: String, cb: Callable, silent: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
 	GothicModalPanel.style_button(b)
 	b.custom_minimum_size.y = 34.0 if MobileInputManager.is_touch_ui() else 30.0
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.pressed.connect(func():
-		_click()
+		if not silent:
+			_click()
 		cb.call())
 	## Fare ile klavye aynı vurguyu paylaşsın.
 	b.mouse_entered.connect(func():
@@ -252,7 +246,7 @@ func _build_main_page(parent: Control) -> void:
 	_button(p, "Oyundan Çık", func(): _show_page(&"quit_confirm"))
 	## Yeni sürüm varsa (UpdateChecker, public release repo) görünür.
 	_update_button = _button(p, "Güncelleme Var", func(): UpdateChecker.open_download())
-	_update_button.add_theme_color_override("font_color", Color("#E05A6A"))
+	_update_button.add_theme_color_override("font_color", Palette.GOLD)
 	_update_button.visible = false
 	UpdateChecker.update_available.connect(_on_update_available)
 	if UpdateChecker.has_update:
@@ -276,51 +270,13 @@ func _on_update_available(version: String, _url: String) -> void:
 		_update_button.visible = true
 
 
-func _build_settings_page(parent: Control) -> void:
-	var page := _new_page(parent, &"settings")
-	_page_label(page, "AYARLAR", UiTheme.BODY, true)
-	if menu == null:
-		return
-	## İçerik ekrana sığmayabilir (özellikle telefonda): kaydırılabilir alan, "Geri" hep görünür.
-	var scroll := TouchSettingsScroll.new()
-	scroll.overlay_open = menu.is_overlay_open
-	scroll.name = "SettingsScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	scroll.custom_minimum_size = Vector2(230, 160)
-	page.add_child(scroll)
-	_settings_scroll = scroll
-	var p := VBoxContainer.new()
-	p.add_theme_constant_override("separation", 6)
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(p)
-	var audio_row := HBoxContainer.new()
-	audio_row.add_theme_constant_override("separation", 6)
-	p.add_child(audio_row)
-	_vol_button = _button(audio_row, "", func():
-		menu._cycle_volume()
-		refresh_settings())
-	_vol_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_music_button = _button(audio_row, "", func():
-		menu._toggle_music()
-		refresh_settings())
-	_music_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_joy_button = _button(p, "", menu._toggle_joystick_mode)
-	_joy_button.visible = MobileInputManager.is_touch_ui()
-	_jump_axis_button = _button(p, "", menu.toggle_up_to_jump)
-	_jump_axis_button.visible = MobileInputManager.is_touch_ui()
-	_haptics_button = _button(p, "", func():
-		menu._toggle_haptics()
-		refresh_settings())
-	_haptics_button.visible = OS.has_feature("mobile") or MobileInputManager.is_touch_ui()
-	_btn_scale_button = _button(p, "", func():
-		menu.cycle_button_scale()
-		refresh_settings())
-	_fs_button = _button(p, "Tam Ekran (F11)", func(): menu.toggle_fullscreen())
-	_fs_button.visible = not OS.has_feature("mobile") and not MobileInputManager.is_touch_ui()
-	if menu != null:
-		_page_label(p, menu.how_to_play_text(), UiTheme.HINT)
-	_button(page, "< Geri", func(): _show_page(&"main"))
+func _build_settings_page() -> void:
+	_settings_panel = GothicModalPanel.new()
+	_settings_panel.setup("AYARLAR", Vector2(554, 310))
+	_settings_panel.on_close = _show_page.bind(&"main")
+	add_child(_settings_panel)
+	_settings_panel.hide()
+	_pages[&"settings"] = _settings_panel
 
 
 func _build_confirm_page(parent: Control) -> void:
@@ -334,13 +290,15 @@ func _build_confirm_page(parent: Control) -> void:
 	_page_label(q, "ÇIKIŞ", UiTheme.BODY, true)
 	_page_label(q, "Oyundan çıkmak istediğine emin misin?", UiTheme.HINT)
 	_button(q, "Vazgeç", func(): _show_page(&"main"))
-	_button(q, "Çıkış Yap", func(): quit_requested.emit())
+	## P2-5: çıkışta tıklama sesi başlatma; AudioManager.prepare_and_quit doğrudan kapatır.
+	_button(q, "Çıkış Yap", func(): quit_requested.emit(), true)
 
 
 ## Jenerik: gotik panel içinde yavaşça kayan metin (içerik CreditsData'da).
 func _build_credits_panel() -> void:
 	_credits_panel = GothicModalPanel.new()
-	_credits_panel.setup("JENERİK", Vector2(460, 320), &"menu", 0.7)
+	_credits_panel.setup("JENERİK", Vector2(460, 320), 0.7)
+	_credits_panel.on_close = _close_credits
 	_credits_panel.body.clip_contents = true
 	add_child(_credits_panel)
 	_credits_scroll = CreditsScroll.new()
@@ -352,6 +310,7 @@ func _build_credits_panel() -> void:
 
 
 func _open_credits() -> void:
+	_main_layout.hide()
 	move_child(_credits_panel, -1)
 	_credits_scroll.scroll_vertical = 0
 	_credits_panel.show()
@@ -369,13 +328,7 @@ func _build_card() -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(220, 0)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(Palette.VOID, 0.82)
-	sb.border_color = Palette.STONE
-	sb.set_border_width_all(2)
-	sb.border_width_top = 3
-	sb.set_content_margin_all(12)
-	card.add_theme_stylebox_override("panel", sb)
+	card.theme_type_variation = &"SaveCard"
 	_card_box = VBoxContainer.new()
 	_card_box.add_theme_constant_override("separation", 5)
 	card.add_child(_card_box)
@@ -388,16 +341,14 @@ func _show_page(id: StringName) -> void:
 	_page = id
 	for k in _pages.keys():
 		(_pages[k] as Control).visible = k == id
-	_focus_first.call_deferred(_pages[id])
+	_main_layout.visible = id != &"settings"
+	if id == &"settings" and menu:
+		menu.mount_settings(_settings_panel.body, false)
+	else:
+		_focus_first.call_deferred(_pages[id])
 
 
 func _focus_first(page: Control) -> void:
-	if _settings_scroll and page.is_ancestor_of(_settings_scroll):
-		_settings_scroll.scroll_vertical = 0
-		## Dokunmatikte odak yakalama follow_focus ile listeyi aşağı itip üstteki
-		## "nasıl oynanır" metnini gizliyordu; parmakla seçildiği için odak gereksiz.
-		if MobileInputManager.is_touch_ui():
-			return
 	for c in page.find_children("*", "Button", true, false):
 		if (c as Button).is_visible_in_tree() and not (c as Button).disabled:
 			(c as Button).grab_focus()
@@ -408,32 +359,24 @@ func focus_current_page() -> void:
 	_show_page(_page)
 
 
-func refresh_settings() -> void:
-	if menu == null:
-		return
-	_vol_button.text = menu._vol_text()
-	_music_button.text = menu._music_text()
-	_joy_button.text = menu._joy_text()
-	_jump_axis_button.text = menu.up_to_jump_text()
-	_jump_axis_button.disabled = GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS
-	_haptics_button.text = menu._haptics_text()
-	if _btn_scale_button:
-		_btn_scale_button.text = menu.button_scale_text()
-
-
 func _refresh_card() -> void:
 	for c in _card_box.get_children():
 		c.queue_free()
 	var gs := GameState
 	var visited: Array = gs.player_progress_knowledge.get("rooms_visited", [])
-	if not SaveManager.has_save() or visited.size() <= 1 and int(gs.player_progress_knowledge.get("deaths", 0)) == 0:
+	# Main loads the selected save before this deferred card refresh.
+	var completed := _has_save and gs.has_story_flag(&"game_completed")
+	if not completed and (not SaveManager.has_save() or visited.size() <= 1 and int(gs.player_progress_knowledge.get("deaths", 0)) == 0):
 		_card_line("YENİ UYANIŞ", UiTheme.BODY, true, Palette.IVORY)
 		_card_line("Hiçbir şey hatırlamıyorsun.\nOda ise her şeyi hatırlıyor.", UiTheme.HINT, false, Palette.IVORY)
 		_card_line("Saatine bak, plakaya bas, ilerle.", UiTheme.HINT, false, Palette.PALE_LILAC)
 		return
 	var rid := String(gs.character_current_life_knowledge.get("room", &"awakening"))
 	var titles: Dictionary = RoomTransitionScript.ROOM_TITLES
-	_card_line("SON KAYIT", UiTheme.BODY, true, Palette.IVORY)
+	if completed:
+		_card_line("BÖLÜM I SONU ✓", UiTheme.BODY, true, Palette.GOLD)
+	else:
+		_card_line("SON KAYIT", UiTheme.BODY, true, Palette.IVORY)
 	_card_line(_room_display_name(rid), 15, true, Palette.GOLD)
 	_card_line("Keşif: %d / %d oda" % [visited.size(), titles.size()], UiTheme.HINT, false, Palette.IVORY)
 	_card_line("Ölüm: %d · Can: %d/%d" % [int(gs.player_progress_knowledge.get("deaths", 0)), gs.hearts, gs.max_hearts], UiTheme.HINT, false, Palette.IVORY)
@@ -506,7 +449,7 @@ class _Motes extends Control:
 	func _draw() -> void:
 		for m in _p:
 			var a := 0.35 + 0.35 * sin(float(m["ph"]) * 2.0)
-			var c := Color(1.0, 0.72, 0.45, a) if m["warm"] else Color(0.75, 0.65, 0.85, a * 0.8)
+			var c := Color(Palette.GOLD, a) if m["warm"] else Color(Palette.PALE_LILAC, a * 0.8)
 			draw_circle(m["pos"], float(m["r"]), c)
 
 
@@ -545,7 +488,7 @@ class _Atmos extends Control:
 		for i in 7:
 			_fog.append({"x": randf(), "y": randf_range(0.55, 0.95), "w": randf_range(0.35, 0.6), "v": randf_range(0.006, 0.016), "ph": randf() * TAU})
 		for i in 9:
-			_flowers.append({"x": 0.42 + 0.40 * float(i) / 8.0 + randf_range(-0.02, 0.02), "s": randf_range(0.42, 0.62), "ph": randf() * TAU})
+			_flowers.append({"x": 0.60 + 0.22 * float(i) / 8.0 + randf_range(-0.01, 0.01), "s": randf_range(0.42, 0.62), "ph": randf() * TAU})
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
@@ -563,12 +506,12 @@ class _Atmos extends Control:
 			var h := sz.y * 0.42
 			var w := h * float(_shilda.get_width()) / float(_shilda.get_height())
 			var pos := Vector2(sz.x * 0.80 - w * 0.5, sz.y * 0.86 - h + sin(_t * 0.6) * 1.5)
-			draw_texture_rect(_shilda, Rect2(pos, Vector2(w, h)), false, Color(0.10, 0.05, 0.14, a))
+			draw_texture_rect(_shilda, Rect2(pos, Vector2(w, h)), false, Color(Palette.VOID, a))
 		## Mühür ışıkları: soluk mühür halkası + kırmızı/lila hale nabzı.
 		for i in SEALS.size():
 			var c: Vector2 = SEALS[i] * sz
 			var p := 0.5 + 0.5 * sin(_t * (1.1 + 0.3 * i) + i * 2.0)
-			var col := Color(1.0, 0.24, 0.3) if i != 1 else Color(0.66, 0.62, 1.0)
+			var col := Palette.CRIMSON if i != 1 else Palette.PALE_LILAC
 			var r := 26.0 + 6.0 * p
 			if _halo:
 				draw_texture_rect(_halo, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col, 0.10 + 0.14 * p))
@@ -580,7 +523,7 @@ class _Atmos extends Control:
 			var h := w * 0.32
 			var x := (float(f["x"]) - 0.2) * sz.x - w * 0.5
 			var y := float(f["y"]) * sz.y - h * 0.5 + sin(_t * 0.4 + float(f["ph"])) * 4.0
-			draw_texture_rect(_fog_tex, Rect2(x, y, w, h), false, Color(0.62, 0.58, 0.72, 0.07))
+			draw_texture_rect(_fog_tex, Rect2(x, y, w, h), false, Color(Palette.PALE_LILAC, 0.07))
 		## Kırmızı çiçekler: zeminde hafif rüzgâr salınımı.
 		if _flower:
 			for f in _flowers:

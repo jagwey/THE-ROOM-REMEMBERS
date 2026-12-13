@@ -12,13 +12,26 @@ var _shades: Array = []
 
 func _ready() -> void:
 	add_to_group("vigil_shades")
+	sync_from_state()
+
+
+func sync_from_state() -> void:
 	if PuzzleManager.is_solved(TRACE_ID) or PuzzleManager.is_solved(&"awakening_vigil"):
+		_clear_shades()
 		return
+	var talked := bool(GameState.player_progress_knowledge.get("vigil_talk_done", false))
+	if SaveManager.applying_save:
+		_clear_shades()
+	if _shades.is_empty():
+		_spawn_all()
+	if talked:
+		start_all()
+
+
+func _spawn_all() -> void:
 	_spawn(&"vigil_shade_true", false, "", PackedVector2Array([Vector2(720, 252), Vector2(900, 252), Vector2(1080, 252), Vector2(1225, 252)]))
 	_spawn(&"vigil_shade_left", true, "Bu iz soğuk. Yanlış gölgenin peşine düştüm.", PackedVector2Array([Vector2(1000, 252), Vector2(880, 252), Vector2(800, 252)]))
 	_spawn(&"vigil_shade_near", true, "Ses vermiyor, sadece solup gitti. Bu da değil.", PackedVector2Array([Vector2(420, 252), Vector2(480, 252), Vector2(540, 252)]))
-	if bool(GameState.player_progress_knowledge.get("vigil_talk_done", false)):
-		start_all()
 
 
 func start_all() -> void:
@@ -55,12 +68,14 @@ func _on_reached(shade_id: StringName) -> void:
 	if shade_id != REAL_ID or PuzzleManager.is_solved(TRACE_ID):
 		return
 	PuzzleManager.mark_solved(TRACE_ID)
-	_clear_shades.call_deferred()
+	_clear_shades()
+	SaveManager.request_resume_save()
 
 
 ## İz çözülünce kalan gölgeler (sahteler dahil) kaldırılır; oda önbellekte kalsa da yürümeye devam etmez.
 func _clear_shades() -> void:
 	for s in _shades:
 		if is_instance_valid(s):
+			remove_child(s)
 			s.queue_free()
 	_shades.clear()

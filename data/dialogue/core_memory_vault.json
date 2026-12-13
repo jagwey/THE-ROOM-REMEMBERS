@@ -3,11 +3,14 @@
   "sets": {
     "vault_dust": [
       {"s": "Noroi", "t": "Kasanın demirinde iki el izi var. Biri küçük, biri büyük."},
-      {"s": "@shilda", "t": "Küçük olan benim. Büyüğünü hiç tanımadım."},
-      {"s": "Noroi", "t": "Belki kayıtları tutanın eli."},
-      {"s": "@shilda", "t": "Olabilir. İzini her yere bıraktı, yüzünü hiç göstermedi."},
-      {"s": "Noroi", "t": "Belki kasada yazıyordur."},
-      {"s": "@shilda", "t": "Yazmaz. Kendini hiç yazmadı."}
+      {"s": "@shilda", "t": "Küçük olan benim. Demir o gün de buz gibiydi, avucum yapışmıştı."},
+      {"s": "Noroi", "t": "Ya büyüğü?"},
+      {"s": "@shilda", "t": "Altı yıl Kurucu'nun yanında çalıştım. Yüzünü hep camın ardından gördüm."},
+      {"s": "Kayıt", "t": "Denek 14, kaybettiği bir sesi geri alabileceğine inanarak imzaladı."},
+      {"s": "Kayıt", "t": "Kapı arkasından kapandı."},
+      {"s": "Noroi", "t": "Fotoğrafın arkasında benim yazım var: «Sesini kaybetmeyeceğim.»"},
+      {"s": "@shilda", "t": "Kimin sesi?"},
+      {"s": "Noroi", "t": "Yüzü yırtılmış, ama sesi… neredeyse duyuyorum."}
     ]
   }
 }

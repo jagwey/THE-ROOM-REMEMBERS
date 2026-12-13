@@ -2,12 +2,12 @@
   "room": "decay_garden",
   "sets": {
     "garden_bench": [
-      {"s": "Noroi", "t": "Bahçede taş bir bank var. Tek kişilik."},
-      {"s": "@shilda", "t": "Burada otururdum. Nöbet bitince, kimse görmezken."},
+      {"s": "Noroi", "t": "Bahçede taş bir bank var. Tek kişilik, yosun oturağı yeşile boyamış."},
+      {"s": "@shilda", "t": "Nöbet bitince burada otururdum, kimse görmezken ve ses çıkarmadan."},
       {"s": "Noroi", "t": "Yalnızlık için mi?"},
       {"s": "@shilda", "t": "Çiçekler için. Yalnızlık sonradan geldi."},
       {"s": "Noroi", "t": "Bankın önündeki çiçekler hâlâ taze. Buraya arada uğruyorsun."},
-      {"s": "@shilda", "t": "Alışkanlık. Bazen biraz sessizlik gerekiyor."}
+      {"s": "@shilda", "t": "Uğruyorum; taşın soğuğu bana hâlâ nerede durduğumu söylüyor."}
     ]
   }
 }

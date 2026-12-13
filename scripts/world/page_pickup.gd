@@ -6,7 +6,7 @@ const LorePointScript := preload("res://scripts/world/lore_point.gd")
 const PAGE_COUNT := 3
 const PAGE_ART := preload("res://assets/trr_refresh/decay/cistern_page.png")
 const SOLVE_ID := &"decay_cistern"
-const DIARY_EVIDENCE := "Sarnıçtaki sayfalar altmış sekiz yıl önceden kalma. Su bile mürekkebi silememiş."
+const DIARY_EVIDENCE := "Sarnıçtaki sayfalar benden öncekilerden birine ait. Su bile mürekkebi silememiş."
 
 @export var page_id: int = 1
 ## Doluysa sayfa yalnız bu su seviyesindeyken alınabilir (çukur dibi: 0).
@@ -41,6 +41,14 @@ func _ready() -> void:
 	var water_node := get_node_or_null(water)
 	if need_level >= 0 and water_node:
 		water_node.level_changed.connect(_update_water_visibility)
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	if SaveManager.applying_save:
+		_busy = false
+	var water_node := get_node_or_null(water)
+	if need_level >= 0 and water_node:
 		_update_water_visibility(water_node.level)
 	_refresh()
 
@@ -55,6 +63,7 @@ func is_taken() -> bool:
 
 func _refresh() -> void:
 	visible = not is_taken()
+	RoomManager.set_room_layer(self, 8 if visible else 0)
 
 
 func get_interact_label() -> String:
@@ -94,6 +103,9 @@ func on_interact(_by: Node) -> void:
 		if ok:
 			LorePointScript.record_evidence("ev_cistern_diary", "Islak Günlük", DIARY_EVIDENCE, "izler")
 	else:
-		DialogueManager.say("Noroi", "Islak bir sayfa topladım. (%d/%d)" % [n, PAGE_COUNT])
+		DialogueManager.say("Noroi", "Islak bir sayfa topladım.")
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud != null and hud.has_method("queue_toast"):
+			hud.queue_toast("Islak sayfa: %d/%d" % [n, PAGE_COUNT])
 	SaveManager.save_game()
 	_busy = false

@@ -34,8 +34,13 @@ func _ready() -> void:
 	var tw := _spr.create_tween().set_loops()
 	tw.tween_property(_spr, "position:y", -34.0, 1.1).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_spr, "position:y", -26.0, 1.1).set_trans(Tween.TRANS_SINE)
-	if is_taken():
-		_spr.modulate = Color(0.4, 0.38, 0.45, 0.5)
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	## Alınmış sunak da tekrar etkileşim repliğini korur.
+	_spr.modulate = Color(0.4, 0.38, 0.45, 0.5) if is_taken() else tint
+	RoomManager.set_room_layer(self, 8)
 
 
 func is_taken() -> bool:
@@ -71,7 +76,7 @@ func on_interact(_by: Node) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("stinger"):
 		am.stinger(&"discovery")
-	_spr.modulate = Color(0.4, 0.38, 0.45, 0.5)
+	sync_from_state()
 	SaveManager.save_game()
 	## BUG-031: yetenek / mühür parçası kalıcıdır; Ana Menüye Dön resume'u atsa da kaybolmasın.
 	SaveManager.commit_save(&"ability_pickup")

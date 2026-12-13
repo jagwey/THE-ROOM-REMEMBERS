@@ -31,7 +31,7 @@ func _ready() -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = load("res://assets/characters/npc.tres")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.offset = Vector2(0, -44)
+	_sprite.offset = Vector2(0, -36)
 	add_child(_sprite)
 	if _sprite.sprite_frames.has_animation(idle_anim):
 		_sprite.play(idle_anim)

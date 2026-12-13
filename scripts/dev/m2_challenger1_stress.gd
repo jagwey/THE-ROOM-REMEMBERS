@@ -121,46 +121,57 @@ func _run() -> void:
 	var a_seal := _find_seal(&"awakening")
 	check(a_seal != null, "CHALLENGE_1", "Awakening seal found")
 
-	# Test 1.1: 50 rapid calls with curse == 0.0
+	# Test 1.1: 50 rapid calls with curse == 0.0 (FA2-015: zero-curse commits cleanly)
 	curse.curse = 0.0
 	dm.clear()
 	var s_baseline := _serial(save_path)
-	var cp_baseline: Vector2 = gs.get_checkpoint()
-	var was_known: bool = gs.discovered_seals.has(&"awakening")
+	var seal_pos := a_seal.global_position
 
 	for i in range(50):
 		a_seal.on_interact(player)
 
-	check(_serial(save_path) == s_baseline, "CHALLENGE_1", "50 rapid calls with curse=0.0 do NOT write save file", [s_baseline, _serial(save_path)])
-	check(gs.get_checkpoint() == cp_baseline, "CHALLENGE_1", "50 rapid calls with curse=0.0 do NOT alter checkpoint", gs.get_checkpoint())
-	check(get_nodes_in_group("seal_banner").is_empty(), "CHALLENGE_1", "50 rapid calls with curse=0.0 spawn zero banners")
-	check(a_seal._glow == 0.0, "CHALLENGE_1", "50 rapid calls with curse=0.0 do NOT trigger seal glow", a_seal._glow)
+	var s_after_50 := _serial(save_path)
+	check(s_after_50 > s_baseline, "CHALLENGE_1", "50 rapid calls with curse=0.0 commit save cleanly (FA2-015)", [s_baseline, s_after_50])
+	check(gs.get_checkpoint().distance_to(seal_pos) < 1.0, "CHALLENGE_1", "50 rapid calls with curse=0.0 anchor checkpoint to seal", gs.get_checkpoint())
+	check(not dm.is_open, "CHALLENGE_1", "50 rapid calls with curse=0.0 open zero refusal dialogues")
+	check(a_seal._glow == 1.0, "CHALLENGE_1", "50 rapid calls with curse=0.0 trigger seal glow", a_seal._glow)
 	check(curse.curse == 0.0, "CHALLENGE_1", "Curse remains exactly 0.0 after spam", curse.curse)
+	await process_frame
+	_clean_banners()
+	await process_frame
 	dm.clear()
 
-	# Test 1.2: 50 rapid calls with negative curse values (-0.0001, -1.0, -50.0)
+	# Test 1.2: rapid calls with negative curse values (-0.0001, -1.0, -25.0, -99.9)
+	# FA2-015: treated as zero-curse (commits cleanly, does NOT call clear_curse on negative value or open refusal dialogue)
 	var neg_curses := [-0.0001, -1.0, -25.0, -99.9]
 	for neg in neg_curses:
 		curse.curse = neg
 		dm.clear()
+		var s_neg_before := _serial(save_path)
 		check(a_seal.get_interact_label() == "Sessiz Mühür", "CHALLENGE_1", "Negative curse (%s) returns 'Sessiz Mühür'" % neg, a_seal.get_interact_label())
 		for i in range(10):
 			a_seal.on_interact(player)
-		check(_serial(save_path) == s_baseline, "CHALLENGE_1", "Negative curse (%s) does NOT commit save" % neg)
-		check(gs.get_checkpoint() == cp_baseline, "CHALLENGE_1", "Negative curse (%s) does NOT alter checkpoint" % neg)
-		check(get_nodes_in_group("seal_banner").is_empty(), "CHALLENGE_1", "Negative curse (%s) spawns zero banners" % neg)
+		check(_serial(save_path) > s_neg_before, "CHALLENGE_1", "Negative curse (%s) commits save cleanly (FA2-015)" % neg)
+		check(gs.get_checkpoint().distance_to(seal_pos) < 1.0, "CHALLENGE_1", "Negative curse (%s) keeps checkpoint on seal" % neg)
+		check(not dm.is_open and is_equal_approx(curse.curse, neg), "CHALLENGE_1", "Negative curse (%s) does not corrupt curse or open refusal dialogue" % neg)
+		await process_frame
+		_clean_banners()
+		await process_frame
 		dm.clear()
 
 	# Test 1.3: Frame-by-frame spam over 20 frames with alternating dialogue advance
 	curse.curse = 0.0
+	var s_frame_before := _serial(save_path)
 	for f in range(20):
 		a_seal.on_interact(player)
 		if dm.is_open:
 			dm.advance()
 		await process_frame
 
-	check(_serial(save_path) == s_baseline, "CHALLENGE_1", "Frame-by-frame spam over 20 frames preserves save isolation")
-	check(gs.get_checkpoint() == cp_baseline, "CHALLENGE_1", "Frame-by-frame spam preserves checkpoint isolation")
+	check(_serial(save_path) > s_frame_before, "CHALLENGE_1", "Frame-by-frame spam over 20 frames commits cleanly (FA2-015)")
+	check(gs.get_checkpoint().distance_to(seal_pos) < 1.0 and curse.curse == 0.0, "CHALLENGE_1", "Frame-by-frame spam preserves seal checkpoint and 0.0 curse")
+	_clean_banners()
+	await process_frame
 	dm.clear()
 
 	# =========================================================================

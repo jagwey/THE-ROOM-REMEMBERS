@@ -128,14 +128,53 @@ static func label_for(n: Node) -> String:
 		var t := String(n.get("title"))
 		if not t.is_empty():
 			return t
-	return LABEL_BY_SCRIPT.get(f, "İncele")
+	if LABEL_BY_SCRIPT.has(f):
+		return LABEL_BY_SCRIPT[f]
+	return _friendly_label(String(n.name))
+
+
+static func _friendly_label(node_name: String) -> String:
+	var n := node_name.to_lower()
+	if "keeper" in n or "shilda" in n:
+		return GameState.keeper_speaker_name() + " ile konuş"
+	if "exit" in n or "transition" in n or "portal" in n or "door" in n:
+		return "Geçidi kullan"
+	if "seal" in n:
+		return "Mührü incele"
+	if "echo" in n:
+		return "Yankıyı dinle"
+	if "stone" in n:
+		return "Ağırlığı it"
+	if "lever" in n or "reset" in n:
+		return "Kolu çek"
+	if "plate" in n:
+		return "Plakaya bas"
+	if "dial" in n:
+		return "Kadranı çevir"
+	if "clock" in n or "watch" in n:
+		return "Saati incele"
+	if "mirror" in n:
+		return "Aynaya bak"
+	if "shrine" in n:
+		return "Anıya dokun"
+	if "record" in n or "nook" in n:
+		return "Kaydı dinle"
+	if "thorn" in n:
+		return "Dikeni incele"
+	if "corpse" in n or "body" in n:
+		return "Bedeni incele"
+	if "scroll" in n or "page" in n or "book" in n:
+		return "Sayfayı oku"
+	if "flower" in n:
+		return "Çiçeği incele"
+	return "İncele"
 
 
 func _ready() -> void:
 	## HUD dokunuş isabet testi tüm parlayan nesneleri bu gruptan bulur.
 	add_to_group(&"interact_glow")
 	texture = load("res://assets/props/halo.png")
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = mat
@@ -178,6 +217,8 @@ func _ready() -> void:
 			big = clampf(maxf(sz.x, sz.y) / 48.0, 0.7, 1.8)
 			top = anchor.y - sz.y * 0.5
 			break
+	if par.has_node("DialValue"):
+		label_gap = 46.0
 	position = anchor
 	_base_scale = Vector2.ONE * 1.1 * big
 	if _subtle_prop:
@@ -204,6 +245,7 @@ func _ready() -> void:
 		_label.modulate.a = 0.0
 		_label_local = Vector2(0, top - label_gap)
 		p_node.add_child.call_deferred(_label)
+		UiTheme.compensate_dark_room.call_deferred(_label)
 
 
 func is_current_target() -> bool:
@@ -291,14 +333,14 @@ func _process(delta: float) -> void:
 		if _label and _is_target:
 			_label.text = label_for(p)
 	_boost = move_toward(_boost, 1.0 if _is_target else 0.0, delta * 5.0)
-	_update_emphasis(delta, _is_target and not spent)
+	_update_emphasis(delta, (_is_target or _in_range) and not spent)
 	var pulse := 0.5 + 0.5 * sin(_phase)
 	var a := (0.26 + 0.18 * pulse) * (0.35 if spent else 1.0)
 	if _subtle_prop:
 		a *= 0.22
 	_near = move_toward(_near, 1.0 if _in_range else 0.0, delta * 4.0)
 	a += _boost * 0.4 + _near * 0.16
-	self_modulate = Color(_color, clampf(a, 0.0, 0.9))
+	self_modulate = Color(_color, clampf(a, 0.0, 0.9) if _is_target or _in_range else 0.0)
 	scale = _base_scale * (1.0 + 0.06 * pulse + 0.18 * _boost)
 	if _label:
 		_label.visible = _boost > 0.01

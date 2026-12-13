@@ -205,6 +205,7 @@ lore_id = &"awakening_fresh_flower"
 texture_path = "res://assets/props/red_flower.png"
 sprite_scale = 0.7
 lines = PackedStringArray("Noroi|Kırmızı bir çiçek; bu odadaki tek taze şey.", "Noroi|Biri az önce buradan geçmiş. Sap hâlâ ıslak.")
+pre_death_lines = PackedStringArray("Noroi|Kırmızı bir çiçek; bu odadaki tek taze şey.", "Noroi|Biri az önce buradan geçmiş. Sap hâlâ ıslak.")
 evidence_title = "Taze Çiçek"
 evidence_body = "Uyanış odasında solmamış bir kırmızı çiçek duruyor. Biri benden önce geçmiş."
 evidence_section = "izler"
@@ -256,7 +257,8 @@ script = ExtResource("lore_flower")
 lore_id = &"awakening_clock_hint"
 texture_path = "res://assets/props/candles.png"
 sprite_scale = 0.6
-lines = PackedStringArray("Noroi|Saat durmuş; çarkların arasında kuru bir leke var.", "Noroi|Kristale dokunursam ölürüm. Bedenim plakayı tutar.")
+lines = PackedStringArray("Noroi|Saat durmuş. Akrep üçte, yelkovan biraz ötesinde.", "Noroi|Çarkların arasında kurumuş bir leke var.", "Noroi|Dikenlere bir kez dokundum; bedenim hâlâ plakanın üstünde.")
+pre_death_lines = PackedStringArray("Noroi|Saat durmuş. Akrep üçte, yelkovan biraz ötesinde.", "Noroi|Çarkların arasında kurumuş bir leke var.", "Noroi|Kırmızı dikenler soğuk ama nabız gibi atıyor. Dokunmak tehlikeli.")
 
 [node name="DoorGate" type="StaticBody2D" parent="Interactive"]
 position = Vector2(1090, 248)

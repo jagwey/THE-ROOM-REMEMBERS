@@ -11,11 +11,14 @@ signal broken(wall_id: StringName)
 var _sprite: Sprite2D
 var _shape: CollisionShape2D
 var _sword_hint_done: bool = false
+var _normal_hits: int
+var _hit_tween: Tween
 
 
 func _ready() -> void:
-	if int(GameState.player_progress_knowledge.get("wall_chase_deaths", 0)) >= 3:
-		max_hits = 1
+	_normal_hits = max_hits
+	## EncounterZone aynı sinyalde sayacı artırır; bağlantı sırasına bağlı kalma.
+	DeathManager.death_started.connect(sync_from_state.unbind(1), CONNECT_DEFERRED)
 	add_to_group("cracked_wall")
 	collision_layer = 1 | 32
 	collision_mask = 0
@@ -35,7 +38,11 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.centered = false
 	_sprite.offset = Vector2(-24, -320)
-	_sprite.position = Vector2.ZERO
+	sync_from_state()
+
+
+func sync_from_state() -> void:
+	max_hits = 1 if int(GameState.player_progress_knowledge.get("wall_chase_deaths", 0)) >= 3 else _normal_hits
 	_apply_state(false)
 
 
@@ -45,14 +52,16 @@ func hits() -> int:
 
 
 func is_broken() -> bool:
-	return hits() >= max_hits
+	## Üçüncü ölümden önceki tek çatlak geçidi kendiliğinden açmasın.
+	return hits() >= _normal_hits or bool(GameState.get_world_flag(shortcut_flag, false)) or PuzzleManager.is_solved(StringName(String(wall_id) + "_broken"))
 
 
 func receive_keeper_charge(_keeper: Node) -> void:
 	if is_broken():
 		return
 	var walls: Dictionary = GameState.world_memory_state.get("walls", {})
-	walls[String(wall_id)] = hits() + 1
+	var next := hits() + 1
+	walls[String(wall_id)] = _normal_hits if next >= max_hits else next
 	GameState.world_memory_state["walls"] = walls
 	_debris(18 if is_broken() else 9)
 	var am := get_node_or_null("/root/AudioManager")
@@ -80,28 +89,28 @@ func receive_sword_hit(_from: Node, _dir: float, _combo: int) -> void:
 
 
 func _apply_state(animate: bool) -> void:
+	if _hit_tween and _hit_tween.is_valid():
+		_hit_tween.kill()
 	var h := hits()
-	if h >= max_hits:
-		collision_layer = 0
-		collision_mask = 0
-		if _shape:
-			_shape.disabled = true
-			_shape.set_deferred("disabled", true)
+	var opened := is_broken()
+	RoomManager.set_room_layer(self, 0 if opened else (1 | 32))
+	_shape.disabled = opened
+	_sprite.position = Vector2.ZERO
+	_sprite.rotation = 0.008 if h > 0 else 0.0
+	_sprite.visible = not opened or animate
+	if opened:
 		if animate:
-			var tw := create_tween()
-			tw.tween_property(_sprite, "modulate:a", 0.0, 0.5)
-			tw.parallel().tween_property(_sprite, "position:y", 30.0, 0.5)
-		else:
-			_sprite.visible = false
+			_hit_tween = create_tween()
+			_hit_tween.tween_property(_sprite, "modulate:a", 0.0, 0.5)
+			_hit_tween.parallel().tween_property(_sprite, "position:y", 30.0, 0.5)
+			_hit_tween.tween_callback(_sprite.hide)
 		return
 	_sprite.modulate = Color(0.85, 0.78, 0.82, 1.0).lerp(Color(0.55, 0.42, 0.45, 1.0), float(h) / float(max_hits))
-	if h > 0:
-		_sprite.rotation = 0.008
 	if animate:
-		var tw2 := create_tween()
-		tw2.tween_property(_sprite, "position:x", 4.0, 0.05)
-		tw2.tween_property(_sprite, "position:x", -4.0, 0.05)
-		tw2.tween_property(_sprite, "position:x", 0.0, 0.05)
+		_hit_tween = create_tween()
+		_hit_tween.tween_property(_sprite, "position:x", 4.0, 0.05)
+		_hit_tween.tween_property(_sprite, "position:x", -4.0, 0.05)
+		_hit_tween.tween_property(_sprite, "position:x", 0.0, 0.05)
 
 
 func _debris(n: int) -> void:

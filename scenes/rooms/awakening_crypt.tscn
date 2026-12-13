@@ -50,6 +50,7 @@ lore_id = &"crypt_ledger"
 texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.9
 lines = PackedStringArray("Noroi|Defterdeki el yazısı: “{deaths}. ölüm. Yine unuttu, yine çiçek bıraktım.”", "Noroi|Defterin kapağında 1927 yazıyor, gerisi yanmış.", "Noroi|Kenarda imzası silinmiş bir not: “Gözlem notu: hâlâ konuşuyor.”")
+pre_death_lines = PackedStringArray("Noroi|Defterdeki el yazısı: “İlk uyanış. Henüz düşmedi.”", "Noroi|Defterin kapağında 1927 yazıyor, gerisi yanmış.", "Noroi|Kenarda imzası silinmiş bir not: “Gözlem notu: hâlâ konuşuyor.”")
 evidence_title = "Bekçinin Defteri"
 evidence_body = "Defteri tutan kişi her döngüyü saymış. Kapağında 1927 yazıyor; gerisi yanmış. Bir kenar notunun imzası silinmiş."
 evidence_section = "notlar"
@@ -93,7 +94,7 @@ script = ExtResource("thorn")
 anchor_x = 280.0
 puzzle_hint = &"awakening_crypt_bed"
 body_line = "Yatak beni bekliyor. Bedenim uzanırsa anı açılır."
-solved_line = "Beden yatağa uzandı. Anı artık açık."
+solved_line = "Beş gün daha dayan. Söz."
 solve_on_death = PackedStringArray("awakening_crypt_bed")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CryptThorn"]
@@ -104,7 +105,7 @@ script = ExtResource("shrine")
 puzzle_id = &"awakening_crypt_pages"
 order = PackedStringArray("p_mar", "p_jun", "p_dec")
 fail_line = "Sayfalar birbirini tutmuyor. Tarihleri baştan sıralamalıyım."
-success_line = "Tarihler yerine oturdu. Taşın kenarında bir rakam belirdi."
+success_line = "Tablette iki halka kazılı; ikisi de kapanmamış."
 
 [node name="PageDec" type="Area2D" parent="Interactive/PagesShrine"]
 position = Vector2(150, 288)
@@ -136,11 +137,12 @@ script = ExtResource("lore")
 lore_id = &"crypt_ring_tablet"
 texture_path = "res://assets/props/memory_frame.png"
 sprite_scale = 0.6
-lines = PackedStringArray("Noroi|Taşın kenarında bir rakam belirdi: bir.", "Noroi|Üç, bir… Halkanın ilk iki hanesi bu.")
+lines = PackedStringArray("Noroi|Tablette iki halka kazılı; ikisi de kapanmamış.")
+post_past_lines = PackedStringArray("Noroi|Tablette iki halka kazılı; ikisi de kapanmamış.", "Shilda|Kapanmayan halka, yaşayan denek demekti. İkisini ben işaretledim.")
 locked_lines = PackedStringArray("Noroi|Taşın üstünde tarihler karışık. Sayfaları sıraya dizmeliyim.")
 requires_puzzle = &"awakening_crypt_pages"
-evidence_title = "Halkanın İkinci Hanesi"
-evidence_body = "Defter sayfalarını tarih sırasına dizince taşta bir rakam belirdi: 1. Halkanın ilk iki hanesi 3 ve 1."
+evidence_title = "Açık Halkalar"
+evidence_body = "Tablette iki halka kazılı; ikisi de kapanmamış."
 evidence_section = "izler"
 
 [node name="BedMemory" type="Area2D" parent="Interactive"]
@@ -149,11 +151,12 @@ script = ExtResource("lore")
 lore_id = &"crypt_bed_memory"
 texture_path = "res://assets/props/memory_echo.png"
 sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Yatağa uzanan bedenimden bir anı akıyor.", "Shilda|Sen unutursan ben hatırlarım. Söz.", "Noroi|Kalbim dört kez atıyor. Halkanın üçüncü hanesi: dört.")
+lines = PackedStringArray("Noroi|Yatağa uzanan bedenimden bir anı akıyor.", "Noroi|Taşın üstünde silik bir ses yankılanıyor.", "Yankı|Beş gün daha dayan. Söz.")
+post_past_lines = PackedStringArray("Noroi|Yatağa uzanan bedenimden bir anı akıyor.", "Yankı|Beş gün daha dayan. Söz.", "Shilda|O sözü ben verdim. Tutamadım.")
 locked_lines = PackedStringArray("Noroi|Soğuk bir taş. Yatağa kimse uzanmadan hiçbir şey göstermiyor.")
 requires_puzzle = &"awakening_crypt_bed"
 evidence_title = "Yatağın Anısı"
-evidence_body = "Yatağa bırakılan beden bir anıyı açtı: bir söz ve dört kalp atışı. Halkanın üçüncü hanesi 4."
+evidence_body = "Yatağa bırakılan beden bir anıyı açtı: beş gün daha dayan. Söz."
 evidence_section = "izler"
 
 [node name="NookFrag" type="Area2D" parent="Interactive"]
@@ -165,9 +168,9 @@ ability = "soul"
 nook_id = "crypt"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.55
-lines = PackedStringArray("Noroi|Yatağın altında yarım bir sayfa: “Araştırma Yardımcısı S., ikinci vardiya.”", "Noroi|Alt yarısı yırtık. Devamı duvar dibinde olmalı.")
+lines = PackedStringArray("Noroi|Yatağın altında yarım bir sayfa: “İkinci vardiya, imza: S.”", "Noroi|Alt yarısı yırtık. Devamı duvar dibinde olmalı.")
 evidence_title = "Yırtık Sayfa"
-evidence_body = "Yatak altında yırtık bir vardiya sayfası. Araştırma Yardımcısı S. imzalı; devamı duvar dibinde."
+evidence_body = "Yatak altında yırtık bir vardiya sayfası. Altında tek harf: S.; devamı duvar dibinde."
 evidence_section = "izler"
 
 [node name="NookRecord" type="Area2D" parent="Interactive"]
@@ -181,7 +184,8 @@ frag_id = "nook_crypt_a"
 need_line = "Kâğıt yarım; önce yatağın altındaki sayfayı bulmalıyım."
 texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Duvar dibinde kâğıdın öbür yarısı: “1927 kışı, sayım bitmedi.”", "Noroi|Altında kısa bir not: “S. hâlâ sayıyor. Ben de.”", "Shilda|Kış mı, hatırlamıyorum. Yine de sayfa bana soğuk geliyor.")
+lines = PackedStringArray("Kayıt|Köşeye sıkışmış bir kâğıt: “1927 kışı, sayım bitmedi.” İmza tek harf: S.", "Shilda|Kış mı, hatırlamıyorum. Yine de sayfa bana soğuk geliyor.")
+post_past_lines = PackedStringArray("Kayıt|Köşeye sıkışmış bir kâğıt: “1927 kışı, sayım bitmedi.” İmza tek harf: S.", "Noroi|S. … Sen.", "Shilda|Ben. O köşeyi kimse bulmasın diye seçmiştim.")
 evidence_title = "Vardiya Devamı"
-evidence_body = "1927 kışında vardiya sayımı bitmemiş. Not, Araştırma Yardımcısı S.'nin sayımı sürdürdüğünü söylüyor."
+evidence_body = "1927 kışında vardiya sayımı bitmemiş. Not, S.'nin sayımı sürdürdüğünü söylüyor."
 evidence_section = "izler"

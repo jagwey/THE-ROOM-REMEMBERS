@@ -15,6 +15,9 @@ const FRICTION := 420.0
 const WALK_PUSH_FACTOR := 0.6 ## oyuncu hızının çarpanı (iterken yavaşlar)
 const CONTACT_DX := 30.0 ## oyuncu-taş merkez mesafesi üst sınırı (omuz teması)
 
+signal push_finished(completed: bool)
+
+var _push_tween: Tween
 var _start_global: Vector2 = Vector2.ZERO
 var _stepping: bool = false
 
@@ -41,9 +44,15 @@ func _ready() -> void:
 
 
 func reset_to_start() -> void:
+	var interrupted := _stepping
+	if _push_tween != null:
+		_push_tween.kill()
+		_push_tween = null
 	global_position = _start_global
 	velocity = Vector2.ZERO
 	_stepping = false
+	if interrupted:
+		push_finished.emit(false)
 
 
 func apply_push(dir: float) -> void:
@@ -82,12 +91,17 @@ func step_push(dir: float, by: Node = null) -> bool:
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("play_sfx"):
 		am.play_sfx(&"corpse_drag")
-	var tw := create_tween()
-	tw.tween_property(self, "global_position:x", target_x, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await tw.finished
+	_push_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_push_tween.tween_property(self, "global_position:x", target_x, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_push_tween.finished.connect(_finish_push)
+	return await push_finished
+
+
+func _finish_push() -> void:
+	_push_tween = null
 	_stepping = false
 	_refresh_plates()
-	return true
+	push_finished.emit(true)
 
 
 ## Verilen yönde en fazla `want` piksel gidilebilir mi (duvar + uçurum). 0 = engelli.
@@ -152,8 +166,12 @@ func _walk_push_dir() -> float:
 
 func _physics_process(delta: float) -> void:
 	if UiGate.pauses_world_threats():
+		if _push_tween != null and _push_tween.is_running():
+			_push_tween.pause()
 		velocity = Vector2.ZERO
 		return
+	if _push_tween != null and not _push_tween.is_running():
+		_push_tween.play()
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 	else:

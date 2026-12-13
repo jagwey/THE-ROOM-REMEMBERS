@@ -1,10 +1,14 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/npc_actor.gd" id="npc"]
 [ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
+[ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/layers/bookshelf.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="w3d_2"]
+[ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="w3d_3"]
 
 [node name="LibraryUpperStacks" type="Node2D"]
 script = ExtResource("room")
@@ -16,6 +20,40 @@ checkpoint = Vector2(120, 288)
 doors = [{"x": 40.0, "to": "library_page", "spawn": "from_stacks"}, {"x": 1200.0, "y": 128.0, "to": "library_forbidden_wing", "spawn": "from_library_upper_stacks", "req": "library_shelf_order", "msg": "Önce rafların sırasını bulmalıyım."}]
 platforms = PackedVector3Array(150.0, 248.0, 120.0, 310.0, 208.0, 110.0, 460.0, 168.0, 110.0, 820.0, 168.0, 110.0, 970.0, 128.0, 120.0, 1110.0, 128.0, 170.0)
 
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="HangingChains" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(620, 37)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_0")
+
+[node name="StackShelfA" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(680, 233)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("w3d_1")
+
+[node name="LedgeBooks" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(900, 154)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("w3d_2")
+
+[node name="StackShelfB" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(1000, 233)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("w3d_1")
+flip_h = true
+
+[node name="StackCandlestick" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(1140, 251)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_3")
+
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Librarian" type="Area2D" parent="Interactive"]
@@ -25,7 +63,7 @@ npc_id = &"librarian"
 idle_anim = "librarian_idle"
 walk_anim = "librarian_walk"
 wander = 20.0
-dialogue_sets = PackedStringArray("Arşivci|Yine mi sen? Raflar adımlarını ezberlemiş.;;Noroi|Beni tanıyor musun?;;Arşivci|Ciltlediğim kitaplar senin elinden geçti, on dört.", "Arşivci|Kitapların bir sırası var. Sırayı raf bilir, ben değil.;;Arşivci|Yere düşenlere bak. Birinde not kalmış.", "Arşivci|Yasak kanatta mühürler var.;;Arşivci|Bu mühürler kılıçla açılmaz. Yasak kanatta başka bir güç var.")
+dialogue_sets = PackedStringArray("Arşivci|Yine mi sen? Üst raflara kadar çıkmışsın.;;Noroi|Burası yasak kanada mı çıkıyor?;;Arşivci|Evet. Eski kayıtların yarısı orada kilitli.", "Arşivci|Kitapların bir sırası var. Sırayı raf bilir, ben değil.;;Arşivci|Yere düşenlere bak. Birinde not kalmış.", "Arşivci|Yasak kanatta mühürler var.;;Arşivci|Bu mühürler kılıçla açılmaz. Yasak kanatta başka bir güç var.")
 
 [node name="FallenBooks" type="Area2D" parent="Interactive"]
 position = Vector2(280.0, 288.0)
@@ -33,9 +71,9 @@ script = ExtResource("lore")
 lore_id = &"stacks_books"
 texture_path = "res://assets/layers/books.png"
 sprite_scale = 0.35
-lines = PackedStringArray("Noroi|“Ses Arşivi Projesi — kayıp bir sesi sonsuza dek saklamak.”", "Noroi|Yazarın imzası kazınmış, kenarda üç sözcük var: ses, mühür, çiçek.")
+lines = PackedStringArray("Noroi|“Ses Arşivi Projesi — kaybedilenlerin seslerini saklamak.”", "Noroi|Projenin ikinci sayfası yırtılmış; kenarda üç sözcük var: ses, mühür, çiçek.")
 evidence_title = "Ses Arşivi Projesi"
-evidence_body = "Çekirdek deneyi kayıp bir sesi saklamak için başlamış. Yazarın imzası kazınmış. Rafların sırası: ses, mühür, çiçek."
+evidence_body = "Ses Arşivi Projesi: kaybedilenlerin seslerini saklamak. İkinci sayfa yırtılmış. Rafların sırası: ses, mühür, çiçek."
 evidence_section = "notlar"
 
 [node name="ShelfShrine" type="Node2D" parent="Interactive"]

@@ -5,8 +5,9 @@ extends StaticBody2D
 ## Gölge Atılması yokken söylenen ret repliği (boşsa varsayılan satır). Yeteneğin alındığı odanın adını içermeli.
 @export var refusal_line: String = ""
 
-var _t: float = 0.0
+const VEIL := preload("res://assets/props/curse_barrier.png")
 var _hint_done: bool = false
+var _touching_player: Node2D = null
 
 
 func _ready() -> void:
@@ -29,29 +30,51 @@ func _ready() -> void:
 	cs2.position = Vector2(0, -height * 0.5)
 	area.add_child(cs2)
 	area.body_entered.connect(_touch)
+	area.body_exited.connect(_untouch)
 	add_child(area)
 	z_index = 3
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var pulse := create_tween().set_loops()
+	pulse.tween_property(self, "self_modulate:a", 0.78, 0.8)
+	pulse.tween_property(self, "self_modulate:a", 1.0, 0.8)
 
 
-func _process(delta: float) -> void:
-	_t += delta
-	queue_redraw()
+func _process(_delta: float) -> void:
+	if _touching_player != null and is_instance_valid(_touching_player):
+		if _touching_player.has_method("is_shadow_dashing") and bool(_touching_player.call("is_shadow_dashing")):
+			_notify_echo_trial()
 
 
 func _draw() -> void:
-	for i in 7:
-		var x := sin(_t * 2.0 + float(i)) * 6.0
-		var a := 0.35 + 0.25 * sin(_t * 3.0 + float(i) * 0.7)
-		draw_line(Vector2(x - 8.0 + float(i) * 2.6, 0), Vector2(-x + float(i) * 2.0 - 6.0, -height), Color(Palette.CRIMSON, a), 3.0)
-	## an3 #5: perdeyi yere ve tavana bağlayan 8×8 taş ankrajlar.
-	draw_rect(Rect2(-4.0, -8.0, 8.0, 8.0), Palette.DEEP_STONE)
-	draw_rect(Rect2(-4.0, -height, 8.0, 8.0), Palette.DEEP_STONE)
+	draw_texture_rect(VEIL, Rect2(-8, -roundf(height), 16, roundf(height)), true)
 
 
 func _touch(b: Node) -> void:
-	if _hint_done or not b.is_in_group("player"):
+	if not b.is_in_group("player"):
+		return
+	_touching_player = b as Node2D
+	if b.has_method("is_shadow_dashing") and bool(b.call("is_shadow_dashing")):
+		_notify_echo_trial()
 		return
 	if b.has_method("has_shadow_dash") and b.has_shadow_dash():
 		return
+	if _hint_done:
+		return
 	_hint_done = true
 	DialogueManager.whisper("Noroi", refusal_line if refusal_line != "" else "Kırmızı perde bedenimi itiyor, gölge olsaydım geçebilirdim.")
+
+
+func _untouch(b: Node) -> void:
+	if b == _touching_player:
+		if b.has_method("is_shadow_dashing") and bool(b.call("is_shadow_dashing")):
+			_notify_echo_trial()
+		_touching_player = null
+
+
+func _notify_echo_trial() -> void:
+	if not is_inside_tree():
+		return
+	for t in get_tree().get_nodes_in_group("echo_trial"):
+		if t.has_method("note_ability"):
+			t.note_ability(&"shadow_dash", self)

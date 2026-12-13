@@ -1,11 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="shard_door"]
 [ext_resource type="Script" path="res://scripts/world/nook_record.gd" id="nook_rec"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/ability_pickup.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
 [ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
+[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="w3d_2"]
+[ext_resource type="Texture2D" path="res://assets/trr_refresh/decay/spider_lily_vine.png" id="w3d_3"]
 
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
@@ -20,14 +25,54 @@ region_id = &"library"
 room_width = 960.0
 bg_region = "library"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "library_upper_stacks", "spawn": "from_library_forbidden_wing"}, {"x": 912.0, "to": "library_reading_cell", "spawn": "from_library_forbidden_wing", "req": "soul_seal_forbidden_2", "msg": "İki mühür de kesilmeden geçemem."}]
+doors = [{"x": 40.0, "to": "library_upper_stacks", "spawn": "from_library_forbidden_wing"}]
 
 [node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_library_reading_cell" type="Marker2D" parent="Spawns"]
+position = Vector2(864, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 288)
 
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="WingBooks" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(290, 274)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("w3d_0")
+
+[node name="WingChains" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(390, 37)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_1")
+
+[node name="WingCandlestick" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(480, 251)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_2")
+
+[node name="WingVine" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(640, 30)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("w3d_3")
+
 [node name="Interactive" type="Node2D" parent="."]
+
+[node name="Door_library_reading_cell" type="Area2D" parent="Interactive"]
+position = Vector2(912, 268)
+script = ExtResource("shard_door")
+target_room_id = &"library_reading_cell"
+target_spawn_id = &"from_library_forbidden_wing"
+required_puzzle = &"soul_seal_forbidden_2"
+locked_message = "İki mühür de kesilmeden geçemem."
+required_world_flag = &"seal_shard_1"
+missing_world_flag_message = "Mühür parçası olmadan bu kanattan çıkamazsın."
 
 [node name="SoulSlash" type="Area2D" parent="Interactive"]
 position = Vector2(240.0, 288.0)

@@ -23,15 +23,25 @@ const BackdropScript := preload("res://scripts/world/room_backdrop.gd")
 const MID_BASE := 270.0
 const FRONT_BASE := 284.0
 const FRONT_BOTTOM_ROW := {"awakening": 265.0, "core": 274.0, "decay": 265.0, "experiment": 295.0, "library": 295.0, "mirrors": 295.0}
-## Uyanış yatağı/kapsülü resmi yalnız yataklı odalara (awakening, awakening_crypt) aittir;
+## Uyanış yatağı/kapsülü resmi yalnız ODA 01'e (awakening) aittir;
 ## diğer Uyanış odaları soğuk taş tonlu gotik kemer duvarını kullanır.
-const AWAKENING_CORRIDOR_ROOMS := [&"awakening_vigil", &"awakening_bellroom", &"awakening_s_room"]
+const AWAKENING_CORRIDOR_ROOMS := [&"awakening_vigil", &"awakening_bellroom"]
+## Kendine has arka plan modu olan odalar (room_backdrop.gd `mode`).
+## s_room: S.'nin kişisel çalışma odası/sığınağı (raflı duvar + sıcak mum tonu).
+## crypt: yataksız mezar odası (gömü nişleri, soğuk taş).
+const BACKDROP_MODES := {
+	&"awakening_balcony": &"balcony",
+	&"awakening_s_room": &"study",
+	&"awakening_crypt": &"crypt",
+	&"decay_cistern": &"cistern",
+}
 ## Komşu odaların aynı duvar kağıdını tekrarlamaması için bölgesel ikincil arka plan eşlemesi.
 ## RoomArchitecture kullanan özel odalar ile awakening_balcony aşağıda önceden döner ve değişmez.
 const ALT_FAR_ROOMS := {
 	&"awakening_seal": "res://assets/backgrounds/decay/far_alt.png",
 	&"awakening_bellroom": "res://assets/backgrounds/decay/far_alt.png",
-	&"awakening_s_room": "res://assets/backgrounds/decay/far_alt.png",
+	&"awakening_s_room": "res://assets/backgrounds/library/far_alt.png",
+	&"awakening_crypt": "res://assets/backgrounds/decay/far_alt.png",
 	&"decay_catacombs": "res://assets/backgrounds/decay/far_alt.png",
 	&"decay_shilda_wall": "res://assets/backgrounds/decay/far_alt.png",
 	&"library_witness": "res://assets/backgrounds/library/far_alt.png",
@@ -63,6 +73,16 @@ func _align_backdrop() -> void:
 			var layer := get_node_or_null(layer_name) as CanvasItem
 			if layer:
 				layer.hide()
+		# Sarnıç: boyalı duvarın üstüne yalnız taş ızgara/oluk dokusu (zemin ve tavan çizilmez).
+		if room_id == &"decay_cistern":
+			var overlay := Node2D.new()
+			overlay.set_script(BackdropScript)
+			overlay.name = "BackdropFill"
+			var arch := get_node("RoomArchitecture") as CanvasItem
+			overlay.z_index = arch.z_index + 1 if arch else -5
+			add_child(overlay)
+			_refresh_backdrop_width(overlay)
+			call_deferred("_refresh_backdrop_width", overlay)
 		return
 	var far := get_node_or_null("ParallaxFar") as Parallax2D
 	var mid := get_node_or_null("ParallaxMid") as Parallax2D
@@ -167,6 +187,8 @@ func _refresh_backdrop_width(back: Node) -> void:
 		var balcony := room_id == &"awakening_balcony"
 		var shards := String(room_id).begins_with("mirrors") and room_id != &"mirrors_labyrinth"
 		back.call("setup", _backdrop_width(), _region_color().lerp(Color.WHITE, 0.55), balcony, shards)
+		back.set("mode", BACKDROP_MODES.get(room_id, &""))
+		back.call("queue_redraw")
 
 
 
@@ -264,6 +286,22 @@ func _tint_layers() -> void:
 			mid.modulate = Color(1.0, 0.92, 0.94, 1.0)
 		if front:
 			front.modulate = Color.WHITE
+	elif rid == "awakening_s_room":
+		# Sıcak mum ışığı: kişisel çalışma odası, soğuk koridorlardan ayrışır.
+		if far:
+			far.modulate = Color(0.78, 0.6, 0.52, 1.0).lerp(Color.WHITE, 0.25)
+		if mid:
+			mid.modulate = Color(1.0, 0.86, 0.78, 0.7)
+		if front:
+			front.modulate = Color(0.98, 0.9, 0.86, 1.0)
+	elif rid == "awakening_crypt":
+		# Soğuk mezar taşı: mavi-gri, düşük doygunluk.
+		if far:
+			far.modulate = Color(0.46, 0.48, 0.6, 1.0).lerp(Color.WHITE, 0.3)
+		if mid:
+			mid.modulate = Color(0.8, 0.82, 0.9, 1.0)
+		if front:
+			front.modulate = Color(0.9, 0.9, 0.96, 1.0)
 	elif rid.begins_with("awakening"):
 		if far:
 			far.modulate = Color(Palette.DEEP_STONE.r, Palette.DEEP_STONE.g, Palette.DEEP_STONE.b, 1.0).lerp(Color.WHITE, 0.5)

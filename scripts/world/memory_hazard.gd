@@ -65,8 +65,6 @@ func _process(delta: float) -> void:
 			bool(pk.get("awakening_mystery_seen", false))
 			or bool(pk.get("pocket_watch_seen", false))
 			or GameState.has_story_flag(&"intro_completed")
-			or bool(GameState.get_world_flag(&"pocket_watch_seen", false))
-			or bool(GameState.get_world_flag(&"awakening_mystery_seen", false))
 		)
 		if not arm_requires_mystery or mystery_ok:
 			_armed = true
@@ -180,7 +178,8 @@ func _ring_bodies() -> Array:
 func _warn(_body: Node) -> void:
 	_warned = true
 	_warning_open = true
-	DialogueManager.say("Shilda", "Geri çekil, bu şerit anını yer. Dar olanın üstünden atıl (%s)." % MobileInputManager.control_name(&"dash"))
+	DialogueManager.say("Shilda", "Geri çekil, bu şerit anını yer. Dar olanın üstünden atıl.")
+	_toast("Atılma: %s" % MobileInputManager.control_name(&"dash"))
 	await DialogueManager.dialogue_finished
 	# Time starts after the player can actually move, never during the warning dialogue.
 	_grace = 4.0
@@ -190,3 +189,9 @@ func _warn(_body: Node) -> void:
 func _on_rebirth_completed() -> void:
 	_hits_this_life = 0
 	_grace = maxf(_grace, arm_grace)
+
+
+func _toast(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud != null and hud.has_method("queue_toast"):
+		hud.queue_toast(text)

@@ -42,9 +42,9 @@ script = ExtResource("lore")
 lore_id = &"bellroom_day"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Nöbet defterinin ilk sayfası: “Gün çanı ilk çalar. Kimse ondan önce ses çıkarmaz.”", "Noroi|Altına bir not düşülmüş: “Gece çanı her zaman sonuncudur.”")
+lines = PackedStringArray("Kayıt|Gün çanı her sabah ilk çalardı. Denekler onu duymadan gözlerini açmazdı.", "Kayıt|Gece çanını hep en son S. çalardı. Ondan sonra koridorda kimse yürümezdi.")
 evidence_title = "Nöbet Defteri, Birinci Sayfa"
-evidence_body = "Çanlar sırayla çalar: Gün çanı ilktir, Gece çanı sonuncudur."
+evidence_body = "Gün çanı her sabah ilk çalardı; gece çanını ise hep en son S. çalardı."
 evidence_section = "izler"
 
 [node name="BellThorn" type="Area2D" parent="Interactive"]
@@ -85,9 +85,9 @@ script = ExtResource("lore")
 lore_id = &"bellroom_grief"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|İkinci sayfa: “Yas çanı ortadadır. Gün ile Gece'nin arasında çalar.”", "Noroi|Altı kazınmış: “Üç plaka birlikte basılmadan kapı açılmaz.”")
+lines = PackedStringArray("Kayıt|Yas çanı gün ile gece arasında çalardı; o gün biri düşmüşse.")
 evidence_title = "Nöbet Defteri, İkinci Sayfa"
-evidence_body = "Yas çanı ortadadır; Gün ve Gece'nin arasında çalar. Kapı üç ağırlık aynı anda tutulmadan açılmaz."
+evidence_body = "Yas çanı, o gün biri düşmüşse gün ile gece arasında çalardı."
 evidence_section = "izler"
 
 [node name="BellEcho" type="Area2D" parent="Interactive"]
@@ -133,9 +133,9 @@ script = ExtResource("lore")
 lore_id = &"bellroom_tower"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Çan kulesi planı: üç plaka, üç ağırlık. Beden, yankı ve nöbetçi.", "Noroi|Nöbetçi benim galiba. Son plakada ben duracağım.")
+lines = PackedStringArray("Kayıt|Çan ipi üçe bölündü: biri bedene, biri sese, biri nöbet tutana.", "Kayıt|1927'den beri hiçbiri çalmadı. Üçü birden çekilmezse çanlar susar.")
 evidence_title = "Çan Kulesi Planı"
-evidence_body = "Üç plaka aynı anda tutulmalı: beden, yankı ve nöbetçi."
+evidence_body = "Çan ipi üçe bölündü: biri bedene, biri sese, biri nöbet tutana. Üçü birden çekilmezse çanlar susar."
 evidence_section = "izler"
 
 [node name="BellGate" type="StaticBody2D" parent="Interactive"]
@@ -161,10 +161,10 @@ script = ExtResource("shrine")
 puzzle_id = &"awakening_bellroom"
 order = PackedStringArray("gun", "yas", "gece")
 fail_line = "Yanlış çan. Sessizlik geri döndü."
-success_line = "Üç çan sırayla çaldı. Nöbet defteri açıldı."
+success_line = "1927'den beri ilk kez üç çan sırayla çaldı. Nöbet defteri açıldı."
 evidence_id = "ev_bellroom_first_watch"
 evidence_title = "İlk Nöbet"
-evidence_body = "Çanlar Gün, Yas, Gece sırasıyla çalar. Nöbetçi kapıyı üç ağırlıkla tutar: beden, yankı ve kendisi."
+evidence_body = "1927'den beri suskun çanlar Gün, Yas, Gece sırasıyla çaldı; üç ağırlık ipi birlikte tuttu."
 
 [node name="Step_gun" type="Area2D" parent="Interactive/BellShrine"]
 position = Vector2(960, 288)

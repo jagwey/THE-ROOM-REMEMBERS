@@ -170,12 +170,13 @@ func _reload_committed() -> void:
 	if committed_data is Dictionary:
 		var life_raw: Variant = (committed_data as Dictionary).get("character_current_life_knowledge", {})
 		var life: Dictionary = life_raw if life_raw is Dictionary else {}
-		room = StringName(str(life.get("checkpoint_room", life.get("room", &"awakening"))))
-		var cp_val: Variant = life.get("checkpoint", null)
-		if cp_val is Dictionary:
-			pos = Vector2(float((cp_val as Dictionary).get("x", 120.0)), float((cp_val as Dictionary).get("y", 280.0)))
-		elif cp_val is Vector2:
-			pos = cp_val as Vector2
+		var room_raw: Variant = life.get("checkpoint_room", life.get("room", &"awakening"))
+		room = StringName(str(room_raw)) if (room_raw is String or room_raw is StringName) else &"awakening"
+		if not RoomManager.has_room(room) and RoomManager.has_room(&"awakening"):
+			room = &"awakening"
+		## P1-5: bozuk/eksik/sonsuz koordinat → odanın güvenli varsayılan kontrol noktası (çökme yok).
+		var cp: Variant = SaveManager.read_coord(life.get("checkpoint", null))
+		pos = cp if cp is Vector2 else RoomManager.get_room_default_checkpoint(room)
 	else:
 		var life: Dictionary = GameState.character_current_life_knowledge
 		room = StringName(str(life.get("checkpoint_room", life.get("room", &"awakening"))))

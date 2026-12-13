@@ -28,7 +28,7 @@ region_id = &"awakening"
 room_width = 960.0
 bg_region = "awakening"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_crypt", "spawn": "from_awakening_balcony", "req": "awakening_balcony_crossed", "msg": "Boşluğu aşmadan kapı açılmaz."}]
+doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_crypt", "spawn": "from_awakening_balcony", "mark": true}]
 floor_gaps = PackedVector2Array(660.0, 724.0)
 
 [node name="Spawns" type="Node2D" parent="."]
@@ -45,6 +45,7 @@ lore_id = &"balcony_view"
 texture_path = "res://assets/props/telescope.png"
 sprite_scale = 0.9
 lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Bir an gözümün önünde belirdi: beyaz önlüklü, yüzü kazınmış biri emir veriyor.", "Shilda|Orası dışarı değil. Burayı tutan boşluk bu.", "Noroi|Sağdaki taş kopmuş. Bedenim basamak olursa sütunlardan karşıya geçerim.")
+post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl.", "Noroi|Sağdaki taş kopmuş. Bedenim basamak olursa sütunlardan karşıya geçerim.")
 evidence_title = "Gözlem Balkonu"
 evidence_body = "Dürbünün ötesinde tesis, karanlık bir boşlukta asılı duruyor. Dışarısı yok. Gözümde yüzü kazınmış bir yetkili beliriyor."
 evidence_section = "izler"
@@ -165,9 +166,9 @@ frag_id = "nook_balcony_a"
 need_line = "Mektup yarım; önce korkuluktaki kaşkolun cebine bakmalıyım."
 texture_path = "res://assets/props/ledger.png"
 sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Balkon kenarında kısa bir mektup: “Anne, buradan gökyüzü görünüyor.”", "Noroi|Altında: “Burası bana ev gibi. İmza: Araştırma Yardımcısı S.”", "Shilda|Anne… Bir an tanıdık geldi, sonra dağıldı.")
+lines = PackedStringArray("Noroi|Balkon kenarında gönderilmemiş bir mektup; çocukça, eğik bir el yazısı.", "Kayıt|“Anne, burada gökyüzü yok ama tavan ışıkları gece gibi parlıyor.”", "Noroi|Kenara başka bir kalemle tek harf düşülmüş: S.", "Shilda|Mektup hiç gönderilmedi; kâğıt hâlâ korkuluğun soğuğunu taşıyor.")
 evidence_title = "Balkon Mektubu"
-evidence_body = "Araştırma Yardımcısı S., balkondan gökyüzünün göründüğünü ve burasının ev gibi geldiğini yazmış."
+evidence_body = "Bir deneğin gönderilmemiş mektubu: “Anne, burada gökyüzü yok ama tavan ışıkları gece gibi parlıyor.” Kenarda tek harf: S."
 evidence_section = "izler"
 
 [node name="RoomTouch" type="Node2D" parent="."]

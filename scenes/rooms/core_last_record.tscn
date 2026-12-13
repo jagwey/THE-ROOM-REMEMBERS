@@ -11,10 +11,10 @@
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/echo_trial.gd" id="trial"]
-[ext_resource type="Texture2D" path="res://assets/layers/altar.png" id="decor_0"]
-[ext_resource type="Texture2D" path="res://assets/layers/light_beam.png" id="decor_1"]
-[ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="decor_2"]
-[ext_resource type="Texture2D" path="res://assets/layers/embers.png" id="decor_3"]
+[ext_resource type="Texture2D" path="res://assets/layers/altar.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/props/candles.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_2"]
+[ext_resource type="Texture2D" path="res://assets/layers/embers.png" id="w3d_3"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(32, 88)
@@ -41,28 +41,45 @@ doors = [{"x": 40.0, "to": "core_memory_vault", "spawn": "from_core_last_record"
 position = Vector2(640, 288)
 
 [node name="Decor" type="Node2D" parent="."]
+z_index = -1
 
 [node name="Altar" type="Sprite2D" parent="Decor"]
 texture_filter = 0
 position = Vector2(640, 259)
 scale = Vector2(0.75, 0.75)
-texture = ExtResource("decor_0")
+texture = ExtResource("w3d_0")
 
-[node name="LightBeam" type="Sprite2D" parent="Decor"]
+[node name="CandlesL" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(640, 160)
-texture = ExtResource("decor_1")
+position = Vector2(615, 213)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("w3d_1")
+
+[node name="CandlesR" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(665, 213)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("w3d_1")
+flip_h = true
 
 [node name="Chains" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(500, 170)
-texture = ExtResource("decor_2")
+position = Vector2(500, 37)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_2")
 flip_h = true
 
 [node name="Embers" type="Sprite2D" parent="Decor"]
 texture_filter = 0
+position = Vector2(640, 150)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("w3d_3")
+modulate = Color(1, 0.6, 0.62, 0.6)
+
+[node name="EmbersEast" type="Sprite2D" parent="Decor"]
+texture_filter = 0
 position = Vector2(1140, 150)
-texture = ExtResource("decor_3")
+texture = ExtResource("w3d_3")
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -72,9 +89,9 @@ script = ExtResource("lore")
 lore_id = &"last_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Son kayıt, ilk parça: “Önce izledim. Gözlem her kaydın başıdır.”", "Noroi|Altında: “Kasa beden, yankı, kesim ve atılış ister; sırayla.”")
-evidence_title = "Son Kayıt, Birinci Parça"
-evidence_body = "Önce izledim; gözlem her kaydın başıdır. Kasa beden, yankı, kesim ve atılış ister."
+lines = PackedStringArray("Kayıt|Gözlem: Kayıt tutan önce bakar. Bakmadan yazılan kayıt eksiktir.", "Noroi|Kasa beden, yankı, kesim ve atılış istiyor.")
+evidence_title = "Son Kayıt, Gözlem"
+evidence_body = "Gözlem: kayıt tutan önce bakar. Bakmadan yazılan kayıt eksiktir."
 evidence_section = "izler"
 
 [node name="LastThorn" type="Area2D" parent="Interactive"]
@@ -115,9 +132,9 @@ script = ExtResource("lore")
 lore_id = &"last_2"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|İkinci parça: “İzlediğimi kaydettim. Kayıt gözlemden sonra gelir.”", "Noroi|Kenarda: “Mühür ruhla, çizgi gölgeyle geçilir.”")
-evidence_title = "Son Kayıt, İkinci Parça"
-evidence_body = "İzlediğimi kaydettim; kayıt gözlemden sonra gelir. Mühür ruhla, çizgi gölgeyle geçilir."
+lines = PackedStringArray("Kayıt|Kayıt: Gözlemden sonra yazılır, vedadan önce kapanır.", "Noroi|Mühür ruhla, kırmızı çizgi gölgeyle aşılır.")
+evidence_title = "Son Kayıt, Kayıt"
+evidence_body = "Kayıt: gözlemden sonra yazılır, vedadan önce kapanır."
 evidence_section = "izler"
 
 [node name="LastEcho" type="Area2D" parent="Interactive"]
@@ -153,9 +170,9 @@ script = ExtResource("lore")
 lore_id = &"last_3"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üçüncü parça: “En son vedalaştım. Başka söz kalmadı.”", "Noroi|Sayfalar bu sırayla çevrilmeli. Yanlış sıra kilidi sıfırlar.")
-evidence_title = "Son Kayıt, Üçüncü Parça"
-evidence_body = "En son veda geldi. Üç ad: Gözlem, Kayıt, Veda. Kasa bu sırayı ister."
+lines = PackedStringArray("Kayıt|Veda: Son sayfa vedadır. Kimse okumasa da yazılır.", "Kayıt|Denek 14 dosyası: açık. Kapanış koşulu: belirtilmemiş.", "Noroi|Kapanış koşulunu yazmamışlar. Demek ki ben yazacağım.")
+evidence_title = "Son Kayıt, Veda"
+evidence_body = "Veda: son sayfa vedadır. Kimse okumasa da yazılır."
 evidence_section = "izler"
 
 [node name="LastStripe" type="StaticBody2D" parent="Interactive"]
@@ -202,10 +219,10 @@ script = ExtResource("shrine")
 puzzle_id = &"core_last_record"
 order = PackedStringArray("gozlem", "kayit", "veda")
 fail_line = "Yanlış sayfa. Kasa sıfırlandı."
-success_line = "Sayfalar sırayla çevrildi. Son kayıt açıldı."
+success_line = "Kapanış koşulunu yazmamışlar; demek ki onu ben yazacağım."
 evidence_id = "ev_last_record_x"
-evidence_title = "X'in Son Notu"
-evidence_body = "Her şeyi kaydettim; bırakmadım, izledim. Denek 14 döngüden çıkmadan dosya kapanmaz."
+evidence_title = "Denek 14: Açık Dosya"
+evidence_body = "Denek 14 dosyası: açık. Kapanış koşulu: belirtilmemiş."
 require_live = PackedStringArray("core_last_record_corpse", "core_last_record_echo", "core_last_record_seal", "core_last_record_cross")
 require_line = "Kasa hâlâ beden, yankı, kesim ve atılış bekliyor."
 

@@ -1,57 +1,65 @@
-# 01 — Oda Matrisi (40 oda)
+# 01 — Oda matrisi (47 oda)
 
-Sürüm: v1.12.2 · 2026-11-11 · Kanıt sınıfı: **KOD (statik okuma)**. Hiçbir oda oynanarak gezilmedi. Oda grafiği tutarlılığı ayrıca `room_graph_audit` (HEADLESS, 57 PASS) ile doğrulandı; bu tablo o denetimin yerine geçmez.
+13 Aralık 2026 · v1.20.9 · 37 numaralı oda ve 10 yan oda
 
-Kaynak: `scripts/autoload/room_manager.gd`, `scripts/main.gd` (ROOM_DEFS, SIDE_DOORS), `scenes/rooms/*.tscn`, `scripts/dev/room_graph_audit.gd`. Perde = ROOM_ORDER bölge öneki (awakening=1 … core=6). "Kanıt" = `.tscn` içindeki `evidence_title`/`evidence_id` sayısı (0 = o dosyada yok). "?" = taramada belirlenemedi; tahmin edilmedi.
+Satırlar `RoomManager.PROGRESS_ORDER` sırasındadır. HUD, ana numaraları **ODA 01–37** olarak gösterir. Yan odalar `SIDE_ROOM_HUB` içindeki merkezlerinin numarasını ve A ekini alır. **01A** listede en sonda yer alır ve Uyanış'a bağlıdır. **02** numaralı balkon isteğe bağlıdır. Uyanış'tan ana rotaya devam etmek için **03** kapısı kullanılır.
 
-| oda id | perde | çıkışlar | gereken yetenek | bulmaca / mekanik | kanıt | düşman |
-|---|---|---|---|---|---|---|
-| awakening | 1 | →awakening_passage; yan→awakening_balcony | - | awakening_weight; rebirth_bed | 1 | yok |
-| awakening_balcony | 1 | →awakening; →awakening_crypt (req soul_seal_balcony) | ability_soul_slash (mor mühür) | soul_seal_balcony | 2 | yok |
-| awakening_crypt | 1 | →awakening_balcony; →decay_shilda_wall (req decay_shilda_wall_broken) | - | taş yığını kapısı (dış taraftan kırılır) | 2 | yok |
-| awakening_passage | 1 | →awakening; →awakening_seal | - | - | 1 | yok |
-| awakening_seal | 1 | →awakening_passage; →awakening_vigil (req awakening_memory_code) | - | awakening_seal_weight; awakening_memory_code | 0 | yok |
-| awakening_vigil | 1 | →awakening_seal; →decay_vines (req awakening_vigil) | - | nöbet kapısı | 1 | yok |
-| decay_vines | 2 | →awakening_vigil; →decay_weight; yan→decay_catacombs | - | - | 0 | yok |
-| decay_weight | 2 | →decay_vines; →decay_greenhouse; yan→decay_cistern | ability_shadow_dash | decay_weight_latch | 0 | yok |
-| decay_greenhouse | 2 | →decay_weight; →decay_shilda_wall (req decay_greenhouse) | - | basınç plakası | 1 | yok |
-| decay_shilda_wall | 2 | →decay_greenhouse; →decay_garden; →awakening_crypt (ikisi req decay_shilda_wall_broken) | - | kırılabilir duvar, Keeper kovalaması (iki çarpma) | 1 | Keeper (kovalama) |
-| decay_garden | 2 | →decay_shilda_wall; →library_hall | - | decay_flower_evidence | ? | walking shade ×1 |
-| decay_catacombs | 2 | yan→decay_vines | - | decay_catacomb_seal | 1 | walking shade ×2 |
-| decay_cistern | 2 | →decay_weight | ability_shadow_dash (giriş) | - | 1 | yok |
-| library_hall | 3 | →decay_garden; →library_witness (req library_catalog); yan→library_upper_stacks | - | library_catalog | 2 | yok |
-| library_witness | 3 | →library_hall; →library_clockroom (req library_witnesses); yan→library_reading_cell | - | library_witnesses | 0 | yok |
-| library_clockroom | 3 | →library_witness; →library_page (req library_clockroom) | - | iki saat (1927/1995) kapısı | 2 | yok |
-| library_page | 3 | →library_clockroom; →experiment_cells (req library_page_order) | - | library_page_order | 0 | yok |
-| library_upper_stacks | 3 | →library_hall; →library_forbidden_wing (req library_page_order) | - | library_shelf_order | 1 | yok |
-| library_forbidden_wing | 3 | →library_upper_stacks | verir: ability_soul_slash | soul_seal_forbidden | 1 | yok |
-| library_reading_cell | 3 | yan→library_witness | - | - | 1 | yok |
-| experiment_cells | 4 | →library_page; →experiment_intake (req experiment_cells_seen); yan→experiment_quarantine | - | experiment_cells_seen | 0 | walking ×1; shielded ×1 |
-| experiment_intake | 4 | →experiment_cells; →experiment_circuit (req experiment_intake) | - | kabul kaydı okuma kapısı | 2 | yok |
-| experiment_circuit | 4 | →experiment_intake; →experiment_authority (req experiment_circuit); yan→experiment_observation | ability_shadow_dash (yan kapı) | experiment_circuit | 0 | shielded ×1 |
-| experiment_authority | 4 | →experiment_circuit; →mirrors_reverse (req experiment_authority); yan→experiment_core_conduit | - | experiment_authority | 0 | yok |
-| experiment_quarantine | 4 | yan→experiment_cells | - | - | 1 | yok |
-| experiment_core_conduit | 4 | yan→experiment_authority | - | experiment_conduit | 1 | yok |
-| experiment_observation | 4 | yan→experiment_circuit | ability_shadow_dash (giriş) | - | 1 | yok |
-| mirrors_reverse | 5 | →experiment_authority; →mirrors_dual (req mirrors_reverse); yan→mirrors_labyrinth | - | mirrors_reverse | 0 | shielded ×1 |
-| mirrors_dual | 5 | →mirrors_reverse; →mirrors_gallery (req mirrors_dual); yan→mirrors_1927 (req mirrors_gallery) | - | mirrors_dual | 0 | yok |
-| mirrors_gallery | 5 | →mirrors_dual; →mirrors_unbroken (req mirrors_gallery) | - | beden sayımı kapısı | 1 | yok |
-| mirrors_unbroken | 5 | →mirrors_gallery; →core_threshold (req mirrors_unbroken); yan→mirrors_shrine | - | mirrors_unbroken | 0 | yok |
-| mirrors_labyrinth | 5 | yan→mirrors_reverse | - | mirrors_labyrinth_crossed | 1 | shielded ×1 |
-| mirrors_shrine | 5 | yan→mirrors_unbroken | verir: ability_shadow_dash | - | 0 | yok |
-| mirrors_1927 | 5 | yan→mirrors_dual | - | - | 1 | yok |
-| core_threshold | 6 | →mirrors_unbroken; →core_ascent (req core_threshold); yan→core_memory_vault | - | core_threshold | 0 | yok |
-| core_ascent | 6 | →core_threshold; →core_seal_chamber (req core_ascent) | mesaj: soul_slash + shadow_dash + yankı (`required_ability` alanı yok) | core_ascent kapısı | 2 | yok |
-| core_seal_chamber | 6 | →core_ascent; →core (req core_seal); yan→core_bloom_garden | - | core_seal | 0 | yok |
-| core | 6 | →core_seal_chamber | - | ? | 0 | ? |
-| core_memory_vault | 6 | yan→core_threshold | - | core_vault_order | 1 | yok |
-| core_bloom_garden | 6 | yan→core_seal_chamber | - | core_bloom_order | 2 | yok |
+**W2b planı** kapsamında yalnızca `awakening_seal` kodu **314 → 725** olarak değiştirilecek. Bu tabloda mevcut sürüm esas alındı. Kırık Geçit'teki halka sırası 3 → 1 → 4 olarak kalacak.
 
-## Notlar ve sınırlar
-- Düşman sütunu yalnızca `room_manager` shade yerleşimine ve audit'teki Keeper kovalamasına dayanır. "yok" kesin değil, "taramada bulunmadı" demektir.
-- `decay_garden` kanıt sayısı ve `core` bulmaca/düşman alanları belirlenemedi (`?`). Bunlar için oda dosyasının elle okunması gerekir.
-- Yetenek-sırası kontrolü (KOD): `ability_shadow_dash` yalnız **yan kapılarda** isteniyor (`main.gd:58` decay_weight→decay_cistern, `main.gd:62` experiment_circuit→experiment_observation); ana yol kapıları bu yeteneği istemiyor. Yetenek `mirrors_shrine.tscn:34` içinde veriliyor (Perde 5 yan odası). Sonuç: Perde 2/4 yan odaları geri dönüşle erişilen isteğe bağlı içerik; ana yolda kilit çıkmıyor. İlk taramadaki "çelişki" şüphesi (BUG-053) bu okumayla **düşürüldü**. Yan odaların oyuncuya "sonra dön" ipucunu verip vermediği TEST EDİLMEDİ.
-- Oda başına bulmaca çözülebilirliği, ceset/echo etkileşimi, kaydet-çık-devam: **TEST EDİLMEDİ** (bkz. 03_GAMEPLAY_PUZZLES).
+Kapılar sütununda doğrudan bağlantıların HUD kodları bulunur. Kilitli geçişler de sayılmıştır. Kontrol noktaları oyuncunun izleyebileceği adımları özetler. Her adımın çıkış için zorunlu olduğu anlamına gelmez.
 
-## Açık soru
-- Perde 2'de (`decay_weight`) yan odaya geri dönüş ipucu, oyuncunun yeteneği Perde 5'te alıp dönmesini gerektiriyor; geri dönüş maliyeti (uzun yol) ve ipucu netliği insan testinde sorulmalı (05_PLAYTEST_PROTOCOL).
+| ODA | Oda kimliği | Bölge | Başlık | Kapılar | Kontrol noktası |
+|---|---|---|---|---|---|
+| 01 | `awakening` | Uyanış | Uyanış | 03, 01A, 02 | Ağırlık ve beden plakası geçidi açar. 02 ve 01A yan kapılardır. |
+| 02 | `awakening_balcony` | Uyanış | Gözlem Balkonu | 01, 02A | İsteğe bağlı balkon kolu. Beden basamağıyla iki sütunu aşınca Mahzen açılır. |
+| 02A | `awakening_crypt` | Uyanış | İlk Bedenler Mahzeni | 02, 09 | Yatak ve sayfa sırası. 09 kısayolu ancak duvar Çürüme tarafından kırılınca açılır. |
+| 03 | `awakening_passage` | Uyanış | Kırık Geçit | 01, 04 | Yarık yankısındaki 3 → 1 → 4 sırasıyla halkaları etkinleştir. |
+| 04 | `awakening_seal` | Uyanış | Mühürlü Eşik | 03, 05 | Ağırlıklar ve kod mührü (`awakening_memory_code`). Mevcut kod **314**. |
+| 05 | `awakening_vigil` | Uyanış | Nöbet Odası | 04, 06, 05A | Kapıya kadar yürüyen gölgeyi takip et ve nöbet kaydını incele. |
+| 05A | `awakening_bellroom` | Uyanış | Sessiz Çanlar | 05 | Beden, yankı ve oyuncu plakaları ile çan sıraları. |
+| 06 | `decay_vines` | Çürüme | Sarmaşık Yolu | 05, 07, 06A | Sarmaşık kısayolu ve Çürüme anısı. |
+| 06A | `decay_catacombs` | Çürüme | Kemik Mahzeni | 06 | Beden köprüsüyle ikinci çukuru aş. 586 mührü kemik kaydına giden kapıyı açar. |
+| 07 | `decay_weight` | Çürüme | Ağırlık Salonu | 06, 08, 07A | Taş mandalı ve beden plakası geçidi açar. |
+| 07A | `decay_cistern` | Çürüme | Sarnıç | 07 | Tahliye plakası ve salın su seviyeleriyle üç günlük sayfasını topla. |
+| 08 | `decay_greenhouse` | Çürüme | Sera | 07, 09 | Gölgenin gösterdiği orta saksıda beden bırak. |
+| 09 | `decay_shilda_wall` | Çürüme | Çatlak Duvar | 08, 02A, 10 | Duvarı kırınca hem bahçe hem Mahzen kısayolu açılır. |
+| 10 | `decay_garden` | Çürüme | Solmuş Bahçe | 09, 11, 10A | Çiçek sırası 7 → 2 → 9. Kovalama bitince kütüphane kapısını kontrol et. |
+| 10A | `decay_rootworks` | Çürüme | Kök Damarları | 10 | Beden, taş ve su düzenekleri ile kök sırası. |
+| 11 | `library_hall` | Kütüphane | Hafıza Kütüphanesi | 10, 12 | Raf sırası ve katalog (`library_catalog`). |
+| 12 | `library_witness` | Kütüphane | Üç Tanık | 11, 13 | Beden, yankı ve oyuncu üç tanığı oluşturur. Mühür kodu 251. |
+| 13 | `library_clockroom` | Kütüphane | Saatler Odası | 12, 14 | Kadran sırası 3 → 9 → 6. |
+| 14 | `library_page` | Kütüphane | Unutulmuş Sayfa | 13, 15 | Sayfaları sırala (`library_page_order`). Sonraki oda Üst Raflar. |
+| 15 | `library_upper_stacks` | Kütüphane | Üst Raflar | 14, 16, 15A | Ses → mühür → çiçek sırası yüksek kapıya giden tahtayı indirir. |
+| 15A | `library_archive_vault` | Kütüphane | Kayıt Mahzeni | 15 | Beden ve yankı plakaları, kadranlar ve kayıt sırası. |
+| 16 | `library_forbidden_wing` | Kütüphane | Yasak Kanat | 15, 17 | **Ruh Kesimi** kazanılır. İki mor mührü kır. İlk mühür parçasını (Shard1) al. |
+| 17 | `library_reading_cell` | Kütüphane | Okuma Hücresi | 16, 18 | Kabini aç ve çentikli duvarı oku. |
+| 18 | `experiment_cells` | Deney | Gözlem Hücreleri | 17, 19 | A ve B hücrelerinin kayıtlarını incele. |
+| 19 | `experiment_intake` | Deney | Kabul Odası | 18, 20 | Kabul kaydını oku. Yetki kodunun üçüncü hanesi 8. |
+| 20 | `experiment_circuit` | Deney | Yankı Devresi | 19, 21, 20A | Yankı ve anahtarlarla devreyi tamamla. |
+| 20A | `experiment_twin_lab` | Deney | İkiz Laboratuvarı | 20 | Beden, yankı ve Ruh Kesimi düzenekleri ile dosya sırası. |
+| 21 | `experiment_authority` | Deney | Yetki Masası | 20, 22 | Yetki mührü kodu 418. |
+| 22 | `experiment_quarantine` | Deney | Karantina Mahzeni | 21, 23 | Kaset düzeneği çukurun üzerindeki yolu açar. |
+| 23 | `experiment_core_conduit` | Deney | Ruh Damarları Kanalı | 22, 24 | Üç ruh damarını çöz (`experiment_conduit`). |
+| 24 | `experiment_observation` | Deney | Gözlem Camı | 23, 25 | Yankı plakadayken projektör kolunu çek ve camı izle. |
+| 25 | `mirrors_reverse` | Aynalar | Ayna Geçidi | 24, 26 | Ters yönlü geçidi aş. |
+| 26 | `mirrors_dual` | Aynalar | İki Yankı | 25, 27 | Yankı ve ağırlık düzeneklerini tamamla. |
+| 27 | `mirrors_gallery` | Aynalar | Bedenler Galerisi | 26, 28 | Üç beden plakasını etkinleştir. |
+| 28 | `mirrors_unbroken` | Aynalar | Kırılmayan Ayna | 27, 29 | Yankı, taklit ve Shilda yüzleşmesi. |
+| 29 | `mirrors_labyrinth` | Aynalar | Yansıma Labirenti | 28, 30, 29A | Ayna platformlarını ve beden köprüsünü geç. Karşı kıyı işareti köprüyü kalıcı kılar. |
+| 29A | `mirrors_inverse_hall` | Aynalar | Ters Salon | 29 | Yankı, taklit ve karşıya geçiş düzenekleri ile yansıma sırası. |
+| 30 | `mirrors_shrine` | Aynalar | Ayna Tapınağı | 29, 31 | **Gölge Atılması** kazanılır. Bariyerleri aş, sınavı tamamla ve ikinci mühür parçasını (Shard2) al. |
+| 31 | `mirrors_1927` | Aynalar | 1927 Gecesi | 30, 32 | Gölgeyi izle ve yankıya dokun. |
+| 32 | `core_threshold` | Çekirdek | Son Eşik | 31, 33 | Bedenlerle lanet bulutunu geç. |
+| 33 | `core_ascent` | Çekirdek | Son Merdiven | 32, 34 | Ruh Kesimi, Gölge Atılması ve yankı plakası. |
+| 34 | `core_seal_chamber` | Çekirdek | Mühür Odası | 33, 35 | Üç bağı çöz ve `core_seal` mührünü tamamla. |
+| 35 | `core_memory_vault` | Çekirdek | Hafıza Kasası | 34, 36, 35A | Kayıt sırası 1927 → 1995 → son. |
+| 35A | `core_last_record` | Çekirdek | Son Kayıt | 35 | Beden, yankı, mühür ve geçiş düzenekleri ile veda sırası. |
+| 36 | `core_bloom_garden` | Çekirdek | Çiçek Bahçesi | 35, 37 | Gölge Atılması, ağırlık ve çiçek sırası 4 → 1 → 2. |
+| 37 | `core` | Çekirdek | Çekirdek | 36 | Kristal için `core_seal`, iki mühür parçası ve Ruh Kesimi gerekir. Dalga savunması ve final. |
+| 01A | `awakening_s_room` | Uyanış | S.'nin Odası | 01 | Giriş için 8 geri dönüş köşesi ve Gölge Atılması gerekir. Beş bölgenin sırasını tamamla. |
+
+## Doğrulama kapsamı
+
+Oda kimlikleri, adları ve kodları [RoomManager](../../../scripts/autoload/room_manager.gd) ile eşleştirildi. 94 yönlü bağlantı [oda sahneleri](../../../scenes/rooms/) ve [ek kapılar](../../../scripts/main.gd) üzerinden sayıldı. Akış bulguları için [FA-1](../full-audit-2026-12/fa1_flow.md) raporuna bakın.
+
+[Oda grafiği denetimi](../../../scripts/dev/room_graph_audit.gd) bağlantıları, [bulmaca geçiş denetimi](../../../scripts/dev/puzzle_traversal_audit.gd) ise seçili odalarda kurulu düzeneklerle gidiş ve dönüşü sınar. Matris fiziksel cihazda baştan sona oynanmış bir test kaydı değildir.

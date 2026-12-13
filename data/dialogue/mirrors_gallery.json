@@ -2,33 +2,32 @@
   "room": "mirrors_gallery",
   "sets": {
     "reflections": [
-      {"s": "Noroi", "t": "Her camda başka bir ben var. Hepsi ölmüş."},
-      {"s": "@shilda", "t": "Onlar unuttuğun geceler. Sayıyı duvar saklıyor."},
-      {"s": "Noroi", "t": "Neden ben hatırlamıyorum?"},
-      {"s": "@shilda", "t": "Oda seni her ölümde sıfırlıyor. Beni sıfırlamıyor."},
-      {"s": "Noroi", "t": "O yüzden aynı soruyu tekrar tekrar soruyorum."},
-      {"s": "@shilda", "t": "Ben her seferinde sustum. Artık susmayacağım."},
-      {"s": "Noroi", "t": "Susmak seni mi koruyordu?"},
-      {"s": "@shilda", "t": "Seni korur sandım. Bilmezsen daha kolay kalkarsın diye."},
+      {"s": "Noroi", "t": "Her camda başka bir ben var. Hepsi düşmüş."},
+      {"s": "@shilda", "t": "Düştüğün her yer. Cam onları buz tutmuş bir su gibi saklıyor, hiç bırakmıyor."},
+      {"s": "Noroi", "t": "Hepsini hatırlıyorum. Ama neden bu kadar çoklar?"},
+      {"s": "@shilda", "t": "Çünkü hep kalktın. Ötekiler bir kez düştü."},
+      {"s": "Noroi", "t": "Bunu daha önce neden söylemedin?"},
+      {"s": "@shilda", "t": "Bilmezsen daha kolay kalkarsın sandım."},
       {"s": "Noroi", "t": "Benden saklayarak beni koruyamazsın."},
       {"s": "@shilda", "t": "Anladım. Bundan sonra ne biliyorsam söylerim."},
-      {"s": "Noroi", "t": "Sağdaki ayna sağlam kalmış. Orada konuşalım."}
+      {"s": "Noroi", "t": "İlerideki kapıyı açalım. Orada konuşmaya devam ederiz."}
     ],
     "gallery_cracks": [
       {"s": "Noroi", "t": "Bu camın çatlakları bir yüz gibi. Kadın yüzü."},
-      {"s": "@shilda", "t": "Bakma. Kendi yüzümü bu camda unuttum, görmek istemiyorum."},
+      {"s": "@shilda", "t": "Bakma. Aynalar beni çoktan göstermiyor; o yüzü bu camda unuttum."},
       {"s": "Noroi", "t": "Ben bakarsam?"},
       {"s": "@shilda", "t": "Bak. Yine de bana anlatma."},
       {"s": "Noroi", "t": "Yorgun görünüyor. Uzun süre beklemiş gibi."},
-      {"s": "@shilda", "t": "Yeter. Yürüyelim."}
+      {"s": "@shilda", "t": "Yeter. Çatlaklardan soğuk bir hava sızıyor, yürüyelim."}
     ],
     "gallery_count": [
-      {"s": "Noroi", "t": "Camların altında eski bir sayı kazınmış: 12."},
-      {"s": "@shilda", "t": "Senden önce on iki ölüm. Her biri bir camda kaldı."},
-      {"s": "Noroi", "t": "Benden önce gelenler. Hepsini sen gördün."},
-      {"s": "@shilda", "t": "Gördüm. Oda adlarını sildi, sayıyı ben kazıdım."},
-      {"s": "Noroi", "t": "Neden sayıyı bıraktın?"},
-      {"s": "@shilda", "t": "Buradan geçtikleri bilinsin diye. On iki kişi."}
+      {"s": "Noroi", "t": "Camlara çentik atılmış. Saydım: {deaths}."},
+      {"s": "Noroi", "t": "Bu benim sayım. Kim tutuyor bunu?"},
+      {"s": "@shilda", "t": "Ben. Her düşüşünde bir çentik."},
+      {"s": "Noroi", "t": "Neden sayıyorsun?"},
+      {"s": "@shilda", "t": "Çentiği tırnağımla atarım; cam ince ince gıcırdar, sayı eksik kalmaz."},
+      {"s": "Noroi", "t": "Öncekiler de sayıldı mı?"},
+      {"s": "@shilda", "t": "Seninkini kaçırmak istemedim; öncekilerin hiçbirini doğru sayamamıştım."}
     ]
   }
 }

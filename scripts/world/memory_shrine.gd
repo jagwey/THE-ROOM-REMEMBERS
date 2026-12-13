@@ -4,6 +4,7 @@ extends "res://scripts/world/sequence_shrine.gd"
 ## Yanlış sıra cezasızdır, zinciri sıfırlar. Çözüm: kalıcı bayrak + günlük kaydı + Shilda satırı.
 ## İsteğe bağlıdır; hiçbir kapıyı kilitlemez.
 
+const LorePointScript := preload("res://scripts/world/lore_point.gd")
 const TOTAL := 5
 
 ## Kronolojik sıra (S.'nin Odası duvarı bu sırayı kullanır).
@@ -14,13 +15,17 @@ const DATA := {
 		"title": "Kırık Anı: İlk Gün",
 		"year": "Ekim 1921",
 		"frags": {
-			"a": "Ekim 1921. Kapıdaki görevli adımı deftere yazdı: S., yardımcı.",
+			"a": "Ekim 1921. Kapıdaki görevli bir adı deftere yazdı.",
 			"b": "Aynı akşam bana bir anahtar ve boş bir defter verdiler.",
 			"c": "Ertesi sabah ilk sayfaya yazdım: bugün çalışmaya başladım.",
 		},
+		"post_frags": {
+			"a": "Ekim 1921. Kapıdaki görevli adımı deftere yazdı: S., yardımcı.",
+		},
 		"order": ["a", "b", "c"],
-		"body": "Ekim 1921. Araştırma Yardımcısı S. göreve başladı: kayıt, anahtar, boş defter.",
-		"line": "İlk günümü hatırlıyorum. Anahtarı kaybettim; defteri değil.",
+		"body": "Ekim 1921. Görevli bir adı deftere yazdı: kayıt, anahtar, boş defter.",
+		"post_body": "Ekim 1921. Araştırma Yardımcısı S. göreve başladı: kayıt, anahtar, boş defter.",
+		"line": "Bu kaydı biliyorum. Ama sırası değil.",
 	},
 	"decay": {
 		"title": "Kırık Anı: Sera",
@@ -72,6 +77,7 @@ const DATA := {
 	},
 }
 
+@export var post_past_lines: PackedStringArray = PackedStringArray()
 @export var memory_id: String = "uyanis"
 
 var _read: Dictionary = {}
@@ -103,11 +109,17 @@ func _ready() -> void:
 	order = ord
 	fail_line = "Sıra tutmadı. Tarihlere ve olayların sırasına bak."
 	penalize_wrong = false
+	super._ready()
+
+
+func sync_from_state() -> void:
+	if SaveManager.applying_save:
+		_read.clear()
 	if has_memory(memory_id) and not PuzzleManager.is_solved(puzzle_id):
 		PuzzleManager.mark_solved(puzzle_id)
-	super._ready()
+	super.sync_from_state()
 	if PuzzleManager.is_solved(puzzle_id):
-		for k in d.get("frags", {}):
+		for k in DATA.get(memory_id, {}).get("frags", {}):
 			_read[k] = true
 
 
@@ -121,7 +133,7 @@ func step_label(step_id: String, fallback: String) -> String:
 		return "%s · oku" % fallback
 	var d: Dictionary = DATA.get(memory_id, {})
 	var frags: Dictionary = d.get("frags", {})
-	var txt := String(frags.get(step_id, ""))
+	var txt := DialogueData.format_text(String(frags.get(step_id, "")))
 	var dot := txt.find(".")
 	if dot > 0 and dot <= 24:
 		return "Anı · %s" % txt.substr(0, dot)
@@ -133,19 +145,25 @@ func press(step_id: String, source: Node = null) -> void:
 	var frags: Dictionary = d.get("frags", {})
 	if not frags.has(step_id):
 		return
+	var raw_frag := String(frags[step_id])
+	if GameState.has_story_flag(&"shilda_past_discovered"):
+		var pfrags: Dictionary = d.get("post_frags", {})
+		if pfrags.has(step_id):
+			raw_frag = String(pfrags[step_id])
+	var fragment := DialogueData.format_text(raw_frag)
 	if PuzzleManager.is_solved(puzzle_id):
 		if not DialogueManager.is_open:
-			DialogueManager.say("Kayıt", String(frags[step_id]))
+			DialogueManager.say("Kayıt", fragment)
 		return
 	if _read.size() < frags.size():
 		var first := not _read.has(step_id)
 		_read[step_id] = true
-		DialogueManager.say("Kayıt", String(frags[step_id]))
+		DialogueManager.say("Kayıt", fragment)
 		if first and _read.size() >= frags.size():
 			DialogueManager.say("Noroi", "Üç parça da okundu. Şimdi doğru sırayla dokunmalıyım.")
 		return
 	if not DialogueManager.is_open:
-		DialogueManager.say("Kayıt", String(frags[step_id]))
+		DialogueManager.say("Kayıt", fragment)
 	super.press(step_id, source)
 
 
@@ -162,9 +180,17 @@ func _add_evidence() -> void:
 	mem[memory_id] = true
 	GameState.player_progress_knowledge["memories"] = mem
 	evidence_id = "memory_" + memory_id
-	evidence_title = String(d["title"])
-	evidence_body = String(d["body"])
+	evidence_title = DialogueData.format_text(String(d["title"]))
+	var raw_body := String(d["body"])
+	if GameState.has_story_flag(&"shilda_past_discovered") and d.has("post_body"):
+		raw_body = String(d["post_body"])
+	evidence_body = DialogueData.format_text(raw_body)
 	super._add_evidence()
 	if first:
-		DialogueManager.say(GameState.keeper_speaker_name(), String(d["line"]))
+		var keeper := GameState.keeper_speaker_name()
+		if not post_past_lines.is_empty() and GameState.has_story_flag(&"shilda_past_discovered"):
+			for line in post_past_lines:
+				LorePointScript.say_inline(line, keeper)
+		else:
+			DialogueManager.say(keeper, DialogueData.format_text(String(d["line"])))
 		DialogueManager.say("Kayıt", "Anılar %d/%d." % [count(), TOTAL])

@@ -32,7 +32,9 @@ func _ready() -> void:
 
 
 func _on_enter(b: Node) -> void:
-	if not b.is_in_group("player"):
+	if not b.is_in_group("player") or not is_visible_in_tree():
+		return
+	if b is Node2D and absf((b as Node2D).global_position.x - global_position.x) > size.x * 0.5 + 24.0:
 		return
 	_inside = true
 	b.set("invert_x", true)

@@ -2,7 +2,7 @@ extends SceneTree
 ## Milestone 2 Verification Audit: Memory Seal Points & Curse Mechanics (R2)
 ## Tests:
 ## 1. get_interact_label: "Sessiz Mühür" when curse <= 0, "Laneti Mühürle (%d%%)" when curse > 0
-## 2. on_interact with curse <= 0: Rejected with Noroi dialogue, no commit save
+## 2. on_interact with curse <= 0: Commits save, discovers seal, updates checkpoint, shows banner (FA2-015)
 ## 3. Danger checks: enemy, keeper, dialogue block seal interaction
 ## 4. on_interact with curse > 0: Absorbs curse, clears curse to 0, sets checkpoint, commits save, glow=1.0, banner
 ## 5. Rollback on commit save failure: curse restored, seal discovery rolled back, error banner
@@ -148,24 +148,33 @@ func _run() -> void:
 	check(a_seal.get_interact_label() == "Laneti Mühürle (99%)", "Curse 99.0 label is 'Laneti Mühürle (99%)'", a_seal.get_interact_label())
 
 	print("\n==================================================")
-	print("TEST SECTION 2: ZERO CURSE INTERACTION REJECTION")
+	print("TEST SECTION 2: ZERO CURSE INTERACTION COMMITS SAVE (FA2-015)")
 	print("==================================================")
 	sm.delete_all_save_files()
 	curse.curse = 0.0
 	dm.clear()
 	var s_before := _serial(save_path)
-	var cp_before: Vector2 = gs.get_checkpoint()
+	var seal_pos_zero := a_seal.global_position
 
 	a_seal.on_interact(player)
 	await _wait(0.1)
 
 	var s_after := _serial(save_path)
-	check(s_after == s_before, "Zero curse does NOT write save file", [s_before, s_after])
-	check(gs.get_checkpoint() == cp_before, "Zero curse does NOT change checkpoint")
-	check(dm.is_open, "Zero curse opens dialogue")
-	check(dm._speaker == "Noroi", "Dialogue speaker is Noroi", dm._speaker)
-	check(dm._full_line == "Kanımda aktif bir lanet yok, bu mühür yalnız lanet altındayken uyanır.", "Dialogue text matches exact canon", dm._full_line)
-	check(get_nodes_in_group("seal_banner").is_empty(), "Zero curse does NOT show seal banner")
+	check(s_after > s_before, "Zero curse commits save file (FA2-015)", [s_before, s_after])
+	check(gs.get_checkpoint().distance_to(seal_pos_zero) < 1.0, "Zero curse updates checkpoint to seal pos", gs.get_checkpoint())
+	check(gs.discovered_seals.has(&"awakening"), "Zero curse discovers seal")
+	check(not dm.is_open, "Zero curse does NOT open refusal dialogue")
+	var zero_banners := get_nodes_in_group("seal_banner")
+	check(zero_banners.size() == 1, "Zero curse shows seal banner")
+	if zero_banners.size() > 0:
+		var z_labels := zero_banners[0].find_children("*", "Label", true, false)
+		var z_title: Label = z_labels[0] if z_labels.size() > 0 else null
+		var z_sub: Label = z_labels[1] if z_labels.size() > 1 else null
+		check(z_title != null and z_title.text == "HAFIZA MÜHÜRLENDİ", "Zero curse banner title is 'HAFIZA MÜHÜRLENDİ'", z_title.text if z_title else "")
+		check(z_sub != null and z_sub.text == "Hafızam mühürlendi.", "Zero curse banner subtitle is 'Hafızam mühürlendi.'", z_sub.text if z_sub else "")
+	for b in zero_banners:
+		b.queue_free()
+	await _wait(0.05)
 	dm.clear()
 
 	print("\n==================================================")
@@ -276,6 +285,7 @@ func _run() -> void:
 	sm.force_fail_for_test = true
 
 	var s_fail_before := _serial(save_path)
+	var checkpoint_before: Vector2 = gs.get_checkpoint()
 	g_seal.on_interact(player)
 	await _wait(0.1)
 
@@ -283,6 +293,7 @@ func _run() -> void:
 	var s_fail_after := _serial(save_path)
 
 	check(s_fail_after == s_fail_before, "Failed save did not increment serial")
+	check(gs.get_checkpoint() == checkpoint_before, "Failed save preserves checkpoint")
 	check(curse.curse == 38.0, "Curse rolled back to 38.0 after failed save", curse.curse)
 	check(not gs.discovered_seals.has(&"decay_garden"), "Decay garden discovery rolled back")
 

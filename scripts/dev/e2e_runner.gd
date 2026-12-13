@@ -1,6 +1,6 @@
 extends SceneTree
 ## ==============================================================================
-## THE ROOM REMEMBERS v1.3.0 — Master E2E Opaque-Box Test Runner
+## THE ROOM REMEMBERS — Master E2E Opaque-Box Test Runner
 ##
 ## Covers all 33 Features from docs/reference/PROJECT.md § Feature Inventory across 4 Tiers:
 ## - Tier 1: Feature Coverage (Sanity & Interface Contracts for Features 1–33)
@@ -13,16 +13,17 @@ extends SceneTree
 ## & godot --headless --path . -s res://scripts/dev/e2e_runner.gd
 ## ==============================================================================
 
+var app_version := String(ProjectSettings.get_setting("application/config/version"))
 var checks: Array = []
 var current_tier: int = 1
 var current_feature: int = 0
 var main_scene_node: Node = null
 
 var tier_stats: Dictionary = {
-	1: {"name": "Tier 1: Feature Coverage", "total": 0, "passed": 0, "failed": 0, "pending": 0},
-	2: {"name": "Tier 2: Boundary & Corner", "total": 0, "passed": 0, "failed": 0, "pending": 0},
-	3: {"name": "Tier 3: Combinations & Integration", "total": 0, "passed": 0, "failed": 0, "pending": 0},
-	4: {"name": "Tier 4: Real-World Scenarios", "total": 0, "passed": 0, "failed": 0, "pending": 0},
+	1: {"name": "Tier 1: Feature Coverage", "total": 0, "passed": 0, "failed": 0, "pending": 0, "skipped": 0},
+	2: {"name": "Tier 2: Boundary & Corner", "total": 0, "passed": 0, "failed": 0, "pending": 0, "skipped": 0},
+	3: {"name": "Tier 3: Combinations & Integration", "total": 0, "passed": 0, "failed": 0, "pending": 0, "skipped": 0},
+	4: {"name": "Tier 4: Real-World Scenarios", "total": 0, "passed": 0, "failed": 0, "pending": 0, "skipped": 0},
 }
 
 
@@ -34,9 +35,12 @@ func _initialize() -> void:
 	call_deferred("_run_suite")
 
 
-func record_check(tier: int, feature_id: int, label: String, passed: bool, detail: Variant = "", pending: bool = false, milestone: String = "") -> void:
+func record_check(tier: int, feature_id: int, label: String, passed: bool, detail: Variant = "", pending: bool = false, milestone: String = "", skipped: bool = false) -> void:
 	var status_str: String = "PASS"
-	if pending:
+	if skipped:
+		status_str = "SKIP"
+		tier_stats[tier]["skipped"] += 1
+	elif pending:
 		status_str = "PENDING_IMPL"
 		tier_stats[tier]["pending"] += 1
 	elif passed:
@@ -76,7 +80,7 @@ func _read_file_text(path: String) -> String:
 
 func _run_suite() -> void:
 	print("==============================================================================")
-	print("THE ROOM REMEMBERS v1.3.0 — MASTER E2E OPAQUE-BOX TEST SUITE")
+	print("THE ROOM REMEMBERS v%s — MASTER E2E OPAQUE-BOX TEST SUITE" % app_version)
 	print("==============================================================================")
 	
 	change_scene_to_file("res://scenes/main/main.tscn")
@@ -264,7 +268,7 @@ func _run_tier_1_feature_coverage() -> void:
 	record_check(1, 14, "Save creation & state persistence", curse_persist and time_scale_reset, "curse persist=%s time_scale reset=%s" % [curse_persist, time_scale_reset], false, "M2")
 
 	# F15: Puzzle hints & room inheritance (M2)
-	var awake_room_code: String = _read_file_text("res://scripts/world/awakening_room.gd")
+	var awake_room_code: String = _read_file_text("res://scripts/story/awakening_room.gd")
 	var inherits_atmosphere: bool = awake_room_code.contains("extends \"res://scripts/world/room_atmosphere.gd\"") or awake_room_code.contains("extends RoomAtmosphere")
 	var conduit_code: String = _read_file_text("res://scripts/world/experiment_core_conduit.gd")
 	var conduit_timing_ok: bool = conduit_code.contains("experiment_vein_1") and conduit_code.contains("experiment_vein_3") and not conduit_code.contains("LEVER_HOLD_SECONDS")
@@ -288,9 +292,13 @@ func _run_tier_1_feature_coverage() -> void:
 	record_check(1, 18, "Journal typography & tabs", journal_typo_ok, "journal title autowrap & tabs verified", false, "M2")
 
 	# F19: SealCode fullscreen dim & 3x4 keypad (M2)
-	var seal_code_text: String = _read_file_text("res://scripts/ui/code_seal_base.gd")
-	var dim_covers_screen: bool = seal_code_text.contains("anchor_right = 1.0") or seal_code_text.contains("set_anchors_preset")
-	var keypad_3x4: bool = seal_code_text.contains("columns = 3") or seal_code_text.contains("KEYPAD")
+	var seal_code_text := _read_file_text("res://scripts/world/code_seal_base.gd")
+	var hud := get_first_node_in_group("hud")
+	var seal_panel := hud.get_node_or_null("SafeArea/SealCode") if hud else null
+	var dim := seal_panel.get_node_or_null("Dim") as ColorRect if seal_panel else null
+	var keypad := seal_panel.find_child("Keypad", true, false) as GridContainer if seal_panel else null
+	var dim_covers_screen := dim != null and dim.anchor_left == 0.0 and dim.anchor_top == 0.0 and dim.anchor_right == 1.0 and dim.anchor_bottom == 1.0
+	var keypad_3x4 := seal_code_text.contains("await hud.prompt_seal_code()") and keypad != null and keypad.columns == 3 and keypad.get_child_count() == 12
 	record_check(1, 19, "SealCode fullscreen dim & 3x4 keypad", dim_covers_screen and keypad_3x4, "fullscreen dim=%s 3x4 keypad=%s" % [dim_covers_screen, keypad_3x4], false, "M2")
 
 	# F20: Android system back navigation (M2)
@@ -390,21 +398,24 @@ func _run_tier_1_feature_coverage() -> void:
 	record_check(1, 31, "POCO X6 Pro 5G Android APK build & test", arm64_enabled and package_name_ok, "arm64 enabled=%s package name=%s" % [arm64_enabled, package_name_ok], false, "M4")
 
 	# F32: Versioning & export configuration (M5)
-	var ver_re := RegEx.create_from_string('config/version="(\\d+\\.\\d+\\.\\d+)"')
-	var ver_m := ver_re.search(proj_cfg)
-	var app_ver: String = ver_m.get_string(1) if ver_m else ""
-	var code_re := RegEx.create_from_string("version/code=(\\d+)")
-	var code_m := code_re.search(exp_presets)
-	var app_code: int = int(code_m.get_string(1)) if code_m else 0
-	var godot_v111: bool = not app_ver.is_empty()
-	var preset_v111: bool = godot_v111 and exp_presets.contains('version/name="%s"' % app_ver) and app_code >= 44 and exp_presets.contains("TheRoomRemembers-%s-android-arm64.apk" % app_ver)
-	var gradle_on: bool = exp_presets.contains("gradle_build/use_gradle_build=true")
-	var mono_icon: bool = exp_presets.contains('launcher_icons/adaptive_monochrome_432x432="res://assets/icon/icon_foreground.png"')
-	var manifest := _read_file_text("res://android/build/src/main/AndroidManifest.xml")
-	var startup_ok: bool = manifest.contains('android:authorities="${applicationId}.androidx-startup"') and manifest.contains("androidx.startup.InitializationProvider")
-	var themed_ok: bool = FileAccess.file_exists("res://android/build/res/mipmap-anydpi-v26/themed_icon.xml")
-	var build_ver := _read_file_text("res://android/.build_version").strip_edges()
-	record_check(1, 32, "Versioning & export configuration", godot_v111 and preset_v111 and gradle_on and mono_icon and startup_ok and themed_ok and build_ver == "4.7.2.stable", "version %s code %d gradle mono=%s startup=%s themed=%s build=%s" % [app_ver, app_code, mono_icon, startup_ok, themed_ok, build_ver], false, "M5")
+	if not DirAccess.dir_exists_absolute("res://android/build"):
+		record_check(1, 32, "Versioning & export configuration", false, "android/build template missing", false, "M5", true)
+	else:
+		var ver_re := RegEx.create_from_string('config/version="(\\d+\\.\\d+\\.\\d+)"')
+		var ver_m := ver_re.search(proj_cfg)
+		var app_ver: String = ver_m.get_string(1) if ver_m else ""
+		var code_re := RegEx.create_from_string("version/code=(\\d+)")
+		var code_m := code_re.search(exp_presets)
+		var app_code: int = int(code_m.get_string(1)) if code_m else 0
+		var godot_v111: bool = not app_ver.is_empty()
+		var preset_v111: bool = godot_v111 and exp_presets.contains('version/name="%s"' % app_ver) and app_code >= 44 and exp_presets.contains("TheRoomRemembers-%s-android-arm64.apk" % app_ver)
+		var gradle_on: bool = exp_presets.contains("gradle_build/use_gradle_build=true")
+		var mono_icon: bool = exp_presets.contains('launcher_icons/adaptive_monochrome_432x432="res://assets/icon/icon_foreground.png"')
+		var manifest := _read_file_text("res://android/build/src/main/AndroidManifest.xml")
+		var startup_ok: bool = manifest.contains('android:authorities="${applicationId}.androidx-startup"') and manifest.contains("androidx.startup.InitializationProvider")
+		var themed_ok: bool = FileAccess.file_exists("res://android/build/res/mipmap-anydpi-v26/themed_icon.xml")
+		var build_ver := _read_file_text("res://android/.build_version").strip_edges()
+		record_check(1, 32, "Versioning & export configuration", godot_v111 and preset_v111 and gradle_on and mono_icon and startup_ok and themed_ok and build_ver == "4.7.2.stable", "version %s code %d gradle mono=%s startup=%s themed=%s build=%s" % [app_ver, app_code, mono_icon, startup_ok, themed_ok, build_ver], false, "M5")
 
 	# F33: Git commit, tag, and GitHub Release (M5)
 	var git_clean: bool = FileAccess.file_exists("res://docs/reference/PROJECT.md") and FileAccess.file_exists("res://docs/testing/TEST_INFRA.md")
@@ -577,12 +588,13 @@ func _run_tier_3_combinations() -> void:
 
 	# T3-03: Full game state fidelity roundtrip across save/load
 	if sm != null and sm.has_method("save_game") and sm.has_method("load_game"):
-		gs.player_progress_knowledge["qa_roundtrip_key"] = "v1.3.0_integrity"
+		var roundtrip_key := "v%s_integrity" % app_version
+		gs.player_progress_knowledge["qa_roundtrip_key"] = roundtrip_key
 		gs.player_progress_knowledge["deaths"] = 42
 		sm.save_game()
 		gs.player_progress_knowledge.erase("qa_roundtrip_key")
 		var loaded: bool = bool(sm.load_game(false))
-		var state_matched: bool = loaded and gs.player_progress_knowledge.get("qa_roundtrip_key", "") == "v1.3.0_integrity" and int(gs.player_progress_knowledge.get("deaths", 0)) == 42
+		var state_matched: bool = loaded and gs.player_progress_knowledge.get("qa_roundtrip_key", "") == roundtrip_key and int(gs.player_progress_knowledge.get("deaths", 0)) == 42
 		record_check(3, 14, "T3-03 Save/Load full state fidelity roundtrip", state_matched, "progress knowledge and death count 100% restored")
 	else:
 		record_check(3, 14, "T3-03 Save/Load full state fidelity roundtrip", false, "SaveManager null or missing methods")
@@ -728,7 +740,7 @@ func _run_tier_4_scenarios() -> void:
 			missing_rooms.append(rid)
 	record_check(4, 30, "T4-03 47-room topology and scene instantiation", rm._rooms.size() == 47 and missing_rooms.is_empty(), "all 47 rooms registered and reachable (%d)" % rm._rooms.size())
 
-	# T4-08: Ana yol 01→40: tüm bulmacalar çözülünce kapı grafiği awakening'den core'a kadar 40 odayı bağlar.
+	# T4-08: Kilitler açılınca Uyanış'tan Çekirdek'e ve tüm yan odalara kapılarla ulaşılır.
 	var snap_puz: Dictionary = (gs.world_memory_state.get("puzzles", {}) as Dictionary).duplicate(true)
 	var snap_prog: Dictionary = gs.player_progress_knowledge.duplicate(true)
 	for ab in ["ability_soul_slash", "ability_shadow_dash", "ability_dash", "ability_double_jump"]:
@@ -747,7 +759,7 @@ func _run_tier_4_scenarios() -> void:
 	for rid_w in rm.ROOM_ORDER:
 		if not walk_seen.has(String(rid_w)):
 			walk_unreached.append(String(rid_w))
-	record_check(4, 30, "T4-08 Main path 01->40 reaches core via unlocked doors", walk_unreached.is_empty() and walk_seen.has("core"), "unreached=%s" % [walk_unreached])
+	record_check(4, 30, "T4-08 Unlocked doors connect Awakening to Core and all side rooms", walk_unreached.is_empty() and walk_seen.has("core"), "unreached=%s" % [walk_unreached])
 	record_check(4, 30, "T4-08b S room locked with 7 nooks, opens with 8", not seen7.has("awakening_s_room") and walk_seen.has("awakening_s_room"), "7 nooks reach=%s, 8 nooks reach=%s" % [seen7.has("awakening_s_room"), walk_seen.has("awakening_s_room")])
 	gs.world_memory_state["puzzles"] = snap_puz
 	gs.player_progress_knowledge = snap_prog
@@ -813,25 +825,28 @@ func _print_and_save_summary() -> void:
 	var total_passed: int = 0
 	var total_failed: int = 0
 	var total_pending: int = 0
+	var total_skipped: int = 0
 	
 	for tier in [1, 2, 3, 4]:
 		var st: Dictionary = tier_stats[tier]
-		print("  %s: %d Total | %d Passed | %d Failed | %d Pending" % [st["name"], st["total"], st["passed"], st["failed"], st["pending"]])
+		print("  %s: %d Total | %d Passed | %d Failed | %d Pending | %d Skipped" % [st["name"], st["total"], st["passed"], st["failed"], st["pending"], st["skipped"]])
 		total_passed += int(st["passed"])
 		total_failed += int(st["failed"])
 		total_pending += int(st["pending"])
+		total_skipped += int(st["skipped"])
 	
 	print("------------------------------------------------------------------------------")
-	print("OVERALL TOTAL: %d | PASSED: %d | FAILED: %d | PENDING IMPLEMENTATION: %d" % [total_checks, total_passed, total_failed, total_pending])
+	print("OVERALL TOTAL: %d | PASSED: %d | FAILED: %d | PENDING IMPLEMENTATION: %d | SKIPPED: %d" % [total_checks, total_passed, total_failed, total_pending, total_skipped])
 	print("==============================================================================")
 	
 	var report: Dictionary = {
 		"timestamp": Time.get_datetime_string_from_system(true),
-		"suite": "THE ROOM REMEMBERS v1.3.0 E2E Master Suite",
+		"suite": "THE ROOM REMEMBERS v%s E2E Master Suite" % app_version,
 		"total_checks": total_checks,
 		"passed": total_passed,
 		"failed": total_failed,
 		"pending_implementation": total_pending,
+		"skipped": total_skipped,
 		"tier_stats": tier_stats,
 		"checks": checks
 	}
@@ -853,7 +868,7 @@ func _print_and_save_summary() -> void:
 	if milestone_filter != "":
 		exit_failures = 0
 		for c in checks:
-			if String(c.get("milestone", "")).to_upper() == milestone_filter and not c.get("passed", false):
+			if String(c.get("milestone", "")).to_upper() == milestone_filter and c["status"] != "SKIP" and not c.get("passed", false):
 				exit_failures += 1
 		print("Milestone %s evaluation: %d failures in scope" % [milestone_filter, exit_failures])
 	

@@ -15,6 +15,8 @@ extends StaticBody2D
 @onready var sprite: Sprite2D = $Sprite2D
 
 var _hint_cooldown: float = 0.0
+var _closed_scale: Vector2
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -24,8 +26,14 @@ func _ready() -> void:
 	GameState.world_flag_changed.connect(_on_flag)
 	PuzzleManager.puzzle_solved.connect(_on_puzzle)
 	CorpseManager.corpses_changed.connect(_on_corpses_changed)
-	_apply(_is_open())
+	if sprite:
+		_closed_scale = sprite.scale
+	sync_from_state()
 	call_deferred("_check_burn")
+
+
+func sync_from_state() -> void:
+	_apply(_is_open(), false)
 
 
 func _is_open() -> bool:
@@ -79,18 +87,22 @@ func _check_burn() -> void:
 		SaveManager.save_game()
 
 
-func _apply(open: bool) -> void:
+func _apply(open: bool, animate := true) -> void:
+	RoomManager.set_room_layer(self, 0 if open else 1)
+	if _fade and _fade.is_valid():
+		_fade.kill()
 	if shape:
 		shape.set_deferred("disabled", open)
-	if open and visible and is_inside_tree() and sprite:
+	if animate and open and is_visible_in_tree() and sprite:
 		# Canlı açılış: sarmaşık yukarı çekilip solar.
-		var tw := create_tween().set_parallel(true)
-		tw.tween_property(sprite, "scale:y", 0.1, 0.7)
-		tw.tween_property(sprite, "modulate:a", 0.0, 0.7)
-		tw.chain().tween_callback(func() -> void: visible = false)
+		_fade = create_tween().set_parallel(true)
+		_fade.tween_property(sprite, "scale:y", 0.1, 0.7)
+		_fade.tween_property(sprite, "modulate:a", 0.0, 0.7)
+		_fade.chain().tween_callback(hide)
 		return
 	visible = not open
 	if sprite:
+		sprite.scale = _closed_scale
 		sprite.modulate = Color(1, 1, 1, 0.0) if open else Color(0.55, 0.7, 0.45, 1.0)
 
 
@@ -103,7 +115,7 @@ func receive_sword_hit(_from: Node, _dir: float, _combo: int) -> void:
 	if _is_open() or _hint_cooldown > 0.0:
 		return
 	_hint_cooldown = 4.0
-	DialogueManager.say("Noroi", "Kılıç işe yaramıyor. Bu sarmaşık çiçekten korkar.")
+	DialogueManager.say("Noroi", "Kılıç işlemiyor. Yalnız çiçekli bir beden bu kökü yakar.")
 
 
 func _pulse_open() -> void:

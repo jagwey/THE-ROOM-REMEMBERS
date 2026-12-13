@@ -33,10 +33,15 @@ var _list_offset: int = 0
 
 ## Ceset dönüşümü iz türlerinin Türkçe adları; bilinmeyen tür "İz".
 const TRACE_KIND_TR := {"flower": "Çiçek İzi", "silhouette": "Silüet İzi", "stain": "Leke İzi"}
-## AN3-012: BookRoot 482x320 = atlasın 2.5 katı (193x128 oranı korunur, 360 taban yüksekliğe sığar).
-const JOURNAL_ATLAS := Rect2(63, 2, 193, 128)
-const INK := Color(0.239, 0.071, 0.125)
-const INK_SOFT := Color(0.36, 0.17, 0.22)
+const INK := Palette.DARK_RED
+const INK_SOFT := Palette.STONE
+
+
+func apply_text_size_setting() -> void:
+	UiTheme.apply_label(detail_body, UiTheme.scaled(UiTheme.BODY))
+	UiTheme.apply_label(empty_label, UiTheme.scaled(UiTheme.BODY))
+	for item in entry_list.get_children():
+		UiTheme.apply_label(item, UiTheme.scaled(UiTheme.BODY if item is Button else UiTheme.HINT))
 
 
 func _ready() -> void:
@@ -44,36 +49,25 @@ func _ready() -> void:
 	visible = false
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var atlas := AtlasTexture.new()
-	atlas.atlas = load("res://assets/panels/journal.png")
-	atlas.region = JOURNAL_ATLAS
-	book_art.texture = atlas
-	book_art.stretch_mode = TextureRect.STRETCH_SCALE
-	book_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	$Dim.color = Color(Palette.VOID, 0.78)
+	book_art.texture = preload("res://assets/ui/journal_book.png")
 	# Parşömen üstü koyu bordo mürekkep (yüksek kontrast).
 	list_title.add_theme_color_override("font_color", INK)
 	detail_title.add_theme_color_override("font_color", INK)
 	detail_body.add_theme_color_override("default_color", INK)
-	detail_body.add_theme_constant_override("line_separation", 4)
 	empty_label.add_theme_color_override("font_color", INK_SOFT)
 	UiTheme.apply_label(list_title, UiTheme.SPEAKER, true)
 	UiTheme.apply_label(detail_title, UiTheme.HINT, true)
 	detail_title.max_lines_visible = 2
 	detail_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UiTheme.apply_label(detail_body, UiTheme.BODY, false)
-	detail_body.add_theme_constant_override("line_separation", 4)
-	detail_body.add_theme_color_override("default_color", INK)
-	UiTheme.apply_label(empty_label, UiTheme.BODY, false)
+	apply_text_size_setting()
 	for tab in [tab_gunluk, tab_notlar, tab_izler, tab_harita, tab_menu, btn_close]:
 		if tab:
 			GothicModalPanel.style_button(tab, UiTheme.HINT)
 			tab.custom_minimum_size.y = 28.0
 	for tab in [tab_gunluk, tab_notlar, tab_izler, tab_harita, tab_menu]:
-		var on := StyleBoxFlat.new()
-		on.bg_color = Palette.DARK_RED
-		on.border_color = Palette.IVORY
-		on.set_border_width_all(2)
-		tab.add_theme_stylebox_override("disabled", on)
+		tab.pressed.connect(func(): AudioManager.play_sfx(&"ui_click", -6.0))
+		tab.add_theme_stylebox_override("disabled", tab.get_theme_stylebox("pressed"))
 		tab.add_theme_color_override("font_disabled_color", Palette.IVORY)
 	map_view.visible = false
 	tab_menu.hide()
@@ -136,7 +130,9 @@ func open_journal() -> void:
 
 func _open_page(section: String) -> void:
 	GameState.player_progress_knowledge["journal_unlocked"] = true
-	show()
+	if not visible:
+		show()
+		UiTheme.animate_open($BookRoot)
 	UiGate.set_journal(true)
 	_show_section(section)
 	btn_close.grab_focus()
@@ -210,6 +206,7 @@ func _show_section(section: String) -> void:
 	_rebuild_list()
 	if section == "izler":
 		_add_stats_row()
+	scroll.size_flags_vertical = Control.SIZE_FILL if _entries.is_empty() else Control.SIZE_EXPAND_FILL
 	if _entries.is_empty():
 		detail_title.text = ""
 		detail_body.text = ""
@@ -238,13 +235,9 @@ func _rebuild_list() -> void:
 		b.custom_minimum_size = Vector2(148, 26)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_ALL
-		UiTheme.apply_label(b, UiTheme.BODY, false)
-		for col in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(col, INK)
-		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		b.add_theme_stylebox_override("hover", _entry_box(0.10))
-		b.add_theme_stylebox_override("pressed", _entry_box(0.28))
-		b.add_theme_stylebox_override("focus", _entry_box(0.16))
+		b.theme_type_variation = &"BookEntry"
+		b.toggle_mode = true
+		UiTheme.apply_label(b, UiTheme.scaled(UiTheme.BODY))
 		b.pressed.connect(_on_entry_selected.bind(i))
 		entry_list.add_child(b)
 
@@ -257,7 +250,7 @@ func _add_stats_row() -> void:
 	l.custom_minimum_size = Vector2(148, 0)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_color_override("font_color", INK_SOFT)
-	UiTheme.apply_label(l, UiTheme.HINT, false)
+	UiTheme.apply_label(l, UiTheme.scaled(UiTheme.HINT))
 	entry_list.add_child(l)
 	entry_list.move_child(l, 0)
 	_list_offset = 1
@@ -273,7 +266,7 @@ func _on_entry_selected(index: int) -> void:
 	for i in entry_list.get_child_count():
 		var b := entry_list.get_child(i) as Button
 		if b:
-			b.add_theme_stylebox_override("normal", _entry_box(0.22) if i - _list_offset == index else StyleBoxEmpty.new())
+			b.set_pressed_no_signal(i - _list_offset == index)
 	var raw_title := String(n.get("title", ""))
 	var raw_body := String(n.get("body", ""))
 	if not GameState.is_shilda_named():
@@ -285,7 +278,7 @@ func _on_entry_selected(index: int) -> void:
 		raw_title = raw_title.replace("Shilda", "Gölge")
 	detail_title.text = raw_title
 	detail_body.text = raw_body
-	detail_body.scroll_to_line(0)
+	scroll.scroll_vertical = 0
 
 
 func _tab_base_text(id: String) -> String:
@@ -303,12 +296,7 @@ func _highlight_tabs() -> void:
 		var id: String = pair[1]
 		if id not in ["harita", "menu"]:
 			btn.text = _tab_base_text(id) + (" •" if id != _section and GameState.journal_unseen(id) > 0 else "")
-		if id == _section:
-			btn.modulate = Color.WHITE
-			btn.disabled = true
-		else:
-			btn.modulate = Color(1, 1, 1, 1)
-			btn.disabled = false
+		btn.disabled = id == _section
 
 
 func _append_world_traces(notes: Array) -> void:
@@ -317,8 +305,14 @@ func _append_world_traces(notes: Array) -> void:
 		notes.append({"title": "Yarık", "body": "Zemin yalan söyledi. Oda bunu hatırlıyor."})
 	if bool(flags.get("awakening_door_opened", false)):
 		notes.append({"title": "Ağırlık", "body": "Bir beden plakaya yetti. Yol açıldı."})
-	if bool(flags.get("awakening_crystal_cracked", false)):
-		notes.append({"title": "314", "body": "Mühür, hatırladığım sayıyla açıldı."})
+	var codes: Dictionary = GameState.player_progress_knowledge.get("memory_codes", {})
+	if codes.has("awakening_passage"):
+		notes.append({"title": "Geçit: 3-1-4", "body": "Yarıktaki yankı halkaların sırasını fısıldadı."})
+	var seal_solved := PuzzleManager.is_solved(&"awakening_memory_code")
+	var digits := PackedStringArray()
+	for digit in GameState.SEAL_CODE:
+		digits.append(digit if seal_solved or GameState.has_seal_digit(digit) else "?")
+	notes.append({"title": "Mühür: " + "-".join(digits), "body": "İzler balkondaki mercekte, mahzendeki tablette ve yatakta."})
 	for t in GameState.world_memory_state.get("traces", []):
 		if t is Dictionary:
 			notes.append({
@@ -331,15 +325,3 @@ func _append_world_traces(notes: Array) -> void:
 			"title": "Parçalanmış Ruhlar %d/%d" % [SoulManager.collected_count(), SoulManager.total_count()],
 			"body": "\n".join(SoulManager.journal_lines()),
 		})
-
-
-func _entry_box(alpha: float) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.45, 0.12, 0.2, alpha)
-	sb.border_color = Color(INK, 0.8)
-	sb.set_border_width_all(1)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
-	return sb

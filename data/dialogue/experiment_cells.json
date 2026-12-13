@@ -3,11 +3,11 @@
   "sets": {
     "cells_glimpse": [
       {"s": "Noroi", "t": "Üç hücre, üç kayıt. Hiçbirinde kimse kalmamış."},
-      {"s": "@shilda", "t": "Bunlar ölenlerin hücreleri. Kaçan olmadı."},
+      {"s": "@shilda", "t": "Bunlar ölen deneklerin hücreleri; camlarda hâlâ nefes buğusunun izi var."},
       {"s": "Noroi", "t": "Ben de kaçamadım."},
       {"s": "@shilda", "t": "Ama hâlâ deniyorsun. Onlar bırakmıştı."},
-      {"s": "Noroi", "t": "Bırakmadım diye çıkabileceğim kesin değil."},
-      {"s": "@shilda", "t": "Kesin değil. Ama duranların hepsi burada kaldı."}
+      {"s": "Noroi", "t": "Denemek, çıkacağım anlamına gelmiyor."},
+      {"s": "@shilda", "t": "Gelmiyor. Ama duranların hepsi burada kaldı, demir kapıların ardında."}
     ]
   }
 }

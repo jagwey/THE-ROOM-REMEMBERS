@@ -1,5 +1,5 @@
 extends Area2D
-## Mühür odası nişi — geçitteki yankı kodunu hatırlatır (yedek, mühür UI'sına girmeden).
+## Mühür odası nişi eksik ipucunun bulunduğu yeri hatırlatır.
 
 func _ready() -> void:
 	collision_layer = 8
@@ -11,20 +11,9 @@ func _ready() -> void:
 func on_interact(_by: Node) -> void:
 	if PuzzleManager.is_solved(&"awakening_memory_code"):
 		DialogueManager.say("Noroi", "Mühür zaten açık.")
-		return
-	## Aynı hayatta duyulan yankı ile önceki hayattan kalan sezgi ayrılır (code_seal_base ile aynı kural).
-	match GameState.memory_code_reaction("awakening"):
-		&"same_life":
-			DialogueManager.say("Noroi", "Yarıktaki yankı üç, bir, dört dedi; mührü bununla açacağım.")
-			return
-		&"past_life":
-			DialogueManager.say("Noroi", "Oyuğa bakınca aklıma üç hane geliyor: 3-1-4.")
-			DialogueManager.say("Noroi", "Bunu ne zaman duydum, hatırlamıyorum.")
-			return
-	var seen: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
-	if seen.has("awakening_rift_echo"):
-		GameState.learn_memory_code("awakening", "314")
-		SaveManager.save_game()
-		DialogueManager.say("Noroi", "Yankıyı yeniden duydum: 3-1-4. Mühre bunu yazacağım.")
-		return
-	DialogueManager.say("Noroi", "Önce geçitteki taşın yankısını dinlemeliyim.")
+	elif not GameState.has_seal_digit("7"):
+		DialogueManager.say("Noroi", "Balkondaki mercek bir şey saklıyor.")
+	elif not GameState.has_seal_digit("2") or not GameState.has_seal_digit("5"):
+		DialogueManager.say("Noroi", "Mahzendeki tablet ve yatak hâlâ konuşmadı.")
+	else:
+		DialogueManager.say("Noroi", "Üç haneyi biliyorsun. Bulduğun sırayla gir.")

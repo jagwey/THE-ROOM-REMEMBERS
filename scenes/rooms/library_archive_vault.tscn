@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/echo_altar.gd" id="altar"]
@@ -10,9 +10,10 @@
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/echo_trial.gd" id="trial"]
-[ext_resource type="Texture2D" path="res://assets/layers/bookshelf.png" id="decor_0"]
-[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="decor_1"]
-[ext_resource type="Texture2D" path="res://assets/layers/column.png" id="decor_2"]
+[ext_resource type="Texture2D" path="res://assets/layers/column.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/layers/arch.png" id="w3d_1"]
+[ext_resource type="Texture2D" path="res://assets/layers/books.png" id="w3d_2"]
+[ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_3"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(32, 88)
@@ -39,28 +40,39 @@ doors = [{"x": 40.0, "to": "library_upper_stacks", "spawn": "from_library_archiv
 position = Vector2(640, 288)
 
 [node name="Decor" type="Node2D" parent="."]
+z_index = -1
 
-[node name="ShelfL" type="Sprite2D" parent="Decor"]
+[node name="ColumnL" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(545, 229)
-texture = ExtResource("decor_0")
+position = Vector2(530, 236)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("w3d_0")
 
-[node name="ShelfR" type="Sprite2D" parent="Decor"]
+[node name="VaultArch" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(622, 229)
-texture = ExtResource("decor_0")
+position = Vector2(590, 236)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("w3d_1")
+modulate = Color(0.7, 0.66, 0.78, 1)
+
+[node name="ColumnR" type="Sprite2D" parent="Decor"]
+texture_filter = 0
+position = Vector2(650, 236)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("w3d_0")
 flip_h = true
 
 [node name="FloorBooks" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(590, 272)
-scale = Vector2(0.55, 0.55)
-texture = ExtResource("decor_1")
+position = Vector2(590, 274)
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("w3d_2")
 
-[node name="Column" type="Sprite2D" parent="Decor"]
+[node name="VaultChains" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(775, 229)
-texture = ExtResource("decor_2")
+position = Vector2(790, 37)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("w3d_3")
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -70,9 +82,9 @@ script = ExtResource("lore")
 lore_id = &"vault_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Kayıt defteri, ilk sayfa: “Mühür 1927 Nisan'ında vuruldu.”", "Noroi|Kenarda: “Kadranlar ay sayar. Ocak bir, Aralık on iki.”")
-evidence_title = "Kayıt Defteri, Birinci Sayfa"
-evidence_body = "Mühür Nisan'da vuruldu. Kadranlar ay numarası ister: Ocak bir, Aralık on iki."
+lines = PackedStringArray("Kayıt|Nisan 1927: Kurucu Çekirdek'i mühürledi. Bize «koruma» dedi; inandım. — S.", "Kayıt|S. her şeyi ayla yazardı. Kasanın kadranları da ay ister.")
+evidence_title = "Kayıt Defteri, Nisan 1927"
+evidence_body = "Nisan 1927: Kurucu Çekirdek'i mühürledi. S. her şeyi ayla yazardı; kasanın kadranları da ay ister."
 evidence_section = "izler"
 
 [node name="VaultThorn" type="Area2D" parent="Interactive"]
@@ -113,9 +125,9 @@ script = ExtResource("lore")
 lore_id = &"vault_2"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|İkinci sayfa: “Kayıt Kasım'da kapatıldı. Son iş Temmuz'da düzeltildi.”", "Noroi|Altı çizili: “Sıra, ayların akışıdır; defterin sırası değil.”")
-evidence_title = "Kayıt Defteri, İkinci Sayfa"
-evidence_body = "Kayıt Kasım'da kapatıldı; «Son» işi Temmuz'da düzeltildi. Sıra ayların akışıdır."
+lines = PackedStringArray("Kayıt|Temmuz, sanırım. Son satırı düzelttim; içeride takvim tutmak zorlaşıyor.")
+evidence_title = "Kayıt Defteri, Temmuz 1927"
+evidence_body = "Temmuz: S. son satırı düzeltti; içeride takvim tutmak zorlaşıyor."
 evidence_section = "izler"
 
 [node name="VaultEcho" type="Area2D" parent="Interactive"]
@@ -126,7 +138,7 @@ collision_mask = 0
 monitoring = false
 monitorable = true
 puzzle_id = &"library_archive_vault_echo"
-intro_text = "Sunağa dokun, plakada bekle. Yankın tartıyı tutsun."
+intro_text = "Sunağa dokun, plakada bekle. Yankın plakayı tutsun."
 solved_text = "Yankı plakayı tutuyor."
 switch_kinds = PackedStringArray("plate")
 switch_positions = PackedVector2Array(150, 32)
@@ -145,9 +157,9 @@ script = ExtResource("lore")
 lore_id = &"vault_3"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üçüncü sayfa: “Her kadran bir işin ayını tutar: Mühür, Kayıt, Son.”", "Noroi|Raflar da aynı adları taşıyor. En eski ay ilk açılır herhalde.")
-evidence_title = "Kayıt Defteri, Üçüncü Sayfa"
-evidence_body = "Üç ad: Mühür, Kayıt, Son. Kadranlar bu sırayla ay ister; raflar tarih sırasıyla açılır."
+lines = PackedStringArray("Kayıt|Kasım, saydığım kadarıyla; kaydı kapattım. Okuyacak kimse kalmadı.", "Kayıt|Son satır S.'nin el yazısıyla: «Kimse gelmezse, saymaya devam ederim.»")
+evidence_title = "Kayıt Defteri, Kasım 1927"
+evidence_body = "Kasım: S. kaydı kapattı. Son satır: «Kimse gelmezse, saymaya devam ederim.» Raflar tarih sırasıyla açılır."
 evidence_section = "izler"
 
 [node name="VaultDials" type="Node2D" parent="Interactive"]
@@ -185,7 +197,7 @@ fail_line = "Yanlış raf. Kasa kilitlendi."
 success_line = "Raflar tarihe göre sıralandı. Kasa açıldı."
 evidence_id = "ev_vault_shilda_1927"
 evidence_title = "S.'nin 1927 Kaydı"
-evidence_body = "1927: Araştırma Yardımcısı S. son satırı kendi eliyle ekledi: kütüphane unutmaz, ben de unutmayacağım."
+evidence_body = "Nisan'da mühür, Temmuz'da son düzeltme, Kasım'da kapanış. S.: «Kimse gelmezse, saymaya devam ederim.»"
 require_live = PackedStringArray("library_archive_vault_corpse", "library_archive_vault_echo", "library_archive_vault_dials")
 require_line = "Kasa hâlâ ağırlık ve kadran bekliyor."
 

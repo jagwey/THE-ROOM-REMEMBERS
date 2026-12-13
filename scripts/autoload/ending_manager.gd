@@ -10,6 +10,7 @@ var current: Ending = Ending.NONE
 ## Son tetiklenen final — dizi sonrası current sıfırlansa da smoke/UI doğrulayabilsin.
 var last_ending: Ending = Ending.NONE
 var _locked: bool = false
+var _generation := 0
 
 
 ## Final için: çekirdek mührü çözülmüş, iki mühür parçası toplanmış, Ruh Kesimi açık.
@@ -46,6 +47,7 @@ func final_variant() -> StringName:
 
 
 func reset_for_smoke() -> void:
+	_generation += 1
 	_locked = false
 	current = Ending.NONE
 	last_ending = Ending.NONE
@@ -56,15 +58,22 @@ func reset_for_smoke() -> void:
 func trigger(ending: Ending, fast: bool = false) -> void:
 	if _locked or ending == Ending.NONE:
 		return
+	var generation := _generation
 	_locked = true
 	current = ending
 	last_ending = ending
+	## Final diyalogları arasında oynanış girdisini ve HUD'u kapalı tut.
+	UiGate.set_ending(true)
 	var id: StringName = &"part_one"
 	var seen: Array = GameState.player_progress_knowledge["endings_seen"]
 	if not seen.has(String(id)):
 		seen.append(String(id))
 	ending_reached.emit(id)
+	if generation != _generation:
+		return
 	await FinalSequence.new().play(get_tree(), fast)
+	if generation != _generation:
+		return
 	_locked = false
 	current = Ending.NONE
 	UiGate.set_ending(false)

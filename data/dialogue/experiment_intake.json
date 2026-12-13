@@ -2,41 +2,43 @@
   "room": "experiment_intake",
   "sets": {
     "file": [
-      {"s": "Noroi", "t": "Kabul kaydı: yıl 1995, numara Denek 14."},
-      {"s": "Noroi", "t": "Eşyalar: cep saati, kurumuş çiçek, kazınmış bir ad."},
-      {"s": "@shilda", "t": "O çiçek benimdi. Cebine ben koydum."},
-      {"s": "Noroi", "t": "Demek bu kapıdan kendi ayaklarımla girdim. Unutmuşum."},
-      {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı. Bunu neden yaptım?"},
-      {"s": "@shilda", "t": "Bilmiyorum. Kapıdan geçtiğinde buradaydım, tek bildiğim bu."},
+      {"s": "Noroi", "t": "Terminal şeridi: Kabul 1995, Denek 14. Kaynak: Ses ve Hafıza Kliniği."},
+      {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık fotoğraf, bir defter."},
+      {"s": "Noroi", "t": "Ek işlem: göğüs, sol. Kabul işlemi: hafıza sıfırlandı."},
+      {"s": "@shilda", "t": "Çiçek listede yok. Cebine sonra ben koydum, seradan."},
+      {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı."},
+      {"s": "Noroi", "t": "Bunu imzaladığımı hatırlamıyorum."},
+      {"s": "@shilda", "t": "Kabul işleminden sonra kimse hatırlamaz."},
       {"s": "Noroi", "t": "Peki neden çiçek? Neden cebime?"},
-      {"s": "@shilda", "t": "Bir şey seninle kalsın diye. Unutsan bile sende dursun."},
+      {"s": "@shilda", "t": "O çiçek benimdi. Seradan kopardım, sapı hâlâ ıslak toprak kokuyordu."},
+      {"s": "@shilda", "t": "Bir şey seninle kalsın diye. Unutsan bile cebinde dursun."},
       {"s": "Noroi", "t": "Son hane: sekiz."}
     ],
     "coat": [
       {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı var."},
       {"s": "Noroi", "t": "Denek 14'ün eşyası, yani benim."},
       {"s": "Noroi", "t": "Palto tam bedenime göre. Yakası hâlâ özenle katlı."},
-      {"s": "@shilda", "t": "Kabul günü ben katlamıştım. Üşümezsin diye."},
-      {"s": "Noroi", "t": "Gölgeler palto katlamaz."},
-      {"s": "@shilda", "t": "Gölgeyken de katlanır. Uzun sürer, o kadar."},
-      {"s": "@shilda", "t": "Dosyayı imzalayan adını kazıtmış. Sadece bir iz kalmış."},
+      {"s": "Noroi", "t": "Paltoyu sen mi katladın? Gölgeler palto katlamaz."},
+      {"s": "@shilda", "t": "Bana Gölge diyen sensin. Ben hâlâ paltoyu katlarım."},
+      {"s": "@shilda", "t": "Kabul günü katlamıştım; yünü ıslaktı, kapaktan içeri soğuk hava giriyordu."},
+      {"s": "@shilda", "t": "Dosyadaki imza alanını biri kazımış; kâğıt orada incelmiş, ışığı geçiriyor."},
       {"s": "Noroi", "t": "Ötedeki devre odası beni tanıyor olmalı."}
     ],
     "intake_ledger": [
       {"s": "Noroi", "t": "Bu kabul defterinde on üç satır dolu. On dördüncüsü benim."},
       {"s": "Noroi", "t": "Önceki on üç denekten hiçbirinin çıkış kaydı yok."},
-      {"s": "@shilda", "t": "Onlar çıkamadı. Kapı yalnızca seni geri gönderdi."},
+      {"s": "@shilda", "t": "Onlar çıkamadı. Defterin çıkış sütunu boş, kenarları rutubetten kabarmış."},
       {"s": "Noroi", "t": "Neden ben?"},
-      {"s": "@shilda", "t": "Çünkü sen unutsan da dönüyorsun. Ötekiler dönmedi."},
+      {"s": "@shilda", "t": "Çünkü sen düşsen de dönüyorsun. Ötekiler dönmedi."},
       {"s": "Noroi", "t": "Bu iyi bir şey mi?"},
-      {"s": "@shilda", "t": "İyi demedim. Ama hâlâ buradasın."}
+      {"s": "@shilda", "t": "İyi demedim. Ama hâlâ buradasın ve defterin on dördüncü satırı hâlâ açık."}
     ],
     "intake_slip": [
       {"s": "Noroi", "t": "Kabul formunun arka yüzünde küçük bir çizim: iki el."},
       {"s": "Noroi", "t": "Biri diğerinin cebine bir şey koyuyor."},
-      {"s": "@shilda", "t": "Ön yüz kayıt içindi. Arkaya ben çizdim."},
+      {"s": "@shilda", "t": "Ön yüzü makine bastı. Arkasını ben kurşun kalemle çizdim."},
       {"s": "Noroi", "t": "Neden arka yüze?"},
-      {"s": "@shilda", "t": "Eski alışkanlık. Burada her şey kayıt altındaydı."},
+      {"s": "@shilda", "t": "Eski bir alışkanlık; ön yüz kayıt içindir, arka yüz bizim için kalırdı."},
       {"s": "Noroi", "t": "Bunu benim için sakladın. Sağ ol."},
       {"s": "@shilda", "t": "Teşekküre gerek yok. Yeter ki bu sefer unutma."}
     ]

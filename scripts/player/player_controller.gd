@@ -83,6 +83,11 @@ const PUSH_SLOW := 0.6
 const CARRY_SLOW := 0.9
 ## Sırtlanan beden (corpse.gd); null = elleri boş.
 var _carried: Node2D = null
+## FA4-007: kısa eylem pozu (soul_cast / interact); yerde idle/run iken süre boyunca öncelikli.
+var _action_anim: StringName = &""
+var _action_t: float = 0.0
+const SOUL_CAST_POSE_SEC := 0.33
+const INTERACT_POSE_SEC := 0.3
 
 
 func _ready() -> void:
@@ -120,7 +125,6 @@ func _ready() -> void:
 func _apply_initial_checkpoint_if_new_game() -> void:
 	if GameState.session_loaded_from_save:
 		return
-	GameState.mark_room_visited(&"awakening")
 	GameState.set_checkpoint(global_position, &"awakening")
 
 
@@ -133,16 +137,6 @@ func _bind_curse_vfx() -> void:
 func _on_curse_stagger() -> void:
 	## v1.19.5: lanet artık yürüyüşü bozmaz (takılma/yavaşlama yok), yalnız görsel uyarı.
 	return
-	if UiGate.pauses_world_threats():
-		return
-	## Hafif takılma: havadayken veya tehlikeye yakınken asla (oyuncuyu tuzağa düşürmesin).
-	if not is_on_floor() or _near_hazard():
-		return
-	if _state == &"dash":
-		_exit_shadow_dash()
-	_stagger_timer = 0.18
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("hurt"):
-		sprite.play("hurt")
 
 
 func _near_hazard() -> bool:
@@ -203,6 +197,10 @@ func is_carrying() -> bool:
 
 func _physics_process(delta: float) -> void:
 	input_x = 0.0
+	if UiGate.current_layer() == UiGate.Layer.PAUSE_MENU:
+		return
+	if _state != &"dash" and not (collision_mask & LAYER_CURSE_BARRIER):
+		_restore_barrier_if_clear()
 	if EndingManager.current != EndingManager.Ending.NONE:
 		velocity = Vector2.ZERO
 		return
@@ -220,7 +218,7 @@ func _physics_process(delta: float) -> void:
 			if col:
 				global_position += col.get_travel()
 		if _state == &"dash":
-			_exit_shadow_dash()
+			_exit_shadow_dash(true)
 		if _state == &"attack":
 			attack_area.monitoring = false
 			_state = &"idle"
@@ -231,7 +229,10 @@ func _physics_process(delta: float) -> void:
 
 	_dash_cd = maxf(0.0, _dash_cd - delta)
 	_skill_cd = maxf(0.0, _skill_cd - delta)
-	_jump_buffer = maxf(0.0, _jump_buffer - delta)
+	_action_t = maxf(0.0, _action_t - delta)
+	# Yerdeki atılım, zıplama tamponundan daha uzun sürebilir.
+	if _state != &"dash" or not is_on_floor():
+		_jump_buffer = maxf(0.0, _jump_buffer - delta)
 	_combo_timer = maxf(0.0, _combo_timer - delta)
 	if _combo_timer <= 0.0:
 		_combo = 0
@@ -257,7 +258,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Tamponlanmış zıplama: yere değdiği / coyote süresi içinde tetikle.
-	if _jump_buffer > 0.0 and _coyote > 0.0 and _state != &"attack":
+	if _jump_buffer > 0.0 and _coyote > 0.0 and _state != &"attack" and _state != &"dash":
 		_do_jump()
 
 	match _state:
@@ -348,6 +349,8 @@ func _on_jump() -> void:
 
 func _on_jump_released() -> void:
 	_jump_held = false
+	if UiGate.current_layer() == UiGate.Layer.PAUSE_MENU:
+		return
 	if velocity.y < 0.0 and _state != &"dash":
 		velocity.y *= JUMP_CUT
 
@@ -389,16 +392,28 @@ func has_shadow_dash() -> bool:
 	return bool(GameState.player_progress_knowledge.get("ability_shadow_dash", false))
 
 
-## Gölge atılması durumundan güvenli çıkış: çarpışma maskesini daima 1 | LAYER_CURSE_BARRIER (17) yapar.
-func _exit_shadow_dash() -> void:
-	collision_mask = 1 | LAYER_CURSE_BARRIER
+func _restore_barrier_if_clear() -> void:
+	var body_shape := $CollisionShape2D as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = body_shape.shape
+	query.transform = body_shape.global_transform
+	query.collision_mask = LAYER_CURSE_BARRIER
+	if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+		collision_mask |= LAYER_CURSE_BARRIER
+
+
+func _exit_shadow_dash(check_overlap: bool = false) -> void:
+	if check_overlap and not (collision_mask & LAYER_CURSE_BARRIER):
+		_restore_barrier_if_clear()
+	else:
+		collision_mask = 1 | LAYER_CURSE_BARRIER
 	if _state == &"dash":
 		_state = &"idle"
 
 
 func _end_dash() -> void:
 	_dash_cd = DASH_COOLDOWN
-	_exit_shadow_dash()
+	_exit_shadow_dash(true)
 	velocity.x = _dash_dir * SPEED * 0.6
 
 
@@ -549,6 +564,7 @@ func _on_skill() -> void:
 		DialogueManager.whisper("Noroi", "İçimde bir şey kıpırdıyor, ama henüz uyanmadı.")
 		return
 	_skill_cd = SKILL_COOLDOWN
+	_start_action_pose(&"soul_cast", SOUL_CAST_POSE_SEC)
 	_play_sfx(&"soul_slash")
 	_camera_trauma(0.15)
 	var wave := Area2D.new()
@@ -558,25 +574,8 @@ func _on_skill() -> void:
 	get_parent().add_child(wave)
 
 
-# --- Lanet %80+: kısa takılma (yönsüz) -------------------------------------------------
-## Kasıtlı etki: seyrek stagger. Yatay hız çarpanı birikmez, girdi yokken hız üretilmez.
-
-func _apply_curse_drift(axis_x: float, delta: float) -> float:
-	## Yeni doğan oyuncu doğuş noktasından çekilmesin (hasar koruması bitene kadar).
-	## v1.19.5: lanet hareketi etkilemez; eksen aynen döner.
-	return clampf(axis_x, -1.0, 1.0)
-	if _hurt_cooldown > 0.0:
-		return axis_x
-	var c := CurseManager.curse
-	if c < 80.0:
-		return axis_x
-	var strength := clampf((c - 80.0) / 20.0, 0.0, 1.0)
-	_curse_jitter -= delta
-	if _curse_jitter <= 0.0:
-		_curse_jitter = randf_range(0.25, 0.8)
-		if randf() < 0.35 * strength:
-			_stagger_timer = 0.12
-	## Eksen olduğu gibi döner: +X çekimi sol yürüyüşü yavaşlatıyor ve boşta sağa yürütüyordu.
+func _apply_curse_drift(axis_x: float, _delta: float) -> float:
+	## v1.19.5: lanet hareketi etkilemez.
 	return clampf(axis_x, -1.0, 1.0)
 
 
@@ -612,6 +611,25 @@ func _on_sprite_frame() -> void:
 			am.footstep_from_anim()
 
 
+func _start_action_pose(anim: StringName, sec: float) -> void:
+	_action_anim = anim
+	_action_t = sec
+	if sprite.animation == anim:
+		sprite.frame = 0
+		sprite.play(anim)
+
+
+## Yerde idle/run iken bağlama göre poz: eylem (soul_cast/interact) > taşıma > itme.
+func _ground_pose(base: StringName) -> StringName:
+	if _action_t > 0.0 and _action_anim != &"" and sprite.sprite_frames.has_animation(_action_anim):
+		return _action_anim
+	if is_carrying():
+		return &"carry_run" if base == &"run" else &"carry_idle"
+	if base == &"run" and is_pushing():
+		return &"push"
+	return base
+
+
 func _update_anim() -> void:
 	var want := _state
 	if want == &"idle" or want == &"run":
@@ -619,9 +637,11 @@ func _update_anim() -> void:
 			want = &"jump" if velocity.y < 0.0 else &"fall"
 		elif air_phase == &"landing" and not scripted_walk and not UiGate.blocks_movement():
 			want = &"land"
+		elif not scripted_walk and not UiGate.blocks_movement():
+			want = _ground_pose(want)
 	if sprite.animation != want:
 		sprite.play(want)
-	if want == &"run":
+	if want == &"run" or want == &"carry_run" or want == &"push":
 		sprite.speed_scale = clampf(absf(velocity.x) / SPEED, 0.5, 1.2)
 	elif want == &"attack":
 		sprite.speed_scale = 0.8 if _combo == 2 else 1.0
@@ -712,14 +732,20 @@ func _on_interact() -> void:
 		return
 	var target := get_interaction_target()
 	if target:
-		## Tekrar tetiklenme koruması: aynı hedefe 250 ms içinde ikinci kez basılmaz.
+		## Tekrar tetiklenme koruması: aynı hedefe kısa süre içinde ikinci kez basılmaz.
+		## Varsayılan 250 ms; hedef get_interact_cooldown_ms() verirse onu kullanır (DialPuzzle: 100 ms).
 		var now := Time.get_ticks_msec()
-		if target == _last_interact_target and now - _last_interact_ms < 250:
+		var cd_ms := 250
+		if target.has_method("get_interact_cooldown_ms"):
+			cd_ms = int(target.get_interact_cooldown_ms())
+		if target == _last_interact_target and now - _last_interact_ms < cd_ms:
 			return
 		_last_interact_target = target
 		_last_interact_ms = now
 		if not target.is_in_group("echo_altar"):
 			get_tree().call_group("echo_altar", "notify_player_interact")
+		if not target.has_method("apply_push") and not target.has_method("step_push"):
+			_start_action_pose(&"interact", INTERACT_POSE_SEC)
 		if target.has_method("on_interact"):
 			target.on_interact(self)
 		elif target.has_method("apply_push"):
@@ -896,7 +922,7 @@ func get_trail() -> Array:
 func respawn_at(pos: Vector2) -> void:
 	invert_x = false
 	_exit_shadow_dash()
-	_last_safe_floor_pos = pos
+	note_safe_floor(pos)
 	_trail.clear()
 	_hurt_cooldown = 3.0
 	_dash_timer = 0.0
@@ -910,6 +936,8 @@ func respawn_at(pos: Vector2) -> void:
 	MobileInputManager.clear_held_inputs()
 	sprite.modulate = Color.WHITE
 	global_position = pos
+	force_update_transform()
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
 	velocity = Vector2.ZERO
 	_state = &"idle"
 	modulate = Color.WHITE

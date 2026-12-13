@@ -101,11 +101,14 @@ func _ready() -> void:
 	if spr == null:
 		spr = Sprite2D.new()
 		spr.name = "Sprite2D"
-		spr.position = Vector2(0, -24)
 		add_child(spr)
-	spr.texture = load("res://assets/props/halo.png")
+	## Etkileşim noktası bazı odalarda y=268, diğerlerinde doğrudan zeminde.
+	spr.position.y = clampf(288.0 - position.y, 0.0, 20.0) - 32.0
+	spr.texture = preload("res://assets/props/echo_altar_pedestal.png")
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.modulate = Color(0.8, 0.7, 1.0, 1.0)
+	var pulse := spr.create_tween().set_loops()
+	pulse.tween_property(spr, "modulate", Palette.PALE_LILAC.lerp(Color.WHITE, 0.55), 1.2)
+	pulse.tween_property(spr, "modulate", Color.WHITE, 1.2)
 	_label = Label.new()
 	_label.position = Vector2(-80, -78)
 	_label.size = Vector2(160, 24)
@@ -123,6 +126,11 @@ func _ready() -> void:
 	RoomManager.room_changed.connect(_on_room_changed)
 	if not DeathManager.death_started.is_connected(_on_death_started):
 		DeathManager.death_started.connect(_on_death_started)
+	if not CurseManager.possession_started.is_connected(_on_possession_started):
+		CurseManager.possession_started.connect(_on_possession_started)
+	if not UiGate.gate_changed.is_connected(_on_gate_changed):
+		UiGate.gate_changed.connect(_on_gate_changed)
+	_on_gate_changed(UiGate.current_layer())
 	call_deferred("_build_switches")
 	_refresh_label()
 
@@ -154,6 +162,13 @@ func _build_switches() -> void:
 				ml.position = Vector2(sw.position.x + (mirror_pos_x - sw.global_position.x), sw.position.y)
 				get_parent().add_child(ml)
 				_mirror_levers.append(ml)
+				if RoomManager.get_active_room_id() != _room_id():
+					if not ml.has_meta("room_physics_suspended"):
+						ml.set_meta("room_saved_layer", ml.collision_layer)
+						ml.set_meta("room_saved_mask", ml.collision_mask)
+						ml.set_meta("room_physics_suspended", true)
+					ml.collision_layer = 0
+					ml.collision_mask = 0
 	if PuzzleManager.is_solved(puzzle_id):
 		for sw in _switches:
 			sw.call("set_locked_on")
@@ -170,7 +185,7 @@ func on_interact(by: Node) -> void:
 		_intro_done = true
 		DialogueManager.say(intro_speaker, intro_text)
 		var ok: bool = await DialogueManager.dialogue_finished
-		if not ok:
+		if not ok or DeathManager.is_dying or CurseManager.possessing or RoomManager.get_active_room_id() != _room_id():
 			_intro_done = false
 			return
 	_start_recording(by as Node2D)
@@ -247,25 +262,43 @@ func _cancel_recording() -> void:
 	_refresh_label()
 
 
+func _abort() -> void:
+	_cancel_recording()
+	_clear_twin()
+	if live_only and is_instance_valid(PuzzleManager):
+		PuzzleManager.set_live(puzzle_id, false)
+
+
+func _on_gate_changed(layer) -> void:
+	if _label:
+		_label.visible = int(layer) == int(UiGate.Layer.NONE)
+
+
 func _on_room_changed(from_room: StringName, to_room: StringName) -> void:
-	if _recording and (from_room == _room_id() or to_room != _room_id()):
-		_cancel_recording()
+	if from_room == _room_id() or to_room != _room_id():
+		if _recording or _twin != null or live_only:
+			_abort()
 
 
 func _on_death_started(_reason: StringName) -> void:
-	if _recording:
-		_cancel_recording()
+	if _recording or _twin != null or live_only:
+		_abort()
+
+
+func _on_possession_started() -> void:
+	_abort()
 
 
 func _exit_tree() -> void:
-	_cancel_recording()
-	## Kapanışta autoload'lar önce serbest kalabilir.
-	if live_only and is_instance_valid(PuzzleManager):
-		PuzzleManager.set_live(puzzle_id, false)
+	_abort()
 	if is_instance_valid(RoomManager) and RoomManager.room_changed.is_connected(_on_room_changed):
 		RoomManager.room_changed.disconnect(_on_room_changed)
 	if is_instance_valid(DeathManager) and DeathManager.death_started.is_connected(_on_death_started):
 		DeathManager.death_started.disconnect(_on_death_started)
+	if is_instance_valid(CurseManager) and CurseManager.possession_started.is_connected(_on_possession_started):
+		CurseManager.possession_started.disconnect(_on_possession_started)
+	if is_instance_valid(UiGate) and UiGate.gate_changed.is_connected(_on_gate_changed):
+		UiGate.gate_changed.disconnect(_on_gate_changed)
 
 
 func _physics_process(delta: float) -> void:

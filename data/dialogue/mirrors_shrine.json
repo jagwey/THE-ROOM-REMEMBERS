@@ -3,11 +3,11 @@
   "sets": {
     "shrine_bowl": [
       {"s": "Noroi", "t": "Kandil kuru. İçinde yanmış fitil, bir de çiçek yaprağı."},
-      {"s": "@shilda", "t": "Gelenler önce kandil yakardı, sonra gölge bırakırdı."},
+      {"s": "@shilda", "t": "Gelenler önce kandil yakardı; yağ kokusu bitince gölgelerini burada bırakırlardı."},
       {"s": "Noroi", "t": "Ben de gölge bırakacağım. Ama geri alacağım."},
       {"s": "@shilda", "t": "Geri almak kolay olmaz. Yine de dene."},
       {"s": "Noroi", "t": "Burada ne olduğunu bulacağım. Yanımda mısın?"},
-      {"s": "@shilda", "t": "Buradayım. Bildiğim kadarını anlatırım."}
+      {"s": "@shilda", "t": "Buradayım. Fitilin isi parmaklarıma bulaştı, ama bildiğim kadarını anlatırım."}
     ]
   }
 }

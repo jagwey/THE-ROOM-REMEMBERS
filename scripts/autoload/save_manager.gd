@@ -14,6 +14,8 @@ var _save_serial: int = 0
 ## start_new_game -> sahne yeniden yüklenince main.gd "Devam" yerine taze girişi (uzun göz, açılış diyaloğu) oynar.
 var fresh_start_pending: bool = false
 var _fell_back: bool = false
+var applying_save := false
+var _pending_resume := false
 
 var _new_progress: Dictionary
 var _new_world: Dictionary
@@ -25,24 +27,64 @@ func _ready() -> void:
 	_new_progress = GameState.player_progress_knowledge.duplicate(true)
 	_new_world = GameState.world_memory_state.duplicate(true)
 	_new_life = GameState.character_current_life_knowledge.duplicate(true)
-	_save_serial = maxi(_serial_of(_read_with_fallback(SAVE_PATH)), _serial_of(_read_with_fallback(resume_path())))
+	_save_serial = _max_serial_on_disk()
+
+	game_loaded.connect(RoomManager.sync_all_rooms)
+	SoulManager.souls_changed.connect(_on_souls_changed)
+	PuzzleManager.puzzle_solved.connect(_on_puzzle_solved)
+	DialogueManager.dialogue_closed.connect(_on_dialogue_closed)
+	DeathManager.rebirth_completed.connect(request_resume_save)
+
+
+## Etkileşimin bütün sonuçlarını (ek bulmacalar, lanet indirimi, konuşma
+## sayacı) aynı kare sonunda tek resume kaydına al. Yükleme/iptal bunu düşürür.
+func request_resume_save() -> void:
+	if applying_save or _pending_resume:
+		return
+	_pending_resume = true
+	_flush_resume.call_deferred()
+
+
+func _flush_resume() -> void:
+	if _pending_resume:
+		save_game()
+
+
+func _on_souls_changed() -> void:
+	if not GameState.world_memory_state["souls"]["collected"].is_empty():
+		request_resume_save()
+
+
+func _on_puzzle_solved(id: StringName) -> void:
+	for marker in get_tree().get_nodes_in_group("autosave_marker"):
+		if marker.puzzle_id == id:
+			request_resume_save()
+			return
+
+
+func _on_dialogue_closed() -> void:
+	## dialogue_closed, NPC'nin sayacı artırdığı dialogue_finished'dan önce gelir.
+	for npc in get_tree().get_nodes_in_group("npc"):
+		if "_talking" in npc and npc._talking:
+			request_resume_save()
+			return
 
 
 func resume_path() -> String:
 	return SAVE_PATH.get_basename() + "_resume.json"
 
 
-func start_new_game() -> void:
-	DeathManager.release_time_scale()
-	# Explicit menu confirmation precedes this action. Eski committed kayıt, yenisi yazılana kadar
-	# silinmez (BUG-030): commit_save başarısızsa eski iyi kayıt diskte kalır.
-	_delete_resume_files()
+func reset_all_runtime_state() -> void:
+	fresh_start_pending = false
+	EchoManager._play_gen += 1
+	EchoManager.active_echo = &""
 	DialogueManager.clear()
 	UiGate.set_story(false)
 	UiGate.set_journal(false)
 	UiGate.set_seal(false)
 	UiGate.set_ending(false)
 	MobileInputManager.clear_held_inputs()
+	MobileInputManager.cancel_pending_autosave()
 	GameState.player_progress_knowledge = _new_progress.duplicate(true)
 	GameState.world_memory_state = _new_world.duplicate(true)
 	GameState.character_current_life_knowledge = _new_life.duplicate(true)
@@ -51,28 +93,132 @@ func start_new_game() -> void:
 	GameState.journal_seen_init(true)
 	GameState.possession_count = 0
 	GameState.session_loaded_from_save = false
+	GameState.last_visit_was_new = true
 	GameState.hearts = GameState.max_hearts
+	GameState.hearts_changed.emit(GameState.hearts, GameState.max_hearts)
+	CorpseManager.rebuild_world_corpses()
+	SoulManager.reset_ledger()
+	PuzzleManager.reset_live_for_load()
 	PuzzleManager.sync_from_world()
 	EndingManager.reset_for_smoke()
-	EchoManager.active_echo = &""
 	DeathManager.reset_state()
 	UiGate.set_cutscene(false)
 	CurseManager.reset_for_new_life()
+	sync_curse_feedback()
+	_pending_resume = false
+
+
+## Yeni oyun (P1-2): taze durum ayrı bir sözlükte hazırlanır ve önce o yazılır. Yazım doğrulanana kadar
+## devam dosyası, canlı durum ve oda sicili KORUNUR; başarısızlıkta false döner (çağıran tekrar dener).
+## Başarıdan sonra eski oyunun yedekleri + devam dosyası silinir, durum sıfırlanır, sahne yenilenir.
+func start_new_game() -> bool:
+	return new_game()
+
+
+func new_game() -> bool:
+	if not _write_atomic(SAVE_PATH, _build_fresh_commit_data()):
+		push_warning("Yeni oyun kaydı yazılamadı — önceki ilerleme (kalıcı + devam) korundu")
+		return false
+	## Başarılı yeni oyun: eski oyunun .prev/.bak kopyaları ve devam dosyası yeni oyunu ezmesin.
+	for suffix in [".prev", ".bak"]:
+		if FileAccess.file_exists(SAVE_PATH + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH + suffix))
+	_delete_resume_files()
+	reset_all_runtime_state()
 	RoomManager.reset_registry()
-	if commit_save(&"new_game", GameState.DEFAULT_CHECKPOINT, &"awakening"):
-		## Başarılı yeni oyun: eski oyunun .prev/.bak kopyaları yeni oyunu ezmesin.
-		for suffix in [".prev", ".bak"]:
-			if FileAccess.file_exists(SAVE_PATH + suffix):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH + suffix))
-	else:
-		push_warning("Yeni oyun kaydı yazılamadı — eski kayıt korundu")
 	fresh_start_pending = true
-	get_tree().reload_current_scene()
+	if get_tree().current_scene:
+		get_tree().reload_current_scene()
+	return true
 
 
+## Canlı durumu değiştirmeden taze oyunun committed kaydını üretir (reset_all_runtime_state + commit_save karşılığı).
+func _build_fresh_commit_data() -> Dictionary:
+	var progress: Dictionary = _new_progress.duplicate(true)
+	progress["migrated_v118"] = true
+	var life: Dictionary = _new_life.duplicate(true)
+	life.erase("resume")
+	var cp: Vector2 = GameState.DEFAULT_CHECKPOINT
+	life["checkpoint"] = {"x": cp.x, "y": cp.y}
+	life["checkpoint_room"] = "awakening"
+	life["room"] = "awakening"
+	life["spawn_id"] = "checkpoint"
+	life["curse"] = 0.0
+	life["curse_visible"] = bool(progress.get("curse_indicator_seen", false))
+	return {
+		"version": SAVE_VERSION,
+		"player_progress_knowledge": progress,
+		"world_memory_state": _serialize_world(_new_world),
+		"character_current_life_knowledge": life,
+		"story_flags": {},
+		"discovered_seals": ["awakening"],
+		"possession_count": 0,
+		"hearts": GameState.max_hearts,
+		"curse": 0.0,
+		"commit_reason": "new_game",
+	}
 
+
+## Devam Et açık mı (P1-1): yükleyiciyle aynı yan etkisiz seçim; okunamayan dosya tek başına yetmez.
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(resume_path())
+	return not select_save_candidate().is_empty()
+
+
+## Yan etkisiz aday seçimi (P1-1). Committed ve resume için ayrı ayrı ana → .bak → .prev sırasıyla ilk
+## okunabilir dosya alınır; iki grubun geçerli sonuçlarından save_serial'ı büyük olan seçilir (eşitse committed).
+## Dönüş: {} ya da {"data", "path", "kind" ("committed"/"resume"), "fell_back"}.
+func select_save_candidate() -> Dictionary:
+	var committed := _first_valid(SAVE_PATH)
+	var resume := _first_valid(resume_path())
+	if committed.is_empty():
+		return resume
+	if resume.is_empty():
+		return committed
+	return resume if _serial_of(resume["data"]) > _serial_of(committed["data"]) else committed
+
+
+func _first_valid(base: String) -> Dictionary:
+	for suffix in ["", ".bak", ".prev"]:
+		var parsed: Variant = _read_save(base + suffix)
+		if parsed != null:
+			return {"data": parsed, "path": base + suffix, "kind": "committed" if base == SAVE_PATH else "resume",
+				"fell_back": suffix != ""}
+	return {}
+
+
+## Diskteki tüm okunabilir kayıt/yedeklerin en büyük save_serial'ı (sayaç asla geri gitmesin).
+func _max_serial_on_disk() -> int:
+	var best := 0
+	for base in [SAVE_PATH, resume_path()]:
+		for suffix in ["", ".bak", ".prev"]:
+			best = maxi(best, _serial_of(_read_save(base + suffix)))
+	return best
+
+
+## Ortak koordinat okuyucu (P1-5): {"x","y"} sözlüğü ya da Vector2; ikisi de sonlu sayı olmalı. Değilse null.
+func read_coord(raw: Variant) -> Variant:
+	if raw is Vector2:
+		return raw if (raw as Vector2).is_finite() else null
+	if not raw is Dictionary:
+		return null
+	var d: Dictionary = raw
+	var x: Variant = d.get("x", null)
+	var y: Variant = d.get("y", null)
+	if not (typeof(x) in [TYPE_INT, TYPE_FLOAT] and typeof(y) in [TYPE_INT, TYPE_FLOAT]):
+		return null
+	var v := Vector2(float(x), float(y))
+	return v if v.is_finite() else null
+
+
+## Bozuk kayıtta dizi olmayan / metin olmayan bölge listeleri (P1-5): her zaman String dizisi.
+static func string_array(raw: Variant) -> Array:
+	var out: Array = []
+	if not raw is Array:
+		return out
+	for v in raw:
+		if (v is String or v is StringName) and not out.has(String(v)):
+			out.append(String(v))
+	return out
 
 
 ## Kaydet ve Çık / arka plan: oyuncunun tam konumunu "resume" olarak yazar ve kaydeder.
@@ -93,12 +239,13 @@ func take_resume_point(room_id: StringName) -> Variant:
 	GameState.character_current_life_knowledge.erase("resume")
 	if typeof(r) != TYPE_DICTIONARY or StringName(str(r.get("room", ""))) != room_id:
 		return null
-	return Vector2(float(r.get("x", 0.0)), float(r.get("y", 0.0)))
+	return read_coord(r) ## geçersiz/sonsuz koordinat: devam konumu atılır (null)
 
 
 ## Resume noktası: mevcut tam durumu ayrı dosyaya yazar (oda girişi, hikâye, bulmaca, uygulama kapanışı).
 ## Committed kaydı DEĞİŞTİRMEZ; lanet geri yüklemesi o kayda döner.
 func save_game() -> bool:
+	_pending_resume = false
 	return _write_atomic(resume_path(), _build_data())
 
 
@@ -161,8 +308,9 @@ func _write_atomic(path: String, data: Dictionary) -> bool:
 	var g_prev := ProjectSettings.globalize_path(path + ".prev")
 
 	## Son sağlam kaydı yedekle: yazma yarıda kalırsa (pil/çökme) bir önceki yüklenir.
-	if FileAccess.file_exists(path) and _read_save(path) != null:
-		DirAccess.copy_absolute(g_target, g_prev)
+	var target_valid := FileAccess.file_exists(path) and _read_save(path) != null
+	if target_valid and DirAccess.copy_absolute(g_target, g_prev) != OK:
+		push_warning("Kayıt .prev yedeği kopyalanamadı: " + path)
 
 	## Windows'ta hedef dosya varsa rename ERR_ALREADY_EXISTS (32) verir.
 	## Bu yüzden mevcut dosyayı geçici olarak .bak'a taşıyoruz.
@@ -171,15 +319,28 @@ func _write_atomic(path: String, data: Dictionary) -> bool:
 			DirAccess.remove_absolute(g_bak)
 		var bak_err := DirAccess.rename_absolute(g_target, g_bak)
 		if bak_err != OK:
-			DirAccess.copy_absolute(g_target, g_bak)
-			DirAccess.remove_absolute(g_target)
+			## P2-1: kopya başarılı ve (hedef sağlamsa) okunabilir olmadan hedef silinmez.
+			var copy_err := DirAccess.copy_absolute(g_target, g_bak)
+			if copy_err != OK or (target_valid and _read_save(path + ".bak") == null):
+				push_error("Kayıt yedeği oluşturulamadı (taşıma %d, kopya %d) — eski kayıt korundu, yazım iptal" % [bak_err, copy_err])
+				if FileAccess.file_exists(temp_path):
+					DirAccess.remove_absolute(g_temp)
+				return false
+			var rm_err := DirAccess.remove_absolute(g_target)
+			if rm_err != OK and FileAccess.file_exists(path):
+				push_error("Eski kayıt kaldırılamadı (%d) — yazım iptal" % rm_err)
+				if FileAccess.file_exists(temp_path):
+					DirAccess.remove_absolute(g_temp)
+				return false
 
 	var error := DirAccess.rename_absolute(g_temp, g_target)
 	if error != OK:
 		push_warning("Kayıt tamamlanamadı: " + str(error))
 		## Geri alma: geçici dosya taşınamadıysa .bak'ı geri yükle
-		if FileAccess.file_exists(path + ".bak"):
-			DirAccess.rename_absolute(g_bak, g_target)
+		if FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path):
+			var restore_err := DirAccess.rename_absolute(g_bak, g_target)
+			if restore_err != OK:
+				push_error("Kayıt yedeği geri yüklenemedi (%d): %s" % [restore_err, path + ".bak"])
 		if FileAccess.file_exists(temp_path):
 			DirAccess.remove_absolute(g_temp)
 		return false
@@ -222,8 +383,8 @@ func consume_fresh_start() -> bool:
 
 ## Ana Menüye Dön: kaydedilmemiş ilerleme (resume) atılır; Devam Et committed kaydı yükler.
 func discard_resume() -> void:
+	reset_all_runtime_state()
 	_delete_resume_files()
-	GameState.character_current_life_knowledge.erase("resume")
 
 
 func _delete_resume_files() -> void:
@@ -294,24 +455,23 @@ func _read_save(path: String) -> Variant:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return null
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var json := JSON.new()
+	if json.parse(f.get_as_text()) != OK:
+		return null
+	var parsed: Variant = json.data
 	if typeof(parsed) != TYPE_DICTIONARY or not (parsed as Dictionary).has("player_progress_knowledge"):
 		return null
 	return parsed
 
 
-## Devam Et: committed ve resume'dan save_serial'ı büyük olan (eşitse committed).
+## Devam Et: has_save ile aynı seçici (select_save_candidate) — committed/resume ve yedekleri arasından en yüksek serial.
 func load_game(apply_room: bool = true) -> bool:
-	_fell_back = false
-	var committed: Variant = _read_with_fallback(SAVE_PATH)
-	var resume: Variant = _read_with_fallback(resume_path())
-	var parsed: Variant = committed
-	if resume != null and (committed == null or _serial_of(resume) > _serial_of(committed)):
-		parsed = resume
-	if parsed == null:
+	var pick := select_save_candidate()
+	if pick.is_empty():
 		return false
+	_fell_back = bool(pick["fell_back"])
 	_warn_if_fell_back()
-	return _apply_data(parsed, apply_room)
+	return _apply_data(pick["data"], apply_room)
 
 
 ## Lanet geri yüklemesi: yalnız committed kaydı yükler; resume dosyası silinir (Devam Et eski durumu diriltmesin).
@@ -332,6 +492,8 @@ func _warn_if_fell_back() -> void:
 
 
 func _apply_data(data: Dictionary, apply_room: bool) -> bool:
+	_pending_resume = false
+	applying_save = true
 	GameState.player_progress_knowledge = _deserialize_progress(data.get("player_progress_knowledge", null))
 	GameState.world_memory_state = _deserialize_world(data.get("world_memory_state", {}))
 	GameState.character_current_life_knowledge = _deserialize_life(data.get("character_current_life_knowledge", {}))
@@ -350,8 +512,7 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 		push_warning("Save version newer than game (%d > %d) — loading best-effort" % [ver, SAVE_VERSION])
 	GameState.hearts = clampi(_int_of(data.get("hearts", GameState.max_hearts), GameState.max_hearts), 1, GameState.max_hearts)
 	GameState.hearts_changed.emit(GameState.hearts, GameState.max_hearts)
-	if data.has("curse") and CurseManager:
-		CurseManager.restore_curse(_float_of(data.get("curse", 0.0)))
+	_restore_curse(data)
 	_migrate_soul_slash_for_late_rooms()
 	_migrate_shelf_order_for_late_rooms()
 	_migrate_side_room_puzzles_for_late_rooms()
@@ -360,6 +521,7 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 	PuzzleManager.reset_live_for_load()
 	PuzzleManager.sync_from_world()
 	game_loaded.emit()
+	applying_save = false
 	if apply_room:
 		CorpseManager.rebuild_world_corpses()
 	GameState.knowledge_changed.emit(&"world")
@@ -504,6 +666,9 @@ func _deserialize_progress(raw: Variant) -> Dictionary:
 		base.erase("journal_seen") ## bozuksa yeniden "görüldü" olarak başlatılır
 	if not (base.get("play_time_sec", 0.0) is float or base.get("play_time_sec", 0.0) is int):
 		base["play_time_sec"] = 0.0
+	## P1-5: bölge listesi her zaman String dizisi (diğer/bilinmeyen anahtarlar olduğu gibi korunur).
+	if base.has("discovered_regions"):
+		base["discovered_regions"] = string_array(base["discovered_regions"])
 	return base
 
 
@@ -512,7 +677,7 @@ func _serialize_world(w: Dictionary) -> Dictionary:
 
 
 func _deserialize_world(raw: Variant) -> Dictionary:
-	var base: Dictionary = GameState.world_memory_state.duplicate(true)
+	var base: Dictionary = _new_world.duplicate(true)
 	if typeof(raw) != TYPE_DICTIONARY:
 		return base
 	var w: Dictionary = raw
@@ -560,6 +725,9 @@ func _deserialize_world(raw: Variant) -> Dictionary:
 			clean_corpses.append(c)
 	base["corpses"] = clean_corpses
 	base["flowers_left"] = _int_of(base.get("flowers_left", 0))
+	## P1-5: bölge listesi her zaman String dizisi.
+	if base.has("regions_visited"):
+		base["regions_visited"] = string_array(base["regions_visited"])
 	return base
 
 
@@ -596,11 +764,28 @@ func _deserialize_life(raw: Variant) -> Dictionary:
 		base["checkpoint"] = Vector2(_float_of(cp.get("x", 120), 120.0), _float_of(cp.get("y", 280), 280.0))
 	elif not (cp is Vector2):
 		base["checkpoint"] = GameState.DEFAULT_CHECKPOINT
-	if life.has("curse"):
-		CurseManager.curse = _float_of(life["curse"])
-	if life.has("curse_visible"):
-		CurseManager.visible_meter = life["curse_visible"] is bool and life["curse_visible"]
 	return base
+
+
+func _restore_curse(data: Dictionary) -> void:
+	var life := GameState.character_current_life_knowledge
+	var value := _float_of(data.get("curse", life.get("curse", 0.0)))
+	var shown: Variant = life.get("curse_visible", GameState.player_progress_knowledge.get("curse_indicator_seen", false))
+	CurseManager.visible_meter = (shown is bool and shown) or value >= CurseManager.BAND_FIRST_SIGNS
+	CurseManager.restore_curse(value)
+	sync_curse_feedback()
+
+
+## Normal oyun içindeki yumuşak geçiş yüklemede eski kaydı göstermesin.
+## İlk açılışta CurseVfx ancak Main'in çocukları kurulduğunda mevcut.
+func sync_curse_feedback() -> void:
+	for vfx in get_tree().get_nodes_in_group("curse_vfx"):
+		vfx._shown = CurseManager.curse
+		vfx._vig_smooth = vfx._band_intensity(CurseManager.curse)
+		vfx.seal.visible = CurseManager.visible_meter
+	if AudioManager._enabled:
+		AudioManager._curse_db = AudioManager._curse_target_db
+		AudioManager._update_curse_layer(0.0)
 
 
 func _migrate_to_v5_puzzles() -> void:

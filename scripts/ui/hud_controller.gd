@@ -19,9 +19,9 @@ const InteractGlowLib := preload("res://scripts/world/interact_glow.gd")
 @onready var safe_area: Control = $SafeArea
 @onready var joystick_root: Control = $SafeArea/Joystick
 @onready var buttons_root: Control = $SafeArea/Buttons
-@onready var seal_root: Control = $SafeArea/SealCode
-@onready var seal_digits: Label = $SafeArea/SealCode/Box/Digits
-@onready var seal_row: HBoxContainer = $SafeArea/SealCode/Box/Row
+@onready var seal_root: GothicModalPanel = $SafeArea/SealCode
+var seal_digits: Label
+signal seal_submitted(code: String)
 
 var _joy_active: bool = false
 var _joy_touch_index: int = -1
@@ -43,14 +43,13 @@ var _joy_accept: float = JOY_ACCEPT
 ## Düğme/joystick ölçeği için ev (başlangıç) ofsetleri: ad -> Vector4(left, top, right, bottom).
 var _btn_home: Dictionary = {}
 ## Etkileş şu an Zıpla yuvasında mı (diyalog/Zıpla gizli).
-var _interact_in_corner: bool = false
 ## v1.20.6 tek eylem düğmesi (btn_interact): dokun = kılıç, basılı tut (SOUL_HOLD_MS) + bırak = Ruh Kesimi.
 ## Beden sırttayken düğme "Bırak" olur. Etkileşim düğmesi yok: nesneye dokunulur. Attack/Dash/Skill düğmeleri gizli.
 var _action_drop: bool = false
 var _sword_press_ms: int = -1
 var _sword_charged: bool = false
 const SOUL_HOLD_MS := 350
-const SOUL_CHARGE_TINT := Color(1.35, 1.1, 1.65)
+const SOUL_CHARGE_TINT := Palette.PALE_LILAC * 2.0
 ## Dünyaya dokunuş = etkileşim: parmak indeksi -> [hedef, başlangıç konumu, ms]. Bırakışta çözülür.
 var _world_taps: Dictionary = {}
 const TAP_SLOP := 14.0
@@ -78,7 +77,10 @@ var _journal: CanvasLayer
 
 var _seal_buffer: String = ""
 var _seal_waiting: bool = false
-var _seal_result: String = ""
+var _trial_strip: PanelContainer
+var _trial_timer: Label
+var _trial_sequence: Label
+var _trial_active := false
 const PortraitsLib := preload("res://scripts/ui/dialogue_portraits.gd")
 const MedallionScript := preload("res://scripts/ui/portrait_medallion.gd")
 const DIALOGUE_MARGIN_BASE := 30
@@ -90,7 +92,7 @@ var _header_label: Label
 var _header_tween: Tween
 var _objective: Label
 var _context_hint: Label
-## Parçalanmış Ruhlar sayacı: "Ruhlar oda (toplam)"; ruhsuz odada gizli. Sol üst, joystick/butonlardan uzak.
+## Parçalanmış Ruhlar sayacı günlük düğmesinin solunda, ruhsuz odada gizli.
 var _soul_label: Label
 ## Üst üste binen etkileşim nesneleri için seçici (alt orta, zemin şeridi üstünde).
 var _chooser: VBoxContainer
@@ -116,9 +118,9 @@ func _ready() -> void:
 	add_to_group("hud")
 	GameSettings.ensure_loaded()
 	_apply_fonts()
+	_setup_seal_pad()
 	_apply_safe_area()
 	_setup_textures()
-	_setup_seal_pad()
 	_joy_home = Vector4(joystick_root.offset_left, joystick_root.offset_top, joystick_root.offset_right, joystick_root.offset_bottom)
 	_buttons_by_name = {&"attack": btn_attack, &"dash": btn_dash, &"interact": btn_interact, &"jump": btn_jump, &"skill": btn_skill}
 	for bn in _buttons_by_name:
@@ -160,10 +162,12 @@ func _ready() -> void:
 	_journal = get_tree().get_first_node_in_group("journal_ui") as CanvasLayer
 	get_tree().root.size_changed.connect(_apply_safe_area)
 	UiGate.gate_changed.connect(_on_gate_changed)
-	_update_control_visibility()
 	_setup_guidance()
 	_setup_portrait()
 	_setup_room_header()
+	safe_area.resized.connect(_fit_room_header)
+	apply_text_size_setting(false)
+	_update_control_visibility()
 	call_deferred("_sync_dialogue_metrics")
 
 
@@ -173,14 +177,6 @@ func _apply_fonts() -> void:
 	UiTheme.apply_outlined(dialogue_speaker, UiTheme.SPEAKER, true)
 	UiTheme.apply_outlined(dialogue_text, UiTheme.BODY, false)
 	dialogue_text.add_theme_constant_override("line_spacing", 2)
-	if seal_digits:
-		UiTheme.apply_outlined(seal_digits, UiTheme.TITLE, true)
-	var seal_title := get_node_or_null("SafeArea/SealCode/Box/Title") as Label
-	var seal_hint := get_node_or_null("SafeArea/SealCode/Box/Hint") as Label
-	if seal_title:
-		UiTheme.apply_outlined(seal_title, UiTheme.SPEAKER, true)
-	if seal_hint:
-		UiTheme.apply_outlined(seal_hint, UiTheme.HINT, false, Palette.PALE_LILAC)
 
 
 func _setup_textures() -> void:
@@ -191,10 +187,6 @@ func _setup_textures() -> void:
 	_interact_tex = load("res://assets/hud/interact.png")
 	_attack_tex = btn_attack.texture_normal
 	btn_interact.texture_normal = _attack_tex
-	# Skill/Jump: Attack/Dash/Interact ile aynı gotik halka (prosedürel); ikon halkanın içinde.
-	btn_skill.texture_normal = null
-	btn_skill.ring_icon = load("res://assets/props/slash.png")
-	btn_jump.texture_normal = null
 	btn_journal.texture_normal = load("res://assets/hud/journal.png")
 	dialogue_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	dialogue_continue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -244,53 +236,52 @@ func _apply_dialogue_skin(speaker: String) -> void:
 
 
 func _setup_seal_pad() -> void:
-	for c in seal_row.get_children():
-		c.queue_free()
-	# Standard 3x4 KEYPAD layout (columns = 3)
-	var pad := VBoxContainer.new()
-	pad.add_theme_constant_override("separation", 4)
-	seal_row.add_child(pad)
+	seal_root.setup("Anı mührü", Vector2(320, 296), 0.82)
+	seal_root.on_close = cancel_seal_code
+	seal_digits = seal_root.add_label("", UiTheme.TITLE, false)
+	seal_digits.name = "Digits"
+	UiTheme.apply_outlined(seal_digits, UiTheme.TITLE, true, Palette.GOLD)
 	var grid := GridContainer.new()
+	grid.name = "Keypad"
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
-	pad.add_child(grid)
-	var keys: PackedStringArray = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Sil", "0", "OK"]
-	for d in keys:
-		var b := Button.new()
-		b.text = d
-		b.custom_minimum_size = Vector2(54, 32)
-		GothicModalPanel.style_button(b)
-		var digit: String = d
-		b.pressed.connect(func(): _seal_press(digit))
-		grid.add_child(b)
-	var cancel := Button.new()
-	cancel.text = "Vazgeç"
-	cancel.custom_minimum_size = Vector2(0, 32)
-	GothicModalPanel.style_button(cancel, UiTheme.HINT)
-	cancel.pressed.connect(func():
-		_seal_result = ""
-		_seal_waiting = false)
-	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_child(cancel)
+	seal_root.body.add_child(grid)
+	for digit in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Sil", "0", "OK"]:
+		var key := seal_root.add_button(digit, _seal_press.bind(digit), grid)
+		key.custom_minimum_size.y = 34
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seal_root.add_button("Vazgeç", cancel_seal_code)
 
 
 func prompt_seal_code() -> String:
 	if _seal_waiting:
 		return ""
 	_seal_buffer = ""
-	_seal_result = ""
 	_seal_waiting = true
 	_refresh_seal_digits()
-	seal_root.visible = true
+	seal_root.show()
 	UiGate.set_seal(true)
 	MobileInputManager.clear_held_inputs()
-	while _seal_waiting:
-		await get_tree().process_frame
-	seal_root.visible = false
+	return await seal_submitted
+
+
+func is_seal_code_open() -> bool:
+	return _seal_waiting
+
+
+func cancel_seal_code() -> void:
+	_finish_seal("")
+
+
+func _finish_seal(code: String) -> void:
+	if not _seal_waiting:
+		return
+	_seal_waiting = false
+	seal_root.hide()
 	UiGate.set_seal(false)
 	MobileInputManager.clear_held_inputs()
-	return _seal_result
+	seal_submitted.emit(code)
 
 
 func _seal_press(digit: String) -> void:
@@ -301,8 +292,8 @@ func _seal_press(digit: String) -> void:
 			if _seal_buffer.length() > 0:
 				_seal_buffer = _seal_buffer.substr(0, _seal_buffer.length() - 1)
 		"OK":
-			_seal_result = _seal_buffer
-			_seal_waiting = false
+			_finish_seal(_seal_buffer)
+			return
 		_:
 			if _seal_buffer.length() < 6:
 				_seal_buffer += digit
@@ -363,14 +354,19 @@ func _apply_safe_area() -> void:
 ## Masaüstünde tuş özeti; mobilde butonlar zaten görünür, ipucu gizli kalır.
 func _apply_default_hint() -> void:
 	hint_label.text = "WASD yürü · Z saldır · X atıl · E etkileş · I günlüğü aç" + (" •" if GameState.journal_any_unseen() else "")
-	hint_label.visible = not (MobileInputManager.is_touch_ui() or _touch_seen)
+	_update_guidance_visibility()
 
 
-## Yazı boyutu ayarı (Normal/Büyük): yalnız diyalog metni; sayfalama yeni boyuta göre yeniden kurulur.
 func apply_text_size_setting(resync: bool = true) -> void:
 	if dialogue_text == null:
 		return
-	UiTheme.apply_outlined(dialogue_text, int(round(float(UiTheme.BODY) * GameSettings.font_scale())), false)
+	UiTheme.apply_outlined(dialogue_text, UiTheme.scaled(UiTheme.BODY))
+	if _objective:
+		UiTheme.apply_outlined(_objective, UiTheme.scaled(UiTheme.HINT))
+		_layout_objective_and_hint()
+	if _choice_box:
+		_refresh_choice_highlight(DialogueManager.choice_index())
+		_place_choice_box.call_deferred()
 	if resync:
 		_sync_dialogue_metrics()
 
@@ -424,7 +420,13 @@ func _refresh_hearts(current: int, maximum: int) -> void:
 
 
 func _on_dialogue_page(speaker: String, text: String, page_index: int, page_count: int) -> void:
-	dialogue_panel.visible = true
+	# Batch 4 speaker tag: @shilda:stern. Keep the name hidden until ODA 10.
+	var stern := speaker in ["@shilda:stern", "Shilda:stern"]
+	if stern:
+		speaker = GameState.keeper_speaker_name()
+	if not dialogue_panel.visible:
+		dialogue_panel.show()
+		UiTheme.animate_open(dialogue_panel)
 	# Konuşmacı bandı: çerçeve süsüne taşmasın (clip + ellipsis).
 	dialogue_speaker.clip_text = true
 	dialogue_speaker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -452,10 +454,9 @@ func _on_dialogue_page(speaker: String, text: String, page_index: int, page_coun
 	dialogue_speaker.custom_minimum_size.x = minf(maxf(need_w, 200.0), maxf(max_w, 200.0))
 	dialogue_text.text = text
 	_apply_dialogue_skin(speaker)
-	_update_portrait(speaker)
+	_update_portrait(speaker, stern)
 	var more := page_index < page_count - 1 or DialogueManager.has_queued_lines() or DialogueManager.is_typing()
 	_set_continue(not DialogueManager.is_typing(), more)
-	_set_header_hidden_for_dialogue(true)
 	hint_label.visible = false
 	_update_control_visibility()
 
@@ -482,7 +483,7 @@ func _pulse_continue(d: float) -> void:
 
 
 ## Diyalog sırasında üst-orta oda başlığı gizlenir (panelle üst üste binmesin).
-func _set_header_hidden_for_dialogue(hidden: bool) -> void:
+func _set_header_hidden(hidden: bool) -> void:
 	var box := get_node_or_null("SafeArea/RoomHeader") as Control
 	if box:
 		box.visible = not hidden
@@ -505,7 +506,7 @@ func _on_choices_shown(options: PackedStringArray) -> void:
 	for i in options.size():
 		var b := Button.new()
 		b.text = options[i]
-		GothicModalPanel.style_button(b, UiTheme.HINT)
+		GothicModalPanel.style_button(b, UiTheme.scaled(UiTheme.HINT))
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 40)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -548,15 +549,13 @@ func _refresh_choice_highlight(sel: int) -> void:
 		var b := _choice_box.get_child(i) as Button
 		var active := i == sel
 		b.text = ("> " if active else "  ") + String(b.text).lstrip("> ").strip_edges()
-		b.modulate = Color.WHITE
-		## V3-001: menülerle aynı gotik buton; seçili olanın kenarı ve yazısı GOLD.
-		GothicModalPanel.style_button(b, UiTheme.HINT)
-		b.focus_mode = Control.FOCUS_NONE
+		UiTheme.apply_label(b, UiTheme.scaled(UiTheme.HINT))
 		if active:
-			var sb := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
-			sb.border_color = Palette.GOLD
-			b.add_theme_stylebox_override("normal", sb)
+			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover"))
 			b.add_theme_color_override("font_color", Palette.GOLD)
+		else:
+			b.remove_theme_stylebox_override("normal")
+			b.remove_theme_color_override("font_color")
 
 
 func _hide_choices() -> void:
@@ -569,7 +568,6 @@ func _on_dialogue_closed() -> void:
 	_hide_choices()
 	dialogue_panel.visible = false
 	_set_continue(false, false)
-	_set_header_hidden_for_dialogue(false)
 	_portrait_speaker = "~none~"
 	_apply_portrait_inset(0.0)
 	_apply_default_hint()
@@ -608,13 +606,10 @@ func _update_control_visibility() -> void:
 	btn_skill.visible = false
 	btn_jump.visible = touch and not blocked
 	btn_interact.visible = touch and not blocked
-	## Diyalogda Zıpla gizli: Etkileş başparmağın en rahat yerine (Zıpla yuvası, sağ-alt köşe) geçer.
-	var corner := btn_interact.visible and not btn_jump.visible
-	if corner != _interact_in_corner:
-		_interact_in_corner = corner
-		apply_button_scale()
 	var layer := UiGate.current_layer()
-	btn_journal.visible = layer == UiGate.Layer.NONE or layer == UiGate.Layer.JOURNAL
+	_set_header_hidden(layer != UiGate.Layer.NONE or dialogue_panel.visible)
+	btn_journal.visible = layer == UiGate.Layer.NONE and not dialogue_panel.visible
+	_update_guidance_visibility()
 	buttons_root.modulate.a = 1.0 if btn_interact.visible or btn_jump.visible else 0.0
 	## Göz açma sinematiği: kalp/hedef/düğme hiçbiri görünmez.
 	## Günlük (kitap) açıkken de HUD gizli; günlük kendi kapat düğmesini taşır.
@@ -636,7 +631,7 @@ func get_touch_button_screen_rects() -> Array[Rect2]:
 
 ## Düğme basışı (parmak indeksiyle). Kapı (gate) mantığı eski düğme sinyalleriyle aynı.
 func _press_button(btn: HudTouchButton, index: int) -> void:
-	if _btn_touch.get(index) == btn:
+	if _btn_touch.has(index) or _btn_touch.values().has(btn):
 		return
 	var key := &""
 	for k in _buttons_by_name:
@@ -660,11 +655,10 @@ func _press_button(btn: HudTouchButton, index: int) -> void:
 			else:
 				if UiGate.blocks_combat():
 					return
-				## Basışta hemen vuruş (gecikmesiz); basılı kalırsa Ruh Kesimi dolar, bırakınca çıkar.
+				## İki eylemden yalnız biri, parmak bırakıldığında çalışır.
 				_action_pressed_attack = true
 				_sword_press_ms = Time.get_ticks_msec()
 				_set_sword_charged(false)
-				MobileInputManager.press_attack()
 		&"jump":
 			if UiGate.blocks_movement():
 				return
@@ -688,9 +682,12 @@ func _release_button(btn: HudTouchButton, fire: bool = true) -> void:
 		MobileInputManager.release_dash()
 	elif btn == btn_interact:
 		if _action_pressed_attack:
-			MobileInputManager.release_attack()
-			if fire and _sword_charged and _has_soul_slash():
-				MobileInputManager.press_skill()
+			if fire and not _action_drop and not UiGate.blocks_combat():
+				if _has_soul_slash() and Time.get_ticks_msec() - _sword_press_ms >= SOUL_HOLD_MS:
+					MobileInputManager.press_skill()
+				else:
+					MobileInputManager.press_attack()
+					MobileInputManager.release_attack()
 		else:
 			MobileInputManager.release_interact()
 		_action_pressed_attack = false
@@ -707,7 +704,8 @@ func _release_touch_index(index: int, fire: bool = true) -> void:
 		_btn_touch.erase(index)
 		if is_instance_valid(btn):
 			_release_button(btn, fire)
-	if index == _joy_touch_index:
+	var was_joy := (index == _joy_touch_index)
+	if was_joy:
 		_release_joystick()
 	var swiped := false
 	if _swipes.has(index):
@@ -718,7 +716,7 @@ func _release_touch_index(index: int, fire: bool = true) -> void:
 	if _world_taps.has(index):
 		var tap: Array = _world_taps[index]
 		_world_taps.erase(index)
-		if fire and not swiped and Time.get_ticks_msec() - int(tap[2]) <= TAP_MAX_MS:
+		if fire and not swiped and not was_joy and Time.get_ticks_msec() - int(tap[2]) <= TAP_MAX_MS:
 			_resolve_world_tap(tap[0])
 
 
@@ -758,7 +756,7 @@ func _set_sword_charged(v: bool) -> void:
 
 ## Kılıç basılı tutuluyor: Ruh Kesimi dolumu (düğme morumsu parlar; dolunca tam parlak + titreşim).
 func _tick_sword_charge() -> void:
-	if _sword_press_ms < 0 or not _action_pressed_attack or not _has_soul_slash():
+	if not _action_pressed_attack or not _has_soul_slash():
 		return
 	var k := clampf(float(Time.get_ticks_msec() - _sword_press_ms) / float(SOUL_HOLD_MS), 0.0, 1.0)
 	if k >= 1.0 and not _sword_charged:
@@ -794,6 +792,10 @@ func _world_tap_target(screen_pos: Vector2) -> Node2D:
 	for n in pool:
 		if not (n is Node2D) or not is_instance_valid(n) or not n.is_visible_in_tree() or not n.can_process():
 			continue
+		if not _is_in_active_room(n):
+			continue
+		if n.has_method("can_interact") and not bool(n.call("can_interact")):
+			continue
 		var r := _tap_rect(n)
 		var d := _rect_distance(r, world)
 		if d > pad:
@@ -805,6 +807,18 @@ func _world_tap_target(screen_pos: Vector2) -> Node2D:
 			best_c = c
 			best = n
 	return best
+
+
+func _is_in_active_room(n: Node) -> bool:
+	var active_id: StringName = RoomManager.get_active_room_id()
+	if active_id == &"":
+		return true
+	var p: Node = n
+	while p != null:
+		if "room_id" in p:
+			return StringName(p.get("room_id")) == active_id
+		p = p.get_parent()
+	return true
 
 
 static func _rect_distance(r: Rect2, p: Vector2) -> float:
@@ -914,6 +928,8 @@ func set_button_cooldown(button_name: StringName, ratio: float) -> void:
 		b.cooldown = ratio
 	if key == &"attack":
 		_attack_cooldown = ratio
+	elif key == &"dash":
+		btn_jump.dash_cooldown = ratio
 	elif key == &"skill":
 		_skill_cooldown = ratio
 	if (key == &"attack" or key == &"skill") and not _action_drop:
@@ -930,9 +946,11 @@ func _input(event: InputEvent) -> void:
 		_update_control_visibility()
 	# Bırakmalar her koşulda işlenir (kapı değişse bile takılı giriş kalmasın).
 	if event is InputEventScreenTouch and (not event.pressed or event.canceled):
-		_release_touch_index((event as InputEventScreenTouch).index, not (event as InputEventScreenTouch).canceled)
+		_release_touch_index(event.index, not event.canceled)
+		return
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not (event as InputEventMouseButton).pressed:
 		_release_touch_index(0)
+		return
 	if _seal_waiting:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode >= KEY_0 and event.keycode <= KEY_9:
@@ -942,8 +960,7 @@ func _input(event: InputEvent) -> void:
 			elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 				_seal_press("OK")
 			elif event.keycode == KEY_ESCAPE:
-				_seal_result = ""
-				_seal_waiting = false
+				cancel_seal_code()
 			get_viewport().set_input_as_handled()
 		return
 	if UiGate.blocks_dialogue_advance():
@@ -1028,7 +1045,6 @@ func _setup_direction_buttons() -> void:
 	for direction in [&"left", &"right"]:
 		var arrow := HudTouchButton.new()
 		arrow.glyph = direction
-		arrow.gothic_ring = true
 		joystick_root.add_child(arrow)
 		_arrows.append(arrow)
 
@@ -1081,7 +1097,7 @@ func _is_advance_press(event: InputEvent) -> bool:
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if not event.pressed or event.canceled:
-		_release_touch_index(event.index)
+		_release_touch_index(event.index, not event.canceled)
 		return
 	var btn := _button_at(event.position)
 	if btn != null:
@@ -1102,6 +1118,8 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 		return
 	if UiGate.blocks_movement() or _joy_active or not _is_in_joystick_zone(event.position):
 		return
+	## Hareket parmağı (yüzen joystick dahil) yanlışlıkla dünya nesnesini tetiklemesin (FA2-009).
+	_world_taps.erase(event.index)
 	_joy_active = true
 	_joy_touch_index = event.index
 	if GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS:
@@ -1193,20 +1211,17 @@ func apply_button_scale() -> void:
 		var h: Vector4 = _btn_home[bn]
 		var bs := s
 		if bn == &"interact":
-			if _interact_in_corner:
-				h = _btn_home[&"jump"]
-			else:
-				bs = minf(s, cap)
-				## Zıpla'nın soluna 8 birim boşlukla dizilir; bağlam ipucu yazısına (ortalı) taşmaz.
-				var hj: Vector4 = _btn_home[&"jump"]
-				var jump_left := cw - (cw - hj.x) * s
-				var room_x := safe_area.size.x * 0.5 + buttons_root.offset_left + cw - 94.0
-				bs = minf(bs, maxf((jump_left - 8.0 * s - cw + room_x) / maxf(1.0, h.z - h.x), 0.86))
-				b.offset_right = minf(cw - (cw - h.z) * bs, jump_left - 8.0 * s)
-				b.offset_left = b.offset_right - (h.z - h.x) * bs
-				b.offset_top = ch - (ch - h.y) * bs
-				b.offset_bottom = ch - (ch - h.w) * bs
-				continue
+			bs = minf(s, cap)
+			## Zıpla'nın soluna 8 birim boşlukla dizilir; bağlam ipucu yazısına (ortalı) taşmaz.
+			var hj: Vector4 = _btn_home[&"jump"]
+			var jump_left := cw - (cw - hj.x) * s
+			var room_x := safe_area.size.x * 0.5 + buttons_root.offset_left + cw - 94.0
+			bs = minf(bs, maxf((jump_left - 8.0 * s - cw + room_x) / maxf(1.0, h.z - h.x), 0.86))
+			b.offset_right = minf(cw - (cw - h.z) * bs, jump_left - 8.0 * s)
+			b.offset_left = b.offset_right - (h.z - h.x) * bs
+			b.offset_top = ch - (ch - h.y) * bs
+			b.offset_bottom = ch - (ch - h.w) * bs
+			continue
 		elif bn == &"dash" and safe_area != null:
 			## Bağlam ipucu yazısı (ortalı, ~92 px yarıçap) ile Dash'in arasında 2 px pay bırak.
 			var roomx := safe_area.size.x * 0.5 + buttons_root.offset_left + cw - 94.0
@@ -1246,7 +1261,7 @@ var _obj_free_time: float = 0.0
 
 
 func _can_pulse_objective() -> bool:
-	return UiGate.current_layer() == UiGate.Layer.NONE and not DialogueManager.is_open and not DeathManager.is_dying
+	return not _trial_active and UiGate.current_layer() == UiGate.Layer.NONE and not DialogueManager.is_open and not DeathManager.is_dying
 
 
 ## Hedef etiketi ~1.2 sn parlar + kısa titreşim. Önceki tween öldürülür.
@@ -1255,7 +1270,7 @@ func pulse_objective() -> void:
 		return
 	if _obj_tween != null and _obj_tween.is_valid():
 		_obj_tween.kill()
-	_objective.modulate = Color(1.9, 1.55, 0.95, 1.0)
+	_objective.modulate = Color(Palette.GOLD * 1.9, 1.0)
 	_obj_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_obj_tween.tween_property(_objective, "modulate", Color.WHITE, 1.2)
 	MobileInputManager.vibrate(15)
@@ -1308,7 +1323,7 @@ func _on_death_loop_helper(room_id: StringName) -> void:
 		_helper_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		_helper_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_helper_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiTheme.apply_outlined(_helper_label, UiTheme.HINT, false, Color(0.95, 0.9, 0.7))
+		UiTheme.apply_outlined(_helper_label, UiTheme.HINT, false, Palette.GOLD)
 		safe_area.add_child(_helper_label)
 	_helper_label.text = "Takıldın mı? Küçük bir ipucu:\n" + hint
 	_helper_label.modulate.a = 1.0
@@ -1339,14 +1354,15 @@ func _layout_objective_and_hint() -> void:
 	var lines: int = maxi(1, _objective.get_line_count())
 	var h: float = float(lines * _objective.get_line_height()) + 4.0
 	_objective.size = Vector2(_objective.size.x, h)
-	hint_label.position.y = _objective.position.y + h + 2.0
+	hint_label.position.y = _objective.position.y + _objective.size.y + 2.0
 
 
 ## Hedef/ipucu yazısı her en-boy oranında güvenli alanın içinde kalır: sol >= 8, sağ günlük
-## düğmesinin (76px) soluna kadar; dar ekranda genişlik daralır ve yazı sarılır.
+## düğmesi ve lanet göstergesinin soluna kadar; dar ekranda genişlik daralır ve yazı sarılır.
 const GUIDE_LEFT := 12.0
 const GUIDE_MAX_W := 440.0
-const GUIDE_RIGHT_RESERVE := 84.0
+const GUIDE_RIGHT_RESERVE := 164.0
+const TRIAL_MAX_W := 440.0
 
 
 var _guide_fit_width: float = -1.0
@@ -1369,6 +1385,19 @@ func _fit_guidance_width() -> void:
 	hint_label.position.x = GUIDE_LEFT
 	hint_label.size.x = w
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fit_trial_strip()
+
+
+func _fit_trial_strip() -> void:
+	if _trial_strip == null or safe_area == null:
+		return
+	var sw := safe_area.size.x
+	if sw <= 0.0:
+		sw = 640.0
+	var w := minf(sw - 24.0, clampf(sw - GUIDE_RIGHT_RESERVE * 2.0, 220.0, TRIAL_MAX_W))
+	var half := roundf(w * 0.5)
+	_trial_strip.offset_left = -half
+	_trial_strip.offset_right = half
 
 
 func _on_puzzle_solved_objective(_puzzle_id: StringName) -> void:
@@ -1396,13 +1425,76 @@ func _on_live_feedback(_puzzle_id: StringName, live: bool) -> void:
 		_apply_default_hint()
 
 
+func _setup_trial_strip() -> void:
+	_trial_strip = PanelContainer.new()
+	_trial_strip.name = "EchoTrial"
+	_trial_strip.theme_type_variation = &"TrialStrip"
+	_trial_strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_trial_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_trial_strip.offset_top = 44
+	_trial_strip.offset_bottom = 44
+	_trial_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trial_strip.hide()
+	safe_area.add_child(_trial_strip)
+	_fit_trial_strip()
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 1)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trial_strip.add_child(column)
+	_trial_timer = Label.new()
+	_trial_sequence = Label.new()
+	for line in [_trial_timer, _trial_sequence]:
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(line)
+	UiTheme.apply_label(_trial_timer, 14, true)
+	_trial_timer.add_theme_color_override("font_color", Palette.GOLD)
+	UiTheme.apply_label(_trial_sequence, 13)
+	_trial_sequence.add_theme_color_override("font_color", Palette.IVORY)
+
+
+func show_echo_trial(timer_text: String, sequence: String) -> void:
+	_trial_timer.text = timer_text
+	_trial_sequence.text = sequence
+	_fit_trial_strip()
+	if not _trial_active:
+		_trial_active = true
+		_update_guidance_visibility()
+
+
+func clear_echo_trial() -> void:
+	_trial_active = false
+	_update_guidance_visibility()
+
+
+func _update_guidance_visibility() -> void:
+	if not _objective:
+		return
+	var playable := UiGate.current_layer() == UiGate.Layer.NONE and not dialogue_panel.visible
+	_soul_label.visible = playable and not _soul_label.text.is_empty()
+	_trial_strip.visible = playable and _trial_active
+	_objective.visible = playable and not _trial_active
+	var early_rooms: bool = GameState.player_progress_knowledge.get("rooms_visited", []).size() <= 2
+	hint_label.visible = _objective.visible and (_live_hint_timer != null or (early_rooms and not (_touch_seen or MobileInputManager.is_touch_ui())))
+
+
+func notification_top() -> float:
+	var bottom := 76.0
+	for item in [_objective, hint_label, _trial_strip]:
+		if item.visible:
+			bottom = maxf(bottom, item.position.y + item.size.y)
+	return bottom + 5.0
+
+
 func _setup_guidance() -> void:
+	_setup_trial_strip()
 	_objective = Label.new()
 	_objective.position = Vector2(12, 44)
 	_objective.size = Vector2(440, 32)
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.apply_outlined(_objective, UiTheme.HINT, false, Color(0.95, 0.88, 0.8))
+	UiTheme.apply_outlined(_objective, UiTheme.HINT, false, Palette.IVORY)
 	safe_area.add_child(_objective)
 	_context_hint = Label.new()
 	# Alt orta: anchor ile ortali (genis ekranda da ortada).
@@ -1434,15 +1526,21 @@ func _setup_guidance() -> void:
 	safe_area.add_child(_chooser)
 	_soul_label = Label.new()
 	_soul_label.name = "SoulCounter"
-	_soul_label.position = Vector2(12, 98)
-	_soul_label.size = Vector2(220, 20)
+	_soul_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_soul_label.offset_left = -210
+	_soul_label.offset_right = -84
+	_soul_label.offset_top = 5
+	_soul_label.offset_bottom = 23
+	_soul_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_soul_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_soul_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.apply_outlined(_soul_label, UiTheme.HINT, false, Palette.PALE_LILAC)
+	UiTheme.apply_outlined(_soul_label, 12, false, Palette.PALE_LILAC)
 	_soul_label.visible = false
 	safe_area.add_child(_soul_label)
 	GameState.room_changed.connect(_refresh_souls)
 	SoulManager.souls_changed.connect(_refresh_souls)
 	SaveManager.game_loaded.connect(_refresh_souls)
+	_refresh_souls()
 	_refresh_objective_now()
 
 
@@ -1452,14 +1550,15 @@ func _refresh_souls(_arg: Variant = null) -> void:
 	var rid := String(RoomManager.get_active_room_id())
 	var t := SoulManager.hud_text(rid)
 	_soul_label.text = t
-	_soul_label.visible = t != ""
+	_update_guidance_visibility()
+	_fit_room_header()
 
 
 func _process(delta: float) -> void:
 	if _objective == null:
 		return
 	var playable := UiGate.current_layer() == UiGate.Layer.NONE
-	_objective.visible = playable
+	_update_guidance_visibility()
 	_context_hint.visible = playable
 	_tick_sword_charge()
 	_tick_control_fade(delta)
@@ -1468,7 +1567,6 @@ func _process(delta: float) -> void:
 		_set_hint_chip(null)
 	if _helper_label != null:
 		_helper_label.visible = _helper_label.visible and playable
-	hint_label.visible = playable and not (_touch_seen or MobileInputManager.is_touch_ui())
 	_fit_guidance_width()
 	_tick_objective_pulse(delta)
 	_tick_toasts(delta, playable)
@@ -1526,6 +1624,7 @@ func _refresh_chooser(cands: Array, selected: Node2D, touch_hint: bool) -> void:
 	if not list.has(selected):
 		list[list.size() - 1] = selected
 	_chooser_targets = list
+	var labels := list.map(_target_label)
 	while _chooser.get_child_count() < list.size():
 		_chooser.add_child(_make_chooser_row())
 	for i in _chooser.get_child_count():
@@ -1537,25 +1636,22 @@ func _refresh_chooser(cands: Array, selected: Node2D, touch_hint: bool) -> void:
 		var on: bool = list[i] == selected
 		var lbl := row.get_child(0) as Label
 		var key := ("Dokun · " if touch_hint else "E · ") if on else ""
-		lbl.text = ("▸ " if on else "   ") + key + _target_label(list[i])
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78) if on else Color(0.78, 0.74, 0.8))
-		var sb := row.get_theme_stylebox("panel") as StyleBoxFlat
-		sb.bg_color = Color(0.2, 0.08, 0.1, 0.72) if on else Color(0.04, 0.03, 0.06, 0.5)
-		sb.border_color = Color(0.9, 0.55, 0.45, 0.85) if on else Color(0.5, 0.45, 0.55, 0.35)
+		var title: String = labels[i]
+		if labels.count(title) > 1:
+			var ordinal := 0
+			for j in list.size():
+				if labels[j] == title and list[j].get_instance_id() < list[i].get_instance_id():
+					ordinal += 1
+			title += " " + ["I", "II", "III"][ordinal]
+		lbl.text = ("▸ " if on else "   ") + key + title
+		lbl.add_theme_color_override("font_color", Palette.GOLD if on else Palette.IVORY)
+		row.theme_type_variation = &"Chosen" if on else &"Chooser"
 	_chooser.visible = true
 
 
 func _make_chooser_row() -> PanelContainer:
 	var row := PanelContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
-	row.add_theme_stylebox_override("panel", sb)
 	var lbl := Label.new()
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.clip_text = true
@@ -1599,16 +1695,7 @@ func _setup_hint_chip() -> void:
 	_hint_chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.05, 0.11, 0.90)
-	sb.border_color = Palette.GOLD_DIM
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
-	_hint_chip.add_theme_stylebox_override("panel", sb)
+	_hint_chip.theme_type_variation = &"TargetChip"
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 6)
@@ -1624,7 +1711,7 @@ func _setup_hint_chip() -> void:
 	_hint_chip_label = Label.new()
 	_hint_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_chip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(_hint_chip_label, UiTheme.BODY, false, Color(1.0, 0.93, 0.78))
+	UiTheme.apply_outlined(_hint_chip_label, UiTheme.BODY, false, Palette.GOLD)
 	row.add_child(_hint_chip_label)
 	_hint_chip.visible = false
 	safe_area.add_child(_hint_chip)
@@ -1649,7 +1736,7 @@ func _set_hint_chip(t: Node2D) -> void:
 		_hint_chip.modulate = Color.WHITE
 		_hint_chip_tween = create_tween()
 		for i in 2:
-			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color(1.7, 1.45, 1.1, 1.0), 0.16)
+			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color(Palette.GOLD * 1.75, 1.0), 0.16)
 			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color.WHITE, 0.24)
 
 
@@ -1753,7 +1840,7 @@ func _setup_room_header() -> void:
 	_header_label = get_node_or_null("SafeArea/RoomHeader/RoomHeaderLabel") as Label
 	if _header_label == null:
 		return
-	UiTheme.apply_outlined(_header_label, UiTheme.SPEAKER, true, Color(0.92, 0.86, 0.95))
+	UiTheme.apply_outlined(_header_label, UiTheme.SPEAKER, true, Palette.IVORY)
 	_header_label.text = RoomManager.get_room_number_and_title(StringName(String(GameState.character_current_life_knowledge.get("room", &"awakening"))))
 	_fit_room_header()
 
@@ -1778,10 +1865,17 @@ func _fit_room_header() -> void:
 	var font: Font = _header_label.get_theme_font("font")
 	if font == null:
 		font = ThemeDB.fallback_font
-	var fsize := _header_label.get_theme_font_size("font_size")
-	var w := clampf(header_needed_width(_header_label.text, font, fsize), HEADER_MIN_W, HEADER_MAX_W)
-	box.offset_left = -w * 0.5
-	box.offset_right = w * 0.5
+	var left := hearts_row.position.x + hearts_row.size.x + 6.0
+	var right := safe_area.size.x - (216.0 if not _soul_label.text.is_empty() else GUIDE_RIGHT_RESERVE)
+	var available := clampf(right - left, 120.0, HEADER_MAX_W)
+	var fsize := UiTheme.SPEAKER
+	while fsize > 11 and header_needed_width(_header_label.text, font, fsize) > available:
+		fsize -= 1
+	_header_label.add_theme_font_size_override("font_size", fsize)
+	var w := minf(available, maxf(HEADER_MIN_W, header_needed_width(_header_label.text, font, fsize)))
+	var start := clampf((safe_area.size.x - w) * 0.5, left, maxf(left, right - w))
+	box.offset_left = roundf(start - safe_area.size.x * 0.5)
+	box.offset_right = box.offset_left + w
 
 
 func _on_room_header_changed(room_id: StringName) -> void:
@@ -1793,7 +1887,7 @@ func _on_room_header_changed(room_id: StringName) -> void:
 	if _header_tween and _header_tween.is_valid():
 		_header_tween.kill()
 	# Giriş parıltısı: kısa süre parlak, sonra kalıcı.
-	box.modulate = Color(1.7, 1.45, 1.1, 1.0)
+	box.modulate = Color(Palette.GOLD * 1.75, 1.0)
 	_header_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_header_tween.tween_property(box, "modulate", Color.WHITE, 1.4)
 
@@ -1815,11 +1909,11 @@ func _apply_portrait_inset(inset: float) -> void:
 		margin.add_theme_constant_override("margin_left", DIALOGUE_MARGIN_BASE + int(inset))
 
 
-func _update_portrait(speaker: String) -> void:
+func _update_portrait(speaker: String, stern: bool = false) -> void:
 	if _medallion == null:
 		return
 	var sad := DialogueManager.last_was_whisper or DeathManager.is_dying
-	var key: StringName = PortraitsLib.key_for(speaker, sad)
+	var key: StringName = PortraitsLib.key_for(speaker, sad, stern)
 	var changed := speaker != _portrait_speaker
 	_portrait_speaker = speaker
 	_apply_portrait_inset(PortraitsLib.TEXT_INSET if key != &"" else 0.0)
@@ -1829,9 +1923,13 @@ func _update_portrait(speaker: String) -> void:
 ## --- Kısa bildirimler (toast): ölüm sinematiği/diyalog sürerken kuyrukta bekler ---
 const TOAST_CORPSE_LOST := "En eski bedenin toprağa karıştı."
 const TOAST_PUZZLE_RESET := "Bu odadaki düzenek sıfırlandı."
+const NotificationLane := preload("res://scripts/ui/region_title_card.gd")
+const TOAST_DURATION := NotificationLane.FADE_IN + NotificationLane.HOLD + NotificationLane.FADE_OUT
+var _toast_durations: Dictionary = {}
 var _toast_label: Label
 var _toast_queue: Array[String] = []
 var _toast_time_left: float = 0.0
+var _toast_fade := 0.6
 var _toast_shown_log: Array[String] = [] ## test/audit: gösterilen metinler
 
 
@@ -1839,9 +1937,10 @@ func _on_corpse_lost_to_limit(_trace: Dictionary) -> void:
 	queue_toast(TOAST_CORPSE_LOST)
 
 
-func queue_toast(text: String) -> void:
+func queue_toast(text: String, duration: float = TOAST_DURATION) -> void:
 	if text == "" or _toast_queue.has(text):
 		return
+	_toast_durations[text] = maxf(duration, 0.1)
 	_toast_queue.append(text)
 	_flush_toasts()
 
@@ -1853,43 +1952,63 @@ func _toast_allowed() -> bool:
 func _flush_toasts() -> void:
 	if _toast_queue.is_empty() or _toast_time_left > 0.0 or not _toast_allowed():
 		return
-	if _toast_label == null:
-		_toast_label = Label.new()
-		_toast_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		## Dar tutulur: orta-alt şeritte Skill/Zıpla düğmelerine binmesin (mobile_layout_audit).
-		_toast_label.offset_left = -70.0
-		_toast_label.offset_right = 70.0
-		_toast_label.offset_top = -170.0
-		_toast_label.offset_bottom = -112.0
-		_toast_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiTheme.apply_outlined(_toast_label, UiTheme.HINT, false, Color(0.88, 0.84, 0.95))
-		safe_area.add_child(_toast_label)
-	var text: String = _toast_queue.pop_front()
+	if is_instance_valid(_toast_label) and _toast_label.get_parent() != safe_area:
+		return # Shared lane owns the card until its fade ends.
+	var text: String = _toast_queue.front()
+	var duration := float(_toast_durations[text])
+	# The shared region/seal queue has a fixed lifetime. Explicitly timed
+	# messages borrow its position only while that lane is free.
+	var lane := NotificationLane.lane() if is_equal_approx(duration, TOAST_DURATION) else null
+	if lane == null and NotificationLane.is_showing():
+		return
+	_toast_queue.pop_front()
+	_toast_durations.erase(text)
 	_toast_shown_log.append(text)
+	if is_instance_valid(_toast_label):
+		_toast_label.queue_free()
+	var width := minf(NotificationLane.WIDTH, safe_area.size.x) if safe_area != null and safe_area.size.x > 0.0 else NotificationLane.WIDTH
+	_toast_label = Label.new()
+	_toast_label.custom_minimum_size = Vector2(width, 0.0)
+	_toast_label.size = Vector2(width, NotificationLane.HEIGHT)
 	_toast_label.text = text
-	_toast_label.modulate.a = 1.0
-	_toast_label.visible = true
-	_toast_time_left = 3.6
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiTheme.apply_outlined(_toast_label, UiTheme.HINT, false, Palette.IVORY)
+	_toast_label.size = Vector2(width, NotificationLane.HEIGHT)
+	if lane:
+		_toast_label.set_meta(&"title", text)
+		lane.enqueue(_toast_label)
+	else:
+		safe_area.add_child(_toast_label)
+		_toast_time_left = duration
+		_toast_fade = minf(0.6, duration * 0.3)
+		_position_toast()
+
+
+func _position_toast() -> void:
+	var width := minf(NotificationLane.WIDTH, safe_area.size.x)
+	_toast_label.custom_minimum_size = Vector2(width, 0.0)
+	_toast_label.size.x = width
+	var height := clampf(maxf(NotificationLane.HEIGHT, _toast_label.get_combined_minimum_size().y), NotificationLane.HEIGHT, 64.0)
+	_toast_label.size = Vector2(width, height)
+	_toast_label.position = Vector2(roundf((safe_area.size.x - width) * 0.5), notification_top())
 
 
 func _tick_toasts(delta: float, playable: bool) -> void:
-	if _toast_label != null and _toast_label.visible:
-		_toast_label.visible = playable
-	if _toast_time_left > 0.0:
+	if _toast_time_left > 0.0 and is_instance_valid(_toast_label):
+		_toast_label.visible = playable and _toast_allowed() and not NotificationLane.is_showing()
+		if not _toast_label.visible:
+			return
+		_position_toast()
 		_toast_time_left -= delta
-		if _toast_label != null:
-			_toast_label.modulate.a = clampf(_toast_time_left / 0.6, 0.0, 1.0)
-		if _toast_time_left <= 0.0 and _toast_label != null:
-			_toast_label.visible = false
-		return
+		_toast_label.modulate.a = clampf(_toast_time_left / _toast_fade, 0.0, 1.0)
+		if _toast_time_left <= 0.0:
+			_toast_label.hide()
 	_flush_toasts()
 
 
-## Kayıttan yükleme/odaya giriş: canlı ilerlemesi sıfırlanan bulmaca varsa tek seferlik not.
 func _check_puzzle_reset_notice(_arg = null) -> void:
 	await get_tree().create_timer(0.8).timeout
 	if not is_inside_tree():
@@ -1913,12 +2032,7 @@ func _setup_journal_badge() -> void:
 	_journal_dot.offset_right = -4.0
 	_journal_dot.offset_top = 4.0
 	_journal_dot.offset_bottom = 16.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.9, 0.25, 0.3)
-	sb.border_color = Palette.IVORY
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	_journal_dot.add_theme_stylebox_override("panel", sb)
+	_journal_dot.theme_type_variation = &"JournalBadge"
 	_journal_dot.visible = false
 	btn_journal.add_child(_journal_dot)
 

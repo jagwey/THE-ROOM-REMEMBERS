@@ -27,6 +27,8 @@ var _base_zoom: float = ZOOM_NORMAL
 var _target: Node2D
 ## Geçici odak (ruh vb.). Silinirse oyuncuya döner.
 var _focus: Node2D = null
+var _pulse: Marker2D
+var _applied_look: float = 0.0
 var _look_offset: float = 0.0
 var _prev_target_x: float = 0.0
 var _zoom_goal: float = ZOOM_NORMAL
@@ -36,6 +38,7 @@ var _trauma: float = 0.0
 var _shake_t: float = 0.0
 ## Oda girişinde bir kez: hedef ekran dışındaysa kısa pan, sonra oyuncuya dön.
 var _goal_pan_pending: bool = false
+var _pan_room: StringName
 var _pan_phase: int = 0
 var _pan_t: float = 0.0
 var _pan_from: Vector2 = Vector2.ZERO
@@ -61,6 +64,14 @@ func _ready() -> void:
 
 
 func set_room_bounds(rect: Rect2) -> void:
+	if is_instance_valid(_pulse):
+		if _focus == _pulse:
+			_focus = null
+		_pulse.hide()
+		_pulse.queue_free()
+		_pulse = null
+	_look_offset = 0.0
+	_applied_look = 0.0
 	room_rect = rect
 	_base_zoom = float(ROOM_BASE_ZOOM.get(String(RoomManager.get_active_room_id()), ZOOM_NORMAL))
 	_zoom_goal = _base_zoom
@@ -108,6 +119,7 @@ func focus_pulse(world_pos: Vector2, duration: float = 0.5) -> void:
 	get_parent().add_child(m)
 	m.global_position = world_pos
 	_focus = m
+	_pulse = m
 	var grad := Gradient.new()
 	grad.colors = PackedColorArray([Color(1, 0.95, 0.8, 0.85), Color(1, 0.95, 0.8, 0.0)])
 	var tex := GradientTexture2D.new()
@@ -144,6 +156,8 @@ func snap_to_target() -> void:
 	_apply_zoom(true)
 	global_position = _clamp_to_room(_target.global_position)
 	_look_offset = 0.0
+	_applied_look = 0.0
+	_pan_phase = 0
 	if _goal_pan_pending:
 		_goal_pan_pending = false
 		_begin_goal_pan()
@@ -178,11 +192,12 @@ func _physics_process(delta: float) -> void:
 		vx = (sp.x - _prev_target_x) / maxf(delta, 0.0001)
 	_prev_target_x = sp.x
 	var speed_ratio := clampf(absf(vx) / 175.0, 0.0, 1.6)
-	var want_look := signf(vx) * look_ahead_pixels * speed_ratio if absf(vx) > 4.0 else _look_offset
+	var want_look := signf(vx) * look_ahead_pixels * speed_ratio if absf(vx) > 4.0 else 0.0
 	_look_offset = lerpf(_look_offset, want_look, 1.0 - exp(-look_smooth_lambda * delta))
 
 	var dead := dead_zone_half_extents
-	var cam := global_position - offset
+	# Sarsıntı Camera2D.offset ile çizilir. Yalnız uygulanan bakış payını çıkar.
+	var cam := global_position - Vector2(_applied_look, 0.0)
 	var want := cam
 	if sp.x < cam.x - dead.x:
 		want.x = sp.x + dead.x
@@ -192,10 +207,10 @@ func _physics_process(delta: float) -> void:
 		want.y = sp.y + dead.y
 	elif sp.y > cam.y + dead.y:
 		want.y = sp.y - dead.y
-	want.x += _look_offset
-
 	var alpha := 1.0 - exp(-follow_lambda * delta)
-	global_position = global_position.lerp(_clamp_to_room(want), alpha)
+	var anchor := cam.lerp(_clamp_to_room(want), alpha)
+	global_position = _clamp_to_room(anchor + Vector2(_look_offset, 0.0))
+	_applied_look = global_position.x - anchor.x
 	_update_shake(delta)
 
 
@@ -204,12 +219,13 @@ func _begin_goal_pan() -> void:
 		return
 	if OS.get_environment("TORIMON_TEST") == "1" or OS.get_environment("TORIMON_SMOKE") == "1":
 		return
-	if _focus != null:
+	if _focus != null or DeathManager.is_dying:
 		return
 	var goal := _find_room_goal()
 	if goal == Vector2.INF or _sees(goal):
 		return
 	_pan_from = global_position
+	_pan_room = RoomManager.get_active_room_id()
 	_pan_to = _clamp_to_room(goal)
 	_pan_t = 0.0
 	_pan_phase = 1
@@ -241,6 +257,9 @@ func _sees(world_pos: Vector2) -> bool:
 
 
 func _step_goal_pan(delta: float) -> void:
+	if DeathManager.is_dying or not is_instance_valid(_target) or RoomManager.get_active_room_id() != _pan_room:
+		_pan_phase = 0
+		return
 	if _zoom_hold > 0.0:
 		_zoom_hold -= delta
 		if _zoom_hold <= 0.0:
@@ -262,17 +281,14 @@ func _step_goal_pan(delta: float) -> void:
 			_pan_phase = 3
 			_pan_t = 0.0
 			_pan_from = global_position
-			var back := _target.global_position if is_instance_valid(_target) else _pan_from
-			_pan_to = _clamp_to_room(back)
 	elif _pan_phase == 3:
 		_pan_t += delta
 		var k2 := clampf(_pan_t / PAN_BACK, 0.0, 1.0)
 		k2 = k2 * k2 * (3.0 - 2.0 * k2)
-		global_position = _clamp_to_room(_pan_from.lerp(_pan_to, k2))
+		global_position = _pan_from.lerp(_clamp_to_room(_target.global_position), k2)
 		if _pan_t >= PAN_BACK:
 			_pan_phase = 0
-			if is_instance_valid(_target):
-				global_position = _clamp_to_room(_target.global_position)
+			_prev_target_x = _target.global_position.x
 	else:
 		_pan_phase = 0
 

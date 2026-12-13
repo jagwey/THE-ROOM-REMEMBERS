@@ -14,6 +14,9 @@ signal pressed_changed(is_pressed: bool)
 @export var accept_stone: bool = true
 
 var _pressed: bool = false
+var _visual: Node2D = null
+var _sprite_base_y: float = 0.0
+var _press_tween: Tween = null
 
 
 func _ready() -> void:
@@ -28,6 +31,14 @@ func _ready() -> void:
 	if has_node("Sprite2D"):
 		$Sprite2D.texture = load("res://assets/props/pressure_plate.png")
 		$Sprite2D.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_visual = $Sprite2D
+		_sprite_base_y = _visual.position.y
+	else:
+		for c in get_children():
+			if c is Sprite2D:
+				_visual = c
+				_sprite_base_y = _visual.position.y
+				break
 	# Algı alanını biraz büyüt — doğal itişte tetiklensin
 	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if cs and cs.shape is RectangleShape2D:
@@ -117,6 +128,22 @@ func _set_pressed(value: bool) -> void:
 		return
 	_pressed = value
 	modulate = Color(1.2, 0.7, 0.75, 1.0) if _pressed else Color.WHITE
+	if is_instance_valid(_visual):
+		var target_y := roundf(_sprite_base_y + (2.0 if _pressed else 0.0))
+		if _press_tween and _press_tween.is_valid():
+			_press_tween.kill()
+		if is_inside_tree():
+			_press_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_press_tween.tween_method(
+				func(y: float) -> void:
+					if is_instance_valid(_visual):
+						_visual.position.y = roundf(y),
+				_visual.position.y,
+				target_y,
+				0.08
+			)
+		else:
+			_visual.position.y = target_y
 	if _pressed:
 		var cam := get_tree().get_first_node_in_group("follow_camera") if is_inside_tree() else null
 		if cam and cam.has_method("add_trauma"):
