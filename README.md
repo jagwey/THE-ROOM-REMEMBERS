@@ -140,7 +140,7 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukt
 
 ## 📥 İndirme ve Kurulum
 
-> **⚠️ Android v1.21.0 temiz kurulum gerektirir.** Telefonda v1.20.9 veya daha eski bir sürüm varsa önce eski uygulamayı kaldır, ardından yeni APK'yı kur. Android, imza değiştiği için eski kurulumun üzerine yazamaz. Uygulamayı kaldırınca yerel oyun kayıtları silinebilir.
+> **⚠️ v1.20.9 veya daha eskiden geçiş temiz kurulum gerektirir.** Telefonda v1.20.9 veya daha eski bir sürüm varsa önce eski uygulamayı kaldır, ardından yeni APK'yı kur. Android, imza değiştiği için eski kurulumun üzerine yazamaz. Uygulamayı kaldırınca yerel oyun kayıtları silinebilir.
 
 | Platform | Durum | Nasıl Oynanır? |
 | :--- | :---: | :--- |

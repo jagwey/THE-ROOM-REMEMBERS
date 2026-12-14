@@ -22,6 +22,8 @@ var _busy: bool = false
 var _block_enabled: bool = false
 var _approach_target: Vector2 = Vector2.ZERO
 var _intervening: bool = false
+var _speaking: bool = false
+var _departing: bool = false
 var _shadow_beat_running: bool = false
 ## Oda her değiştiğinde artar; bekleyen siluet beat'i / otomatik isim sahnesi eski nesil ise kendini iptal eder.
 var _beat_gen: int = 0
@@ -115,6 +117,9 @@ func _ready() -> void:
 		GameState.room_changed.connect(_on_room_changed)
 	DeathManager.death_started.connect(_on_player_death_started)
 	DeathManager.rebirth_completed.connect(_on_player_reborn)
+	DialogueManager.line_shown.connect(_on_dialogue_line_shown)
+	DialogueManager.dialogue_finished.connect(_on_dialogue_finished)
+	sprite.animation_finished.connect(_on_animation_finished)
 	## Açılışta Shilda odada değil; ad söylenene dek kimliği "???" (GameState.keeper_speaker_name).
 	global_position = silhouette_position
 	modulate = Color(0.15, 0.12, 0.18, 0.85)
@@ -164,6 +169,9 @@ func place_for_room(room_id: StringName) -> void:
 	home_position = pos
 	_busy = false
 	_intervening = false
+	_departing = false
+	if sprite.animation in [&"disappear", &"warn"]:
+		sprite.stop()
 	_set_blocker(false)
 	collision_mask = 0
 	hint.visible = false
@@ -184,6 +192,7 @@ func place_for_room(room_id: StringName) -> void:
 		_:
 			visible = false
 			collision_layer = 0
+	_face_idle()
 	if rid == "awakening_passage" and not GameState.has_story_flag(&"first_shadow_seen"):
 		call_deferred("_run_shadow_beat")
 	elif late_room and presence == "present" and not GameState.is_shilda_named():
@@ -307,16 +316,71 @@ func _physics_process(delta: float) -> void:
 			_face_idle()
 
 
+func _on_dialogue_line_shown(speaker: String, _text: String) -> void:
+	_speaking = speaker == GameState.keeper_speaker_name() or speaker in [
+		"@shilda", "@shilda:stern", "Shilda", "Shilda:stern", "Siluet", "Silüet", "???",
+	]
+	if is_present() and mode != Mode.COMBAT:
+		_face_idle()
+
+
+func _on_dialogue_finished(_completed: bool) -> void:
+	_speaking = false
+	if is_present() and mode != Mode.COMBAT:
+		_face_idle()
+
+
+func _is_playing_one_shot() -> bool:
+	return sprite.is_playing() and sprite.animation in [&"warn", &"attack", &"flower", &"grieve", &"disappear"]
+
+
 func _face_idle() -> void:
-	if _intervening:
+	if _intervening or _departing or _is_playing_one_shot():
 		return
-	var anim := "observe"
+	if mode == Mode.COMBAT and _combat_phase == &"charge" and sprite.animation == &"dash":
+		return
+	var anim := &"observe"
 	if mode == Mode.MOURNING:
-		anim = "grieve"
-	elif human_form and sprite.sprite_frames and sprite.sprite_frames.has_animation("human_idle"):
-		anim = "human_idle"
+		anim = &"grieve"
+	elif human_form and sprite.sprite_frames.has_animation(&"human_idle"):
+		anim = &"human_idle"
+	elif is_present() and _speaking and mode != Mode.COMBAT:
+		anim = &"talk"
 	if sprite.animation != anim:
 		sprite.play(anim)
+
+
+func _on_animation_finished() -> void:
+	if _departing:
+		if sprite.animation != &"disappear":
+			sprite.play(&"disappear")
+			return
+		visible = false
+		_departing = false
+	if mode != Mode.COMBAT:
+		_face_idle()
+
+
+## Sahnedeki bekçi önce etkileşimden çıkar, kaybolma klibi bitince gizlenir.
+func play_disappear() -> bool:
+	if _departing:
+		return true
+	if not visible or human_form or mode in [Mode.MOURNING, Mode.COMBAT]:
+		return false
+	_beat_gen += 1
+	_shadow_beat_running = false
+	_auto_naming_running = false
+	_departing = true
+	presence = "hidden"
+	_busy = false
+	_intervening = false
+	_set_blocker(false)
+	collision_layer = 0
+	collision_mask = 0
+	hint.visible = false
+	if not _is_playing_one_shot():
+		sprite.play(&"disappear")
+	return true
 
 
 func _process_intervene(delta: float) -> void:
@@ -327,27 +391,30 @@ func _process_intervene(delta: float) -> void:
 	if absf(to_target.x) > 6.0:
 		var step := signf(to_target.x) * approach_speed * delta
 		global_position.x += step
-		if sprite.animation != "walk":
-			sprite.play("walk")
+		var anim := &"dash" if approach_speed >= CHARGE_SPEED else &"walk"
+		if sprite.animation != anim and not _is_playing_one_shot():
+			sprite.play(anim)
 	else:
 		global_position.x = _approach_target.x
 		_intervening = false
 		_set_blocker(true)
-		if sprite.animation != "observe":
-			sprite.play("observe")
+		_face_idle()
 		_show_hint("Dur.")
 
 
 ## Final sahnesi: insan formu boşta animasyonunu açar/kapatır (observe ezmesin).
 func set_human_form(on: bool) -> void:
 	human_form = on
-	if on and sprite != null and sprite.sprite_frames and sprite.sprite_frames.has_animation("human_idle"):
-		sprite.play("human_idle")
+	if sprite != null and mode != Mode.COMBAT:
+		_face_idle()
 
 
 func set_mode(new_mode: Mode) -> void:
 	if mode == new_mode and new_mode != Mode.INTERVENE:
+		if new_mode == Mode.WARN:
+			_play_warning()
 		return
+	var previous_mode := mode
 	mode = new_mode
 	var mood: StringName = &"observe"
 	match new_mode:
@@ -355,12 +422,13 @@ func set_mode(new_mode: Mode) -> void:
 			mood = &"observe"
 		Mode.WARN:
 			mood = &"warn"
+			if previous_mode != Mode.MOURNING:
+				_play_warning()
 		Mode.INTERVENE:
 			mood = &"intervene"
 		Mode.MOURNING:
 			mood = &"mourning"
-			if sprite.sprite_frames and sprite.sprite_frames.has_animation("grieve"):
-				sprite.play("grieve")
+			_face_idle()
 		Mode.INTIMACY:
 			mood = &"intimacy"
 		_:
@@ -369,9 +437,15 @@ func set_mode(new_mode: Mode) -> void:
 	mode_changed.emit(new_mode)
 
 
+func _play_warning() -> void:
+	if not visible or human_form or _intervening or _departing or _is_playing_one_shot():
+		return
+	sprite.play(&"warn")
+
+
 func on_trigger_zone(zone_id: StringName, _body: Node) -> void:
 	## Yasak / çıkış / lanet → önce uyar, tekrarında yumuşak engelle. Ölüm yok.
-	if _busy:
+	if _busy or _departing:
 		return
 	if mode == Mode.MOURNING:
 		return
@@ -442,9 +516,6 @@ func _do_intervene(zone_id: StringName) -> void:
 	var my_gen := _beat_gen
 	_busy = true
 	set_mode(Mode.INTERVENE)
-	var lines: Array = _zone_lines.get(zone_id, {}).get("intervene", ["Dur."])
-	for line in lines:
-		DialogueManager.whisper(GameState.keeper_speaker_name(), String(line))
 	# Oyuncu ile yasak nokta arasına yumuşak yerleş.
 	if _player:
 		var px: float = _player.global_position.x
@@ -457,6 +528,9 @@ func _do_intervene(zone_id: StringName) -> void:
 		_approach_target = home_position
 	_intervening = true
 	_set_blocker(false)
+	var lines: Array = _zone_lines.get(zone_id, {}).get("intervene", ["Dur."])
+	for line in lines:
+		DialogueManager.whisper(GameState.keeper_speaker_name(), String(line))
 	await DialogueManager.dialogue_finished
 	if _beat_gen != my_gen or DeathManager.is_dying:
 		_set_blocker(false)
@@ -468,8 +542,7 @@ func _do_intervene(zone_id: StringName) -> void:
 		return
 	_intervening = false
 	_set_blocker(true)
-	if sprite.animation != "observe":
-		sprite.play("observe")
+	_face_idle()
 	_show_hint("Dur.")
 	await get_tree().create_timer(1.2).timeout
 	if _beat_gen != my_gen or DeathManager.is_dying:
@@ -501,6 +574,7 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 	if is_defeated():
 		return
 	_abort_combat()
+	_departing = false
 	_busy = true
 	_set_blocker(false)
 	_intervening = false
@@ -552,22 +626,22 @@ func _show_hint(text: String) -> void:
 	hint.text = text
 	hint.clip_text = false
 	hint.visible = true
-	## 104×128 kare, offset (0,-51): tepe yaklaşık y=-115. Etiket gövdenin üstünde, kırpılmadan.
-	var top := -115.0
+	## 104×128 kare, offset (0,-59): etiket karenin hemen üstüne oturur.
+	var top := -123.0
 	if sprite and sprite.sprite_frames and String(sprite.animation) != "" and sprite.sprite_frames.has_animation(sprite.animation):
 		var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 		if tex:
-			top = sprite.offset.y - tex.get_height() * absf(sprite.scale.y) * 0.5
+			top = sprite.position.y + sprite.offset.y * sprite.scale.y - tex.get_height() * absf(sprite.scale.y) * 0.5
 	var w := maxf(168.0, float(text.length()) * 8.0)
 	hint.offset_left = -w * 0.5
 	hint.offset_right = w * 0.5
-	hint.offset_bottom = top - 8.0
-	hint.offset_top = hint.offset_bottom - 22.0
+	hint.offset_bottom = top - 2.0
+	hint.offset_top = hint.offset_bottom - 20.0
 
 
 ## Shilda yalnız sakinken konuşulabilir (savaş modunda etkileşim hedefi olmaz).
 func can_interact() -> bool:
-	return mode != Mode.COMBAT
+	return mode != Mode.COMBAT and not _departing
 
 
 ## Etkileşim etiketi: ad söylenene dek "???", sonra "Shilda".
@@ -740,7 +814,8 @@ func _vigil_try_finish() -> void:
 	LorePointScript.record_evidence("ev_vigil_meeting", "Nöbet", "Nöbet odasında bir gölge yolu gösterdi ve gitti. Adını söylemedi.", "izler")
 	GameState.player_progress_knowledge["vigil_parted"] = true
 	GameState.player_progress_knowledge["seen_keeper"] = true
-	place_for_room(&"awakening_vigil")
+	if not play_disappear():
+		place_for_room(&"awakening_vigil")
 	SaveManager.save_game()
 
 
@@ -798,7 +873,7 @@ func _queue_naming_lines() -> void:
 
 func receive_player_strike() -> void:
 	## Erken saldırı = ilişki olayı. Kalıcı son yalnız Çekirdek bölgesinde.
-	if EndingManager.current != EndingManager.Ending.NONE:
+	if EndingManager.current != EndingManager.Ending.NONE or _departing:
 		return
 	## Aynı anda ölüm: önce oyuncunun ölümü çözülür, ölürken vuruş sayılmaz.
 	if DeathManager.is_dying:
@@ -921,6 +996,9 @@ func start_encounter(encounter_id: StringName) -> void:
 	if EndingManager.current != EndingManager.Ending.NONE or is_defeated() or DeathManager.is_dying:
 		return
 	_encounter_id = encounter_id
+	_departing = false
+	if sprite.animation == &"disappear":
+		sprite.play(&"observe")
 	presence = "present"
 	visible = true
 	z_index = 0
@@ -990,8 +1068,8 @@ func _process_combat(delta: float) -> void:
 				_charge_travel = 0.0
 				_combat_hit_done = false
 				_sfx(&"keeper_charge")
-				sprite.play("walk")
-				sprite.speed_scale = 2.2
+				sprite.flip_h = _charge_dir < 0.0
+				sprite.play(&"dash")
 				modulate = Color(1.4, 0.75, 0.8, 1)
 				hint.visible = false
 		&"charge":
@@ -1015,7 +1093,7 @@ func _process_combat(delta: float) -> void:
 		&"stunned", &"recover":
 			if sprite.animation != "grieve" and _combat_phase == &"stunned":
 				sprite.play("grieve")
-			elif _combat_phase == &"recover" and sprite.animation != "observe":
+			elif _combat_phase == &"recover" and sprite.animation != "observe" and not _is_playing_one_shot():
 				sprite.play("observe")
 			if _combat_timer <= 0.0:
 				_combat_phase = &"idle"

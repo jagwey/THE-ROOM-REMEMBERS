@@ -13,11 +13,11 @@ enum S { IDLE, TELEGRAPH, ATTACK, RECOVER }
 ## Tür başına ayarlar. tele = uyarı süresi, atk = vuruş penceresi, rec = toparlanma, cd = bekleme.
 const KINDS := {
 	"crawler": {"hp": 2, "speed": 38.0, "aggro": 220.0, "range": 46.0, "tele": 0.55, "atk": 0.25, "rec": 0.7, "cd": 1.2,
-		"reach": 24.0, "color": Color(0.42, 0.72, 0.9, 0.82), "scale": 0.9, "leash": 150.0},
+		"reach": 24.0, "color": Color(1, 1, 1, 0.97), "rune": Vector2(22, -34), "leash": 150.0},
 	"whisper": {"hp": 1, "speed": 30.0, "aggro": 280.0, "range": 270.0, "tele": 0.8, "atk": 0.05, "rec": 0.6, "cd": 2.2,
-		"reach": 0.0, "color": Color(0.7, 0.55, 0.95, 0.7), "scale": 0.85, "leash": 130.0},
+		"reach": 0.0, "color": Color(1, 1, 1, 0.88), "rune": Vector2(24, -36), "leash": 130.0},
 	"warden": {"hp": 3, "speed": 28.0, "aggro": 230.0, "range": 50.0, "tele": 0.75, "atk": 0.22, "rec": 1.1, "cd": 1.4,
-		"reach": 44.0, "color": Color(0.5, 0.52, 0.66, 0.92), "scale": 1.12, "leash": 120.0},
+		"reach": 44.0, "color": Color.WHITE, "rune": Vector2(-10, -80), "leash": 120.0},
 }
 const TURN_DELAY := 0.7
 const WHISPER_NEAR := 100.0
@@ -40,6 +40,7 @@ var _base_color: Color = Color.WHITE
 var sprite: AnimatedSprite2D
 var shield: Sprite2D
 var tele_orb: Sprite2D
+var _shield_flash: Tween
 
 
 ## Fabrika: tür + kimlik + oda köküne yerleştirme.
@@ -76,6 +77,7 @@ func _on_player_death(_reason: StringName) -> void:
 	_hurt_timer = 0.0
 	velocity = Vector2.ZERO
 	_telegraph_fx(0.0)
+	_play("idle")
 	if kind == "warden":
 		_flash_shield(true)
 
@@ -83,13 +85,14 @@ func _on_player_death(_reason: StringName) -> void:
 func _build_visuals() -> void:
 	sprite = AnimatedSprite2D.new()
 	sprite.name = "AnimatedSprite2D"
-	var frames := load("res://assets/characters/noroi.tres") as SpriteFrames
-	if frames:
-		sprite.sprite_frames = frames
+	var path := "res://assets/characters/enemies/%s.tres" % kind
+	var frames := load(path) as SpriteFrames if KINDS.has(kind) and ResourceLoader.exists(path) else null
+	if not frames:
+		frames = load("res://assets/characters/noroi.tres") as SpriteFrames
+	sprite.sprite_frames = frames
 	sprite.offset = Vector2(0, -44)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = _base_color
-	sprite.scale = Vector2.ONE * float(cfg["scale"])
 	add_child(sprite)
 	var cs := CollisionShape2D.new()
 	cs.name = "CollisionShape2D"
@@ -98,27 +101,33 @@ func _build_visuals() -> void:
 	cs.shape = rect
 	cs.position = Vector2(0, -18)
 	add_child(cs)
-	var halo_tex: Texture2D = load("res://assets/props/halo.png")
-	if halo_tex:
-		tele_orb = Sprite2D.new()
-		tele_orb.texture = halo_tex
-		tele_orb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tele_orb.modulate = Color(1.0, 0.5, 0.55, 0.0)
-		tele_orb.position = Vector2(0, -24)
-		tele_orb.scale = Vector2(0.1, 0.1)
-		add_child(tele_orb)
-		if kind == "warden":
-			shield = Sprite2D.new()
-			shield.texture = halo_tex
-			shield.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			shield.modulate = Palette.SHIELD_BLUE
-			shield.scale = Vector2(0.14, 0.42)
-			shield.position = Vector2(_facing * 14.0, -22)
-			add_child(shield)
+	tele_orb = Sprite2D.new()
+	tele_orb.texture = preload("res://assets/props/soul_telegraph_rune.png")
+	tele_orb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tele_orb.modulate.a = 0.0
+	add_child(tele_orb)
+	if kind == "warden":
+		shield = Sprite2D.new()
+		shield.texture = preload("res://assets/props/warden_shield.png")
+		shield.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(shield)
+		_flash_shield(true)
+	_update_facing()
 
 
-func _play(anim: String) -> void:
-	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(anim) and sprite.animation != anim:
+func _update_facing() -> void:
+	sprite.flip_h = _facing < 0.0
+	tele_orb.position = cfg["rune"]
+	tele_orb.position.x *= _facing
+	if shield:
+		shield.position = Vector2(_facing * 29.0, -24)
+		shield.flip_h = sprite.flip_h
+
+
+func _play(anim: String, restart := false) -> void:
+	if sprite.sprite_frames.has_animation(anim) and (restart or sprite.animation != anim):
+		if restart:
+			sprite.stop()
 		sprite.play(anim)
 
 
@@ -135,8 +144,10 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	if UiGate.pauses_world_threats() or DeathManager.is_dying:
+		sprite.speed_scale = 0.0
 		velocity.x = 0.0
 		return
+	sprite.speed_scale = 1.0
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 	_ai(delta)
@@ -160,6 +171,7 @@ func _ai(delta: float) -> void:
 		_cd -= delta
 	if _hurt_timer > 0.0:
 		_hurt_timer -= delta
+		sprite.modulate = _base_color.lerp(Color(2, 2, 2), clampf(_hurt_timer * 5.0, 0.0, 1.0))
 		velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
 		return
 	var p := _player()
@@ -183,6 +195,9 @@ func _ai(delta: float) -> void:
 				if kind == "warden":
 					_flash_shield(false)
 		S.RECOVER:
+			## Fısıltı'nın kısa atış penceresinden sonra da son kareler oynasın.
+			if sprite.animation != &"attack" or not sprite.is_playing():
+				_play("idle")
 			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 			_state_t -= delta
 			if _state_t <= 0.0:
@@ -227,6 +242,19 @@ func _ai_idle(delta: float, p: Node2D) -> void:
 		_begin_telegraph()
 
 
+## Müzik için: düşman oyuncuyla çatışmada mı (saldırı döngüsünde ya da algı menzilinde).
+func is_engaged() -> bool:
+	if _dead or not is_inside_tree():
+		return false
+	if _state != S.IDLE:
+		return true
+	var p := _player()
+	if p == null:
+		return false
+	return absf(p.global_position.x - global_position.x) <= float(cfg.get("aggro", 0.0)) \
+		and absf(p.global_position.y - global_position.y) <= 140.0
+
+
 func _face_toward(dx: float, delta: float) -> void:
 	var want := signf(dx)
 	if want == 0.0:
@@ -240,11 +268,9 @@ func _face_toward(dx: float, delta: float) -> void:
 		if _turn_wait > 0.0:
 			return
 		_turn_wait = TURN_DELAY
-	_facing = want
-	if sprite:
-		sprite.flip_h = _facing < 0.0
-	if shield:
-		shield.position.x = _facing * 14.0
+	if _facing != want:
+		_facing = want
+		_update_facing()
 
 
 func _begin_telegraph() -> void:
@@ -252,13 +278,15 @@ func _begin_telegraph() -> void:
 	_state_t = float(cfg["tele"])
 	_attack_hit = false
 	velocity.x = 0.0
-	_play("idle")
+	_play("telegraph" if sprite.sprite_frames.has_animation("telegraph") else "idle")
 
 
 func _begin_attack(p: Node2D) -> void:
 	_state = S.ATTACK
 	_state_t = float(cfg["atk"])
 	_attack_hit = false
+	_telegraph_fx(0.0)
+	_play("attack")
 	match kind:
 		"crawler":
 			velocity.x = _facing * 170.0
@@ -266,8 +294,7 @@ func _begin_attack(p: Node2D) -> void:
 			_fire()
 		"warden":
 			velocity.x = _facing * 60.0
-			if shield:
-				shield.modulate = Color(1.0, 0.7, 0.6, 0.8)
+			_flash_shield(true)
 
 
 func _attack_tick(p: Node2D) -> void:
@@ -296,14 +323,17 @@ func _telegraph_fx(t: float) -> void:
 	if sprite:
 		sprite.modulate = _base_color.lerp(Color(1.0, 0.45, 0.4, 1.0), t)
 	if tele_orb:
-		tele_orb.modulate.a = 0.75 * t
-		tele_orb.scale = Vector2.ONE * (0.1 + 0.25 * t)
-		tele_orb.position.x = _facing * (14.0 if kind == "whisper" else 0.0)
+		tele_orb.modulate.a = minf(1.0, 1.5 * t)
 
 
 func _flash_shield(up: bool) -> void:
 	if shield:
-		shield.modulate = Palette.SHIELD_BLUE if up else Palette.SHIELD_BLUE_DOWN
+		if _shield_flash:
+			_shield_flash.kill()
+		if up and _state == S.ATTACK:
+			shield.modulate = Palette.SHIELD_BLUE.lerp(Palette.SHIELD_BLUE_DOWN, 0.3)
+		else:
+			shield.modulate = Palette.SHIELD_BLUE if up else Palette.SHIELD_BLUE_DOWN
 
 
 ## `dir`: kılıç yönü (oyuncunun baktığı yön). Bekçi önden gelen darbeyi, kalkan açıkken sektirir.
@@ -336,9 +366,11 @@ func _block_fx() -> void:
 	if am:
 		am.play_sfx(&"sword_hit")
 	if shield:
-		var tw := create_tween()
+		_flash_shield(true)
+		var resting_tint := shield.modulate
+		_shield_flash = create_tween()
 		shield.modulate = Color(1, 1, 1, 1)
-		tw.tween_property(shield, "modulate", Palette.SHIELD_BLUE, 0.2)
+		_shield_flash.tween_property(shield, "modulate", resting_tint, 0.2)
 
 
 func _take_damage(amount: int, dir: float) -> void:
@@ -351,10 +383,10 @@ func _take_damage(amount: int, dir: float) -> void:
 		_state = S.IDLE
 		_cd = maxf(_cd, 0.8)
 		_telegraph_fx(0.0)
-	if sprite:
-		sprite.modulate = Color(1.0, 0.95, 0.95, 1.0)
-		var tw := create_tween()
-		tw.tween_property(sprite, "modulate", _base_color, 0.2)
+	if health > 0:
+		_play("hurt", true)
+		sprite.modulate = Color(2, 2, 2)
+		_flash_shield(is_shield_up())
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx(&"sword_hit")
@@ -373,10 +405,14 @@ func _die() -> void:
 		am.play_sfx(&"wall_break")
 	_spawn_particles()
 	SoulManager.on_enemy_killed(self)
-	if sprite:
-		var tw := sprite.create_tween()
-		tw.tween_property(sprite, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(queue_free)
+	tele_orb.hide()
+	if shield:
+		shield.hide()
+	if sprite.sprite_frames.has_animation("death"):
+		sprite.modulate = _base_color
+		sprite.speed_scale = 1.0
+		_play("death")
+		sprite.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
 	else:
 		queue_free()
 

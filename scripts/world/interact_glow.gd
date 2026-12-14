@@ -7,6 +7,7 @@ extends Sprite2D
 
 const NODE_NAME := "InteractGlow"
 const LABEL_NAME := "InteractNameLabel"
+const HINT_LABEL_GAP := 4.0
 const COLORS := {
 	&"normal": Color(1.0, 0.82, 0.5), # = Palette.GOLD (const-context)
 	&"memory": Color(0.66, 0.62, 1.0),
@@ -43,6 +44,7 @@ var _boost: float = 0.0
 var _base_scale: Vector2 = Vector2.ONE
 var _color: Color = COLORS[&"normal"]
 var _label: Label
+var _hint_label: Label
 var _label_local := Vector2(-60, -36)
 var _tick: float = 0.0
 var _is_target: bool = false
@@ -205,7 +207,7 @@ func _ready() -> void:
 			anchor = anim.position + anim.offset * anim.scale + center_off
 			big = clampf(maxf(fsz.x, fsz.y) / 48.0, 0.7, 1.8)
 			top = anchor.y - fsz.y * 0.5
-			## Hale başın üstüne taşar; etiket halenin ve "..." ipucunun da üstünde dursun.
+			## Hale başın üstüne taşar; ipucu yokken etiket için de boşluk bırak.
 			label_gap = 32.0
 	for c in par.get_children():
 		if anim != null:
@@ -226,12 +228,12 @@ func _ready() -> void:
 	scale = _base_scale
 	_color = COLORS.get(kind_for(get_parent()), COLORS[&"normal"])
 	self_modulate = Color(_color, 0.0)
-	## Kapıların ve yankı odaklarının kendi etiketi var; diğerlerine küçük isim etiketi (yalnız hedefken).
-	var p_node := get_parent()
-	if p_node.get_node_or_null("DoorLabel") == null and not p_node.is_in_group("echo_altar") and not p_node.is_in_group("echo_trial"):
+	## Kendi dünya etiketi olan hedeflerde hale ve HUD bilgisi yeterli.
+	_hint_label = par.get_node_or_null("HintLabel") as Label
+	if par.get_node_or_null("DoorLabel") == null and not par.get_meta(&"hide_interact_name", false) and not par.is_in_group("echo_altar") and not par.is_in_group("echo_trial"):
 		_label = Label.new()
 		_label.name = LABEL_NAME
-		_label.text = label_for(p_node)
+		_label.text = label_for(par)
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_label.clip_text = false
@@ -244,7 +246,7 @@ func _ready() -> void:
 		_label.visible = false
 		_label.modulate.a = 0.0
 		_label_local = Vector2(0, top - label_gap)
-		p_node.add_child.call_deferred(_label)
+		par.add_child.call_deferred(_label)
 		UiTheme.compensate_dark_room.call_deferred(_label)
 
 
@@ -367,6 +369,10 @@ func _fit_name_label() -> void:
 		var margin := 6.0
 		desired.x = clampf(desired.x, view.position.x + margin, maxf(view.position.x + margin, view.end.x - margin - w))
 		desired.y = clampf(desired.y, view.position.y + margin, maxf(view.position.y + margin, view.end.y - margin - _label.size.y))
+	if is_instance_valid(_hint_label) and _hint_label.is_visible_in_tree():
+		## Kamera üst sınırı, ismi görünür ipucunun içine itmemeli.
+		var label_height := _label.get_global_rect().size.y
+		desired.y = minf(desired.y, _hint_label.get_global_rect().position.y - label_height - HINT_LABEL_GAP)
 	_label.global_position = desired
 
 

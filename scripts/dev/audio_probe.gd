@@ -119,6 +119,7 @@ func _check_p2_2(am: Node) -> void:
 	var cp: AudioStreamPlayer = am.get("_curse_player")
 	check(not cp.playing, "P2-2 title: curse layer silent")
 	check(am.get("_region") == &"awakening", "P2-2 title: awakening bed")
+	check(String(am.get("_music_track")) == "file:title", "MUSIC title: title.ogg cue (%s)" % am.get("_music_track"))
 	am.play_sfx(&"curse_whisper", -4.0)
 	var whisper: AudioStream = (am.get("_streams") as Dictionary).get("curse_whisper")
 	var w_on := false
@@ -128,6 +129,41 @@ func _check_p2_2(am: Node) -> void:
 	check(not w_on, "P2-2 title: in-game SFX blocked")
 	am.resume_session(&"decay_garden")
 	check(am.get("_region") == &"decay", "P2-2 resume: decay region from active room")
+	check(String(am.get("_music_track")) == "file:decay", "MUSIC resume: decay.ogg region track (%s)" % am.get("_music_track"))
+	var mch: Dictionary = (am.get("_chan") as Dictionary)[&"music"]
+	var mp: AudioStreamPlayer = (mch["players"] as Array)[int(mch["cur"])]
+	check(mp.playing and mp.bus == &"MusicBed" and mp.stream is AudioStreamOggVorbis, "MUSIC resume: ogg on MusicBed bus")
+	check(AudioServer.get_bus_send(AudioServer.get_bus_index("MusicBed")) == &"Music", "MUSIC MusicBed -> Music send")
+	am.call("_on_room_changed", &"decay_hall")
+	check(String(am.get("_music_track")) == "file:decay", "MUSIC same region: no restart (%s)" % am.get("_music_track"))
+	var mm: GDScript = load("res://scripts/audio/music_map.gd")
+	var missing: Array = []
+	for tid in (mm.get("TRACKS") as Dictionary):
+		if not bool(mm.call("has_track", tid)):
+			missing.append(tid)
+	check(missing.is_empty(), "MUSIC map: all tracks present %s" % [missing])
+	## Çatışma: "soul_enemy" grubunda is_engaged()=true düğüm -> combat_layer bölgenin ÜSTÜNE biner,
+	## bölge parçası değişmez ve kısılır; temas bitince katman söner, kısma kalkar.
+	var fake_src := GDScript.new()
+	fake_src.source_code = "extends Node\nvar on := true\nfunc is_engaged() -> bool:\n\treturn on\n"
+	fake_src.reload()
+	var fake: Node = fake_src.new()
+	fake.add_to_group("soul_enemy")
+	root.add_child(fake)
+	am.call("_update_combat_music", 1.0)
+	var cpl: AudioStreamPlayer = am.get("_combat_player")
+	check(bool(am.get("_combat_music")) and cpl.playing and cpl.bus == &"Music", "MUSIC combat: engaged -> combat_layer playing on Music")
+	check(String(am.get("_music_track")) == "file:decay", "MUSIC combat: region track kept under layer (%s)" % am.get("_music_track"))
+	am.call("_set_bed_duck", -4.0, 0.0)
+	check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("MusicBed")), -4.0), "MUSIC combat: MusicBed ducked")
+	fake.set("on", false)
+	am.set("_combat_last_ms", Time.get_ticks_msec() - 60000)
+	am.call("_update_combat_music", 1.0)
+	check(not bool(am.get("_combat_music")), "MUSIC combat: disengaged -> layer released")
+	check(String(am.get("_music_track")) == "file:decay", "MUSIC combat: disengaged -> region (%s)" % am.get("_music_track"))
+	am.call("_on_room_changed", &"core_bloom_garden")
+	check(String(am.get("_music_track")) == "file:decay_bloom", "MUSIC room route: core_bloom_garden -> decay_bloom (%s)" % am.get("_music_track"))
+	fake.queue_free()
 	var t := Time.get_ticks_msec()
 	while not cp.playing and Time.get_ticks_msec() - t < 8000:
 		await process_frame

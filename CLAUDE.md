@@ -20,6 +20,7 @@ Yan görünüşlü bellek/lanet oyunu. Kapalı kaynak, private repo. Paket: com.
 - Sır/anahtar/parola hiçbir dosyaya yazma
 - **KÖK DİZİN TEMİZLİĞİ:** Kök dizine asla yeni `.md`, `.json`, `.gd` veya `.tscn` dosyası bırakma; tam klasör yapısı ve yerleşim kuralları için `PROGRESS.md` (`## Proje Dizin Mimarisi`) bölümüne uy.
 - **GÖREV SONU DOKÜMANTASYON KURALI (ZORUNLU):** Her ajan / alt ajan bir işi, revizyonu veya görevi bitirdiğinde; yapılan tüm değişiklikleri, yeni mekanikleri, mimariyi ve sürüm bilgisini `PROGRESS.md` dosyasına yansıtacaktır; `README.md` ise spoiler vermeden oyuncu/vitrin özeti, GIF/ekran görüntüleri ve sürüm bağlantısı açısından güncel tutulur. Dokümantasyon asla bayat bırakılamaz.
+- **Sürekli Tema & Hikâye Denetçisi (`canon-art-critic` + `thematic_canon_audit.gd`, ZORUNLU):** Her yeni veya güncellenen düşman, karakter, prop ya da oda görseli yayına girmeden önce `docs/specs/ENEMY_LORE_ART_BIBLE.md` (17 Haziran 1927 03:14 donmuş gotik tesis palet/siluet/YASAK-RED kuralları) ile doğrulanmalı, `canon-art-critic` incelemesinden geçmeli ve `TORIMON_TEST=1 godot --headless --path . --script res://scripts/dev/thematic_canon_audit.gd` denetiminden `failures=0` ile çıkmalıdır.
 
 ## T3 Code Çoklu Ajan Koordinasyonu & Otomatik Kota Devri (Zorunlu)
 - **Ana thread koordinatör kalır:** Çok adımlı veya ağır işlerde işi alt ajanlara (`delegate_task`) dağıt; ana sohbet kullanıcıyla anlık soru-cevap ve durum takibi için serbest kalsın.
@@ -37,6 +38,6 @@ Yan görünüşlü bellek/lanet oyunu. Kapalı kaynak, private repo. Paket: com.
 - **Release temizliği (ZORUNLU, GitHub 2 GB sınırı):** her iki repoda (`THE-ROOM-REMEMBERS-release` ve `THE-ROOM-REMEMBERS`) en fazla güncel sürüm + 3 eski sürüm kalır. Yeni release yayınlandıktan sonra en yeni 4'ten eskilerini sil: `gh release delete vX.Y.Z --repo <repo> --cleanup-tag --yes`. Silmeden önce `gh release list --repo <repo>` ile kontrol et; `latest` asla silinmez.
 
 ## Kritik kararlar
-- Güncel sürüm: v1.21.0 (kaynak: `project.godot` `config/version`; bu satır bayatlayabilir, orayı kontrol et)
+- Güncel sürüm: v1.21.1 (kaynak: `project.godot` `config/version`; bu satır bayatlayabilir, orayı kontrol et)
 - v0.10.1: awakening gate, objective, softlock korumaları, tek final (BÖLÜM I SONU / END OF PART I), core_choice kaldırıldı
 - Çalışma planı ve durum: `PROGRESS.md` (her alt görevden sonra güncelle, sıkıştırma sonrası ilk onu oku)

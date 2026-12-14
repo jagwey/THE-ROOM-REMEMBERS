@@ -151,7 +151,8 @@ static func display_speaker(speaker: String) -> String:
 ## Shilda'nın kartı: isim öğrenilene dek "???", sonra "Shilda". Satır yazarları
 ## "Shilda|..." yazmaya devam eder; burada çözülür. Diğer konuşmacılar korunur.
 static func resolve_whisper_speaker(speaker: String, _is_whisper: bool, shilda_named: bool) -> String:
-	if speaker == "???" or speaker == "Shilda":
+	var key := speaker.strip_edges().to_lower()
+	if key in ["???", "shilda", "@shilda"]:
 		return "Shilda" if shilda_named else "???"
 	return speaker
 
@@ -240,6 +241,10 @@ func is_typing() -> bool:
 
 func has_queued_lines() -> bool:
 	return not _queue.is_empty()
+
+
+func has_more_content() -> bool:
+	return _page_index < _pages.size() - 1 or has_queued_lines()
 
 
 func advance() -> void:

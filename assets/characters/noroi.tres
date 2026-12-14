@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=55 format=3]
+[gd_resource type="SpriteFrames" load_steps=58 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/idle/00.png" id="idle_00"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/idle/01.png" id="idle_01"]
@@ -44,12 +44,15 @@
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/interact/00.png" id="interact_00"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/interact/01.png" id="interact_01"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/interact/02.png" id="interact_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/interact/03.png" id="interact_03"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/push/00.png" id="push_00"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/push/01.png" id="push_01"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/push/02.png" id="push_02"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/push/03.png" id="push_03"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_idle/00.png" id="carry_idle_00"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_idle/01.png" id="carry_idle_01"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_idle/02.png" id="carry_idle_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_idle/03.png" id="carry_idle_03"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_run/00.png" id="carry_run_00"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_run/01.png" id="carry_run_01"]
 [ext_resource type="Texture2D" path="res://assets/characters/noroi_motion/carry_run/02.png" id="carry_run_02"]
@@ -66,7 +69,7 @@ animations = [{"frames": [{"duration": 1.0, "texture": ExtResource("idle_00")}, 
 {"frames": [{"duration": 1.0, "texture": ExtResource("hurt_00")}, {"duration": 1.0, "texture": ExtResource("hurt_01")}], "loop": false, "name": &"hurt", "speed": 10.0},
 {"frames": [{"duration": 1.0, "texture": ExtResource("death_00")}, {"duration": 1.0, "texture": ExtResource("death_01")}, {"duration": 1.0, "texture": ExtResource("death_02")}, {"duration": 1.0, "texture": ExtResource("death_03")}, {"duration": 1.0, "texture": ExtResource("death_04")}], "loop": false, "name": &"death", "speed": 10.0},
 {"frames": [{"duration": 1.0, "texture": ExtResource("soul_cast_00")}, {"duration": 1.0, "texture": ExtResource("soul_cast_01")}, {"duration": 1.0, "texture": ExtResource("soul_cast_02")}, {"duration": 1.0, "texture": ExtResource("soul_cast_03")}], "loop": false, "name": &"soul_cast", "speed": 12.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("interact_00")}, {"duration": 1.0, "texture": ExtResource("interact_01")}, {"duration": 1.0, "texture": ExtResource("interact_02")}], "loop": false, "name": &"interact", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("interact_00")}, {"duration": 1.0, "texture": ExtResource("interact_01")}, {"duration": 1.0, "texture": ExtResource("interact_02")}, {"duration": 1.0, "texture": ExtResource("interact_03")}], "loop": false, "name": &"interact", "speed": 12.0},
 {"frames": [{"duration": 1.0, "texture": ExtResource("push_00")}, {"duration": 1.0, "texture": ExtResource("push_01")}, {"duration": 1.0, "texture": ExtResource("push_02")}, {"duration": 1.0, "texture": ExtResource("push_03")}], "loop": true, "name": &"push", "speed": 8.0},
-{"frames": [{"duration": 1.0, "texture": ExtResource("carry_idle_00")}, {"duration": 1.0, "texture": ExtResource("carry_idle_01")}], "loop": true, "name": &"carry_idle", "speed": 8.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("carry_idle_00")}, {"duration": 1.0, "texture": ExtResource("carry_idle_01")}, {"duration": 1.0, "texture": ExtResource("carry_idle_02")}, {"duration": 1.0, "texture": ExtResource("carry_idle_03")}], "loop": true, "name": &"carry_idle", "speed": 8.0},
 {"frames": [{"duration": 1.0, "texture": ExtResource("carry_run_00")}, {"duration": 1.0, "texture": ExtResource("carry_run_01")}, {"duration": 1.0, "texture": ExtResource("carry_run_02")}, {"duration": 1.0, "texture": ExtResource("carry_run_03")}], "loop": true, "name": &"carry_run", "speed": 10.0}]

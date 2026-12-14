@@ -173,7 +173,8 @@ func _ready() -> void:
 
 func _apply_fonts() -> void:
 	## Pixeloid hiyerarşi: hint 10 · body 12 · speaker 13 · seal 13/20
-	UiTheme.apply_outlined(hint_label, UiTheme.HINT, false, Palette.PALE_LILAC)
+	UiTheme.apply_outlined(hint_label, UiTheme.HINT, false, Palette.IVORY)
+	hint_label.add_theme_constant_override("outline_size", 5)
 	UiTheme.apply_outlined(dialogue_speaker, UiTheme.SPEAKER, true)
 	UiTheme.apply_outlined(dialogue_text, UiTheme.BODY, false)
 	dialogue_text.add_theme_constant_override("line_spacing", 2)
@@ -196,8 +197,8 @@ func _setup_textures() -> void:
 const DIALOGUE_DEFAULT := preload("res://assets/trr_refresh/dialogue/dialogue_default.png")
 const DIALOGUE_MEMORY := preload("res://assets/trr_refresh/dialogue/dialogue_memory.png")
 const DIALOGUE_WARNING := preload("res://assets/trr_refresh/dialogue/dialogue_warning.png")
-const DIALOGUE_NEXT := preload("res://assets/trr_refresh/dialogue/next_arrow.png")
-const DIALOGUE_LAST := preload("res://assets/trr_refresh/dialogue/last_line_diamond.png")
+const DIALOGUE_NEXT := preload("res://assets/ui/next_arrow.png")
+const DIALOGUE_LAST := preload("res://assets/ui/last_line_diamond.png")
 ## Adsız anlatıcı satırları: portre ve konuşmacı etiketi yok.
 const NARRATOR_NAMES := ["", "Sistem", "Kayıt"]
 
@@ -419,7 +420,7 @@ func _refresh_hearts(current: int, maximum: int) -> void:
 		hearts_row.add_child(tr)
 
 
-func _on_dialogue_page(speaker: String, text: String, page_index: int, page_count: int) -> void:
+func _on_dialogue_page(speaker: String, text: String, _page_index: int, _page_count: int) -> void:
 	# Batch 4 speaker tag: @shilda:stern. Keep the name hidden until ODA 10.
 	var stern := speaker in ["@shilda:stern", "Shilda:stern"]
 	if stern:
@@ -455,8 +456,7 @@ func _on_dialogue_page(speaker: String, text: String, page_index: int, page_coun
 	dialogue_text.text = text
 	_apply_dialogue_skin(speaker)
 	_update_portrait(speaker, stern)
-	var more := page_index < page_count - 1 or DialogueManager.has_queued_lines() or DialogueManager.is_typing()
-	_set_continue(not DialogueManager.is_typing(), more)
+	_set_continue(not DialogueManager.is_typing(), DialogueManager.has_more_content())
 	hint_label.visible = false
 	_update_control_visibility()
 
@@ -493,7 +493,7 @@ func _set_header_hidden(hidden: bool) -> void:
 
 func _on_typing_finished() -> void:
 	if dialogue_panel.visible:
-		_set_continue(true, true)
+		_set_continue(true, DialogueManager.has_more_content())
 
 
 var _choice_box: VBoxContainer = null

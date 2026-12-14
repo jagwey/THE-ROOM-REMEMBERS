@@ -86,11 +86,12 @@ centered = false
 
 [node name="ArchivistLabel" type="Label" parent="Decor"]
 offset_left = 400.0
-offset_top = 175.0
+offset_top = 198.0
 offset_right = 560.0
-offset_bottom = 199.0
+offset_bottom = 220.0
 text = "Arşivci"
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ArchivistSprite" type="Sprite2D" parent="Decor"]
 texture_filter = 0
@@ -138,6 +139,7 @@ monitoring = false
 monitorable = true
 script = ExtResource("6")
 beat_id = &"library_hall"
+metadata/hide_interact_name = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/HallBeat"]
 shape = SubResource("Interact")

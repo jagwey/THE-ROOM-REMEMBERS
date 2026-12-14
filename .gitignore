@@ -21,3 +21,10 @@ next_audit.json
 
 # audit run outputs
 docs/gelistirme/results-*/
+
+# codex kopyası (CLAUDE.md ikizi) — takip edilmez
+/AGENTS.md
+
+# müzik aday WAV/eski sürümler (yerel arşiv, 100MB+)
+assets/audio/music/_candidates/
+.playwright-mcp/

@@ -76,8 +76,8 @@
         "path": "res://assets/characters/noroi_motion/soul_cast/"
       },
       "interact": {
-        "frames": 3,
-        "fps": 10.0,
+        "frames": 4,
+        "fps": 12.0,
         "loop": false,
         "path": "res://assets/characters/noroi_motion/interact/"
       },
@@ -88,7 +88,7 @@
         "path": "res://assets/characters/noroi_motion/push/"
       },
       "carry_idle": {
-        "frames": 2,
+        "frames": 4,
         "fps": 8.0,
         "loop": true,
         "path": "res://assets/characters/noroi_motion/carry_idle/"

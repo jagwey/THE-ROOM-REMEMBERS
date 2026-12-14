@@ -1,0 +1,119 @@
+{
+ "anim": "observe",
+ "src": "raw/observe_b.jpg",
+ "k": 6.18,
+ "frames": [
+  {
+   "i": 0,
+   "bbox": [
+    29,
+    28,
+    81,
+    122
+   ],
+   "body_h": 89.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2793,
+   "bottom_row_w": 24
+  },
+  {
+   "i": 1,
+   "bbox": [
+    29,
+    29,
+    81,
+    122
+   ],
+   "body_h": 89.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2786,
+   "bottom_row_w": 26
+  },
+  {
+   "i": 2,
+   "bbox": [
+    30,
+    28,
+    81,
+    122
+   ],
+   "body_h": 89.8,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2813,
+   "bottom_row_w": 23
+  },
+  {
+   "i": 3,
+   "bbox": [
+    30,
+    28,
+    81,
+    122
+   ],
+   "body_h": 89.8,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2813,
+   "bottom_row_w": 23
+  },
+  {
+   "i": 4,
+   "bbox": [
+    29,
+    28,
+    81,
+    122
+   ],
+   "body_h": 89.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2788,
+   "bottom_row_w": 25
+  },
+  {
+   "i": 5,
+   "bbox": [
+    29,
+    28,
+    81,
+    122
+   ],
+   "body_h": 89.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2845,
+   "bottom_row_w": 25
+  },
+  {
+   "i": 6,
+   "bbox": [
+    38,
+    29,
+    88,
+    122
+   ],
+   "body_h": 89.2,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2809,
+   "bottom_row_w": 23
+  },
+  {
+   "i": 7,
+   "bbox": [
+    29,
+    28,
+    81,
+    122
+   ],
+   "body_h": 88.8,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2785,
+   "bottom_row_w": 25
+  }
+ ]
+}

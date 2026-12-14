@@ -33,7 +33,7 @@ for file in scripts/dev/*.gd; do
     esac
 done
 suites+=(m1_forensic_auditor_suite m1_stress_challenger2 m2_adversarial_forensic_suite
-         m2_challenger1_stress e2e_runner faz67_smoke)
+         m2_challenger1_stress audio_probe e2e_runner faz67_smoke)
 if $full; then
     suites+=(playtime_measure traversal_bot_audit)
 fi

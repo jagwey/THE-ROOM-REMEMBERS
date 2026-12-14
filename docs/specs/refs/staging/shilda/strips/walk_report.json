@@ -1,0 +1,119 @@
+{
+ "anim": "walk",
+ "src": "raw/walk.jpg",
+ "k": 6.292,
+ "frames": [
+  {
+   "i": 0,
+   "bbox": [
+    39,
+    35,
+    89,
+    122
+   ],
+   "body_h": 83.1,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2469,
+   "bottom_row_w": 2
+  },
+  {
+   "i": 1,
+   "bbox": [
+    40,
+    35,
+    90,
+    122
+   ],
+   "body_h": 83.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2463,
+   "bottom_row_w": 2
+  },
+  {
+   "i": 2,
+   "bbox": [
+    30,
+    29,
+    80,
+    122
+   ],
+   "body_h": 89.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2597,
+   "bottom_row_w": 8
+  },
+  {
+   "i": 3,
+   "bbox": [
+    40,
+    35,
+    91,
+    122
+   ],
+   "body_h": 83.3,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2368,
+   "bottom_row_w": 7
+  },
+  {
+   "i": 4,
+   "bbox": [
+    39,
+    35,
+    89,
+    122
+   ],
+   "body_h": 83.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2470,
+   "bottom_row_w": 2
+  },
+  {
+   "i": 5,
+   "bbox": [
+    40,
+    35,
+    91,
+    122
+   ],
+   "body_h": 83.0,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2423,
+   "bottom_row_w": 1
+  },
+  {
+   "i": 6,
+   "bbox": [
+    30,
+    30,
+    80,
+    122
+   ],
+   "body_h": 88.5,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2608,
+   "bottom_row_w": 21
+  },
+  {
+   "i": 7,
+   "bbox": [
+    41,
+    36,
+    91,
+    122
+   ],
+   "body_h": 82.3,
+   "clipped": 0,
+   "neon": 0,
+   "opaque": 2337,
+   "bottom_row_w": 7
+  }
+ ]
+}

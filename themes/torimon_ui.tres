@@ -117,7 +117,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.6705882, 0.5960784, 0.6627451, 1)
+border_color = Color(1, 0.82, 0.5, 0.78)
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="Chooser"]

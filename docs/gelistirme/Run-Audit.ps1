@@ -34,7 +34,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'audit.gd') -Destination $work
 if (Test-Path -LiteralPath (Join-Path $source 'export_presets.cfg')) {
     Copy-Item -LiteralPath (Join-Path $source 'export_presets.cfg') -Destination $work
 }
-foreach ($rel in @('docs\reference\PROJECT.md','docs\testing\TEST_INFRA.md','docs\testing\TEST_READY.md')) {
+foreach ($rel in @('docs\reference\PROJECT.md','docs\testing\TEST_INFRA.md','docs\testing\TEST_READY.md','docs\specs\ENEMY_LORE_ART_BIBLE.md')) {
     $srcFile = Join-Path $source $rel
     if (Test-Path -LiteralPath $srcFile) {
         $dstFile = Join-Path $work $rel
@@ -58,7 +58,7 @@ $devAudits = @(Get-ChildItem -LiteralPath (Join-Path $work 'scripts/dev') -File 
     } | Sort-Object Name | ForEach-Object { $_.BaseName })
 $devAudits += @(
     'm1_forensic_auditor_suite', 'm1_stress_challenger2',
-    'm2_adversarial_forensic_suite', 'm2_challenger1_stress', 'e2e_runner'
+    'm2_adversarial_forensic_suite', 'm2_challenger1_stress', 'audio_probe', 'e2e_runner'
 )
 if ($Full) { $devAudits += @('playtime_measure', 'traversal_bot_audit') }
 # Case-sensitive: corrupt-save fixtures intentionally log "JSON parse error".

@@ -17,6 +17,7 @@ func _ready() -> void:
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.scale = Vector2.ONE * 0.65
 		s.modulate = Color(0.85, 0.6, 1.0, 0.95)
 		add_child(s)
 	var halo: Texture2D = load("res://assets/props/halo.png")

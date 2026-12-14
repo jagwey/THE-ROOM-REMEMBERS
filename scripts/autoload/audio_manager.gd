@@ -5,10 +5,16 @@ extends Node
 
 const SynthJob := preload("res://scripts/audio/synth_job.gd")
 const SoundBank := preload("res://scripts/audio/sound_bank.gd")
+## Dosya müziği eşlemesi (bölge/oda/durum -> parça + dB): scripts/audio/music_map.gd.
+const MusicMap := preload("res://scripts/audio/music_map.gd")
 
 const VOICES := 8
 const XFADE_SEC := 1.5
+## Bölge müziği bu alt veri yolunda çalar (-> Music); çatışma katmanı doğrudan Music'te, böylece
+## yalnız bölge parçası kısılır (duck), katman kısılmaz. Müzik sürgüsü/sessiz Music'te ikisine birden etki eder.
+const MUSIC_BED_BUS := "MusicBed"
 const MUSIC_DB := -9.0
+const COMBAT_POLL_SEC := 0.4
 const AMB_DB := -7.0
 const FOOT_INTERVAL := 0.28
 const TYPE_INTERVAL := 0.045
@@ -69,6 +75,18 @@ var _quit_requested: bool = false
 var _master_limiter: AudioEffect
 ## Test sayacı: gerçekten başlatılan kısa müzik sayısı (P2-3 tek-çalma doğrulaması).
 var debug_stinger_plays: int = 0
+## Dosya müziği (assets/audio/music, CC0): çalan parça anahtarı ("file:<id>" veya "music:<bölge>").
+var _music_track: String = ""
+var _room_id: StringName = &""
+var _combat_music: bool = false
+var _finale_music: bool = false
+var _combat_poll: float = 0.0
+var _combat_last_ms: int = -100000
+## Paralel çatışma katmanı (MusicMap CUES["combat"]); bölge parçasının yerine geçmez, üstüne biner.
+var _combat_player: AudioStreamPlayer
+var _combat_tween: Tween
+var _duck_tween: Tween
+var _bed_duck_db: float = 0.0
 
 
 func _ready() -> void:
@@ -165,11 +183,8 @@ func set_region(region: StringName) -> void:
 	if not _enabled or _shutting_down or region == _region or not SoundBank.is_region(region):
 		return
 	_region = region
-	var music_key := "music:%s" % String(region)
-	if _streams.has(music_key):
-		_crossfade(&"music", _streams[music_key])
-	else:
-		_prioritize(music_key, &"music", region)
+	if not _finale_music and not _title_mode:
+		_play_region_music(region)
 	var amb_file := _load_ogg("res://assets/audio/ambient/%s.ogg" % String(region), true)
 	if amb_file != null:
 		_crossfade(&"amb", amb_file)
@@ -179,6 +194,122 @@ func set_region(region: StringName) -> void:
 			_crossfade(&"amb", _streams[amb_key])
 		else:
 			_prioritize(amb_key, &"amb", region)
+
+
+## Bölge müziği: önce MusicMap'teki dosya parçası (oda istisnası > bölge), yoksa synth "music:<bölge>".
+func _play_region_music(region: StringName) -> void:
+	if _play_music_file(MusicMap.track_for_room(String(_room_id), String(region))):
+		return
+	var music_key := "music:%s" % String(region)
+	if _music_track == music_key:
+		return
+	if _streams.has(music_key):
+		_set_music_track(music_key)
+		_crossfade(&"music", _streams[music_key])
+	else:
+		_set_music_track("")
+		_prioritize(music_key, &"music", region)
+
+
+## MusicMap parçasını döngülü çalar; aynı parça zaten çalıyorsa dokunmaz. Parça/dosya yoksa false.
+func _play_music_file(track_id: String) -> bool:
+	if track_id == "" or not MusicMap.TRACKS.has(track_id):
+		return false
+	var key := "file:%s" % track_id
+	if _music_track == key:
+		return true
+	var stream := _load_ogg(MusicMap.file_of(track_id), true)
+	if stream == null:
+		return false
+	_set_music_track(key)
+	_crossfade(&"music", stream, MusicMap.db_of(track_id), MusicMap.xfade_of(track_id))
+	return true
+
+
+## Bölgenin (oda istisnası olmadan) dosya parçası var mı — varsa synth müziği hiç üretilmez.
+func _has_music_file(region: String) -> bool:
+	return MusicMap.has_track(MusicMap.track_for_room("", region))
+
+
+func _set_music_track(key: String) -> void:
+	_music_track = key
+
+
+## Çatışma katmanı: SoulManager düşmanlarından biri oyuncuyla çatışınca combat_layer.ogg bölge
+## parçasının ÜSTÜNE biner (COMBAT_IN_SEC) ve bölge parçası COMBAT_DUCK_DB kısılır; son temastan
+## COMBAT_HOLD_SEC sonra katman COMBAT_OUT_SEC içinde söner (kısa kopmalarda gidip gelmez).
+func _update_combat_music(delta: float) -> void:
+	_combat_poll -= delta
+	if _combat_poll > 0.0:
+		return
+	_combat_poll = COMBAT_POLL_SEC
+	if _title_mode or _finale_music or _region == &"":
+		return
+	var engaged := false
+	for e in get_tree().get_nodes_in_group("soul_enemy"):
+		if e.has_method("is_engaged") and bool(e.call("is_engaged")):
+			engaged = true
+			break
+	var now := Time.get_ticks_msec()
+	if engaged:
+		_combat_last_ms = now
+		if not _combat_music and _start_combat_layer():
+			_combat_music = true
+	elif _combat_music and now - _combat_last_ms > int(MusicMap.COMBAT_HOLD_SEC * 1000.0):
+		_stop_combat_layer(MusicMap.COMBAT_OUT_SEC)
+
+
+func _start_combat_layer() -> bool:
+	var tid := MusicMap.track_for_cue("combat")
+	if tid == "" or not MusicMap.TRACKS.has(tid) or _combat_player == null:
+		return false
+	if _combat_player.stream == null:
+		_combat_player.stream = _load_ogg(MusicMap.file_of(tid), true)
+	if _combat_player.stream == null:
+		return false
+	if _combat_tween != null and _combat_tween.is_valid():
+		_combat_tween.kill()
+	if not _combat_player.playing:
+		_combat_player.volume_db = -60.0
+		_combat_player.play()
+	_combat_tween = create_tween()
+	_combat_tween.tween_property(_combat_player, "volume_db", MusicMap.db_of(tid), MusicMap.COMBAT_IN_SEC)
+	_set_bed_duck(MusicMap.combat_duck_db(String(_region)), MusicMap.COMBAT_IN_SEC)
+	return true
+
+
+func _stop_combat_layer(fade_sec: float) -> void:
+	_combat_music = false
+	if _combat_player == null:
+		return
+	if _combat_tween != null and _combat_tween.is_valid():
+		_combat_tween.kill()
+	if _combat_player.playing and fade_sec > 0.0 and not _shutting_down:
+		_combat_tween = create_tween()
+		_combat_tween.tween_property(_combat_player, "volume_db", -60.0, fade_sec)
+		_combat_tween.tween_callback(_combat_player.stop)
+	else:
+		_combat_player.stop()
+		_combat_player.volume_db = -80.0
+	_set_bed_duck(0.0, fade_sec)
+
+
+## Bölge müziği alt veri yolunu (MusicBed) kısar/açar; çapraz geçiş tween'leriyle çakışmaz.
+func _set_bed_duck(target_db: float, sec: float) -> void:
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	if sec <= 0.0 or _shutting_down:
+		_apply_bed_duck(target_db)
+		return
+	_duck_tween = create_tween()
+	_duck_tween.tween_method(_apply_bed_duck, _bed_duck_db, target_db, sec)
+
+
+func _apply_bed_duck(db: float) -> void:
+	_bed_duck_db = db
+	var idx := AudioServer.get_bus_index(MUSIC_BED_BUS)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, db)
 
 
 ## Bölge ortamı: önce assets/audio/ambient/<bölge>.ogg, yoksa synth.
@@ -208,7 +339,10 @@ func enter_title_mode() -> void:
 	_stop_short_sounds()
 	_curse_db = -80.0
 	_update_curse_layer(0.0)
+	_stop_combat_layer(0.0)
+	_finale_music = false
 	start_ambient(&"awakening")
+	_play_music_file(MusicMap.track_for_cue("title"))
 
 
 func is_title_mode() -> bool:
@@ -228,8 +362,14 @@ func resume_session(room_id: StringName) -> void:
 	_title_mode = false
 	if not _enabled or _shutting_down:
 		return
+	_finale_music = false
 	if room_id != &"":
-		set_region(region_for_room(room_id))
+		_room_id = room_id
+		var region := region_for_room(room_id)
+		set_region(region)
+		## Başlıktan dönüşte bölge aynı kalmış olabilir: başlık parçasını bölge müziğiyle değiştir.
+		if _region == region:
+			_play_region_music(region)
 	_on_curse_changed(CurseManager.curse)
 
 
@@ -370,12 +510,12 @@ func debug_generate_all() -> Dictionary:
 # --- setup ---------------------------------------------------------------
 
 func _setup_buses() -> void:
-	for bname in ["Music", "SFX", "Ambience"]:
+	for bname in ["Music", "SFX", "Ambience", MUSIC_BED_BUS]:
 		if AudioServer.get_bus_index(bname) < 0:
 			AudioServer.add_bus()
 			var idx := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(idx, bname)
-			AudioServer.set_bus_send(idx, "Master")
+			AudioServer.set_bus_send(idx, "Music" if bname == MUSIC_BED_BUS else "Master")
 			# Consolidate reverb: attach reverb only to Ambience bus to reduce processing overhead
 			if bname == "Ambience":
 				var rv := AudioEffectReverb.new()
@@ -429,11 +569,15 @@ func _setup_players() -> void:
 		var ps: Array[AudioStreamPlayer] = []
 		for i in 2:
 			var p2 := AudioStreamPlayer.new()
-			p2.bus = "Music" if kind == &"music" else "Ambience"
+			p2.bus = MUSIC_BED_BUS if kind == &"music" else "Ambience"
 			p2.volume_db = -80.0
 			add_child(p2)
 			ps.append(p2)
 		_chan[kind] = {"players": ps, "cur": -1, "tween": null}
+	_combat_player = AudioStreamPlayer.new()
+	_combat_player.bus = "Music"
+	_combat_player.volume_db = -80.0
+	add_child(_combat_player)
 	_curse_player = AudioStreamPlayer.new()
 	_curse_player.bus = "Ambience"
 	_curse_player.volume_db = -80.0
@@ -460,7 +604,8 @@ func _enqueue_boot() -> void:
 		_queue.append([String(id), &"sfx", id])
 	for r in [&"awakening"]:
 		_queue.push_front(["amb:%s" % r, &"amb", r])
-		_queue.push_front(["music:%s" % r, &"music", r])
+		if not _has_music_file(String(r)):
+			_queue.push_front(["music:%s" % r, &"music", r])
 	for id in SoundBank.SFX_IDS:
 		if not hot.has(id):
 			_queue.append([String(id), &"sfx", id])
@@ -468,7 +613,8 @@ func _enqueue_boot() -> void:
 		_queue.append([String(id), &"sfx", id])
 	for r in SoundBank.REGIONS:
 		if r != &"awakening":
-			_queue.append(["music:%s" % r, &"music", r])
+			if not _has_music_file(String(r)):
+				_queue.append(["music:%s" % r, &"music", r])
 			_queue.append(["amb:%s" % r, &"amb", r])
 	_sem.post()
 
@@ -561,6 +707,11 @@ func _collect_done() -> void:
 		if key.begins_with("music:") or key.begins_with("amb:"):
 			var kind: StringName = &"music" if key.begins_with("music:") else &"amb"
 			if key == "%s:%s" % [kind, _region]:
+				## Müzikte dosya parçası (ogg) çalıyorsa synth sonradan gelince onu ezmesin.
+				if kind == &"music" and (_music_track.begins_with("file:") or _title_mode):
+					continue
+				if kind == &"music":
+					_set_music_track(key)
 				_crossfade(kind, _streams[key])
 
 
@@ -577,7 +728,7 @@ func _free_sfx_player() -> AudioStreamPlayer:
 	return q
 
 
-func _crossfade(kind: StringName, stream: AudioStream) -> void:
+func _crossfade(kind: StringName, stream: AudioStream, target_db: float = NAN, sec: float = XFADE_SEC) -> void:
 	if _shutting_down:
 		return
 	var ch: Dictionary = _chan[kind]
@@ -593,11 +744,13 @@ func _crossfade(kind: StringName, stream: AudioStream) -> void:
 	newp.volume_db = -60.0
 	newp.play()
 	var target := MUSIC_DB if kind == &"music" else AMB_DB
+	if not is_nan(target_db):
+		target = target_db
 	tw = create_tween().set_parallel(true)
-	tw.tween_property(newp, "volume_db", target, XFADE_SEC)
+	tw.tween_property(newp, "volume_db", target, sec)
 	if cur >= 0:
 		var oldp: AudioStreamPlayer = ps[cur]
-		tw.tween_property(oldp, "volume_db", -60.0, XFADE_SEC)
+		tw.tween_property(oldp, "volume_db", -60.0, sec)
 		tw.chain().tween_callback(oldp.stop)
 	ch["cur"] = nxt
 	ch["tween"] = tw
@@ -609,7 +762,12 @@ func _on_room_changed(room_id: StringName) -> void:
 	## Başlık açıkken (kayıt yükleme / oda kurulumu) bölge değişmez; resume_session odadan seçer.
 	if _title_mode:
 		return
-	set_region(region_for_room(room_id))
+	_room_id = room_id
+	var region := region_for_room(room_id)
+	set_region(region)
+	## Aynı bölgede oda istisnası (MusicMap.ROOM_ROUTES) varsa parçayı değiştir; aynıysa dokunmaz.
+	if _enabled and not _shutting_down and _region == region and not _finale_music:
+		_play_region_music(region)
 
 
 ## Başlık bayrağı yükselince (session_menu._open_title, main._ready'den önce) başlık kipine geç;
@@ -642,8 +800,11 @@ func _on_curse_changed(value: float) -> void:
 
 
 func _on_ending(_ending_id: StringName) -> void:
-	## Tek final (BÖLÜM I SONU): iyi son damgası.
+	## Tek final (BÖLÜM I SONU): iyi son damgası + final döngüsü.
 	stinger(&"ending_good")
+	if _enabled and not _shutting_down and _play_music_file(MusicMap.track_for_cue("finale")):
+		_finale_music = true
+		_stop_combat_layer(MusicMap.COMBAT_OUT_SEC)
 
 # --- per-frame -----------------------------------------------------------
 
@@ -654,6 +815,7 @@ func _process(delta: float) -> void:
 		_boot_delay -= 1
 		return
 	_collect_done()
+	_update_combat_music(delta)
 	_update_curse_layer(delta)
 	_update_typing(delta)
 	_update_footsteps(delta)
