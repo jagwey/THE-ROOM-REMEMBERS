@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "max_frame_colors": 24,
+    "max_sheet_colors": 28,
+    "neon_saturation": 0.72,
+    "neon_value": 0.72,
+    "max_neon_ratio": 0.015,
+    "max_speckle_ratio": 0.020,
+    "max_idle_jitter": 1.0
+  },
+  "shilda": {
+    "ramps": {
+      "outline": ["#221B27"],
+      "stone": ["#322A39", "#493F51"],
+      "gown": ["#261A25", "#432F3D", "#5E5870"],
+      "lily_lining": ["#7E2D3A", "#521D29", "#A73651", "#C9465C"],
+      "hair_sheer": ["#8E869B", "#AB98A9", "#C5BED0", "#E8E4EC"],
+      "skin": ["#E1D3D1", "#D6C2C4"],
+      "staff": ["#70687C", "#B8C0CC"]
+    },
+    "cell": [104, 128],
+    "feet_row": 122,
+    "height_range": [87, 91],
+    "head_k1_range": [17, 19],
+    "min_staff_top_y": 29,
+    "max_width": 92,
+    "torso_x": 51,
+    "hem_radius": 13,
+    "idle_clips": ["observe", "human_idle"]
+  },
+  "noroi": {
+    "ramps": {
+      "outline": ["#221B27"],
+      "cloak_pants": ["#322A39", "#493F51", "#5E5870"],
+      "scarf_iris": ["#7E2D3A", "#521D29", "#C8324A"],
+      "hair_cloak": ["#AB98A9", "#C5BED0", "#E8E4EC"],
+      "skin": ["#E0C9CC", "#C4AEB3", "#9E868E"]
+    },
+    "cell": [96, 96],
+    "feet_row": 91,
+    "height_range": [72, 76],
+    "head_k1_range": [19, 20],
+    "max_width": 92,
+    "torso_x": 48,
+    "hem_radius": 22,
+    "idle_clips": ["idle", "carry_idle"]
+  }
+}

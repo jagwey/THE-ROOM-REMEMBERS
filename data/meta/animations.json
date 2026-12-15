@@ -1,5 +1,16 @@
 {
   "_doc": "Documentation only; no script reads this file. Source of truth: the .tres SpriteFrames and final_x_actor.gd.",
+  "_params_doc": {
+    "stride_px": "Pixels the feet travel per frame of a locomotion clip. player_controller.gd STRIDE_PX: speed_scale = clamp(|velocity.x| / (stride_px * fps), 0.25, 1.6) so feet never skate.",
+    "active_frames": "Inclusive [first, last] frames where the attack hitbox is live (player_controller.gd ATTACK_ACTIVE_FIRST/LAST; never live at t=0). Lag-safe: a skipped window is still tested once.",
+    "cancel_frame": "First frame a buffered attack press may start the next swing (CANCEL_FRAME); no mid-swing cancel before it.",
+    "release_frame": "Frame on which soul_cast spawns its wave (SOUL_CAST_RELEASE_FRAME).",
+    "hold_frame": "Pose frame held by cinematics (final kneel = land f1 via player.hold_pose).",
+    "contact_frames": "Keeper claw: only these frames can hit; windup plays attack f0..f3 time-stretched to CLAW_WINDUP (keeper_controller.gd CLAW_CONTACT_FIRST/LAST).",
+    "crouch_frame": "Keeper charge windup holds this dash frame (DASH_CROUCH_FRAME).",
+    "loop_frames": "Keeper charge loops these dash frames while moving (DASH_LOOP_FIRST/LAST).",
+    "stop_frame": "Keeper dash frame shown only on stop or wall impact (DASH_STOP_FRAME)."
+  },
   "noroi": {
     "resource": "res://assets/characters/noroi.tres",
     "frames_dir": "res://assets/characters/noroi_motion/<anim>/<NN>.png",
@@ -25,7 +36,8 @@
         "frames": 8,
         "fps": 14.0,
         "loop": true,
-        "path": "res://assets/characters/noroi_motion/run/"
+        "path": "res://assets/characters/noroi_motion/run/",
+        "stride_px": 8.7
       },
       "jump": {
         "frames": 3,
@@ -43,13 +55,19 @@
         "frames": 3,
         "fps": 12.0,
         "loop": false,
-        "path": "res://assets/characters/noroi_motion/land/"
+        "path": "res://assets/characters/noroi_motion/land/",
+        "hold_frame": 1
       },
       "attack": {
         "frames": 6,
         "fps": 16.0,
         "loop": false,
-        "path": "res://assets/characters/noroi_motion/attack/"
+        "path": "res://assets/characters/noroi_motion/attack/",
+        "active_frames": [
+          2,
+          4
+        ],
+        "cancel_frame": 5
       },
       "dash": {
         "frames": 3,
@@ -73,7 +91,8 @@
         "frames": 4,
         "fps": 12.0,
         "loop": false,
-        "path": "res://assets/characters/noroi_motion/soul_cast/"
+        "path": "res://assets/characters/noroi_motion/soul_cast/",
+        "release_frame": 2
       },
       "interact": {
         "frames": 4,
@@ -85,7 +104,8 @@
         "frames": 4,
         "fps": 8.0,
         "loop": true,
-        "path": "res://assets/characters/noroi_motion/push/"
+        "path": "res://assets/characters/noroi_motion/push/",
+        "stride_px": 10.5
       },
       "carry_idle": {
         "frames": 4,
@@ -97,7 +117,8 @@
         "frames": 4,
         "fps": 10.0,
         "loop": true,
-        "path": "res://assets/characters/noroi_motion/carry_run/"
+        "path": "res://assets/characters/noroi_motion/carry_run/",
+        "stride_px": 9.8
       }
     }
   },
@@ -131,7 +152,11 @@
       "attack": {
         "frames": 8,
         "fps": 16.0,
-        "loop": false
+        "loop": false,
+        "contact_frames": [
+          4,
+          5
+        ]
       },
       "grieve": {
         "frames": 8,
@@ -151,7 +176,13 @@
       "dash": {
         "frames": 6,
         "fps": 12.0,
-        "loop": false
+        "loop": false,
+        "crouch_frame": 2,
+        "loop_frames": [
+          3,
+          4
+        ],
+        "stop_frame": 5
       },
       "flower": {
         "frames": 6,

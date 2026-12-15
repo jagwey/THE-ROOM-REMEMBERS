@@ -31,7 +31,7 @@ class Dial extends Area2D:
 		var center := Vector2(0, -6)
 		for step in range(1, 12):
 			var pixel := center + (direction * step).round()
-			stand.draw_rect(Rect2(pixel, Vector2(2, 2)), Palette.GOLD)
+			stand.draw_rect(Rect2(pixel, Vector2(2, 2)), Palette.ATTENTION)
 		stand.draw_rect(Rect2(center - Vector2.ONE, Vector2(3, 3)), Palette.IVORY)
 
 	func get_interact_cooldown_ms() -> int:
@@ -191,7 +191,7 @@ func _refresh(i: int) -> void:
 	(_dials[i] as Dial).stand.queue_redraw()
 	(_value_labels[i] as Label).text = "%s%d" % [prefix, _values[i]]
 	if _trial_index == i:
-		(_dials[i] as Node2D).modulate = Palette.GOLD
+		(_dials[i] as Node2D).modulate = Palette.ATTENTION
 	elif _solved:
 		(_dials[i] as Node2D).modulate = Palette.SOLVED_GREEN
 	else:

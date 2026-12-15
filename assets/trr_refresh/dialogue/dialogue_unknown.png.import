@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d218xufnpnas7"
-path="res://.godot/imported/R3_head.png-0e4e599ebdc54c569a2a8a14d23c418e.ctex"
+uid="uid://cwb2pd87c4b2g"
+path="res://.godot/imported/dialogue_unknown.png-401628c4e5756de3f4241849f9d9b480.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/specs/refs/staging/shilda/refs/R3_head.png"
-dest_files=["res://.godot/imported/R3_head.png-0e4e599ebdc54c569a2a8a14d23c418e.ctex"]
+source_file="res://assets/trr_refresh/dialogue/dialogue_unknown.png"
+dest_files=["res://.godot/imported/dialogue_unknown.png-401628c4e5756de3f4241849f9d9b480.ctex"]
 
 [params]
 

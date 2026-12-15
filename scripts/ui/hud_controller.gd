@@ -84,7 +84,7 @@ var _trial_active := false
 const PortraitsLib := preload("res://scripts/ui/dialogue_portraits.gd")
 const MedallionScript := preload("res://scripts/ui/portrait_medallion.gd")
 const DIALOGUE_MARGIN_BASE := 30
-const MEDALLION_POS := Vector2(22, 52)
+const MEDALLION_POS := Vector2(20, 44)
 var _medallion: Control
 var _portrait_speaker: String = "~none~"
 var _portrait_inset: float = 0.0
@@ -112,6 +112,8 @@ var _hint_tick: float = 0.0
 var _touch_seen: bool = false
 var _continue_tween: Tween
 var _continue_base := Vector2.ZERO
+var _continue_tint: Color = Color("#9A8DA6")
+var _dialogue_body_color: Color = Palette.IVORY
 
 
 func _ready() -> void:
@@ -197,35 +199,45 @@ func _setup_textures() -> void:
 const DIALOGUE_DEFAULT := preload("res://assets/trr_refresh/dialogue/dialogue_default.png")
 const DIALOGUE_MEMORY := preload("res://assets/trr_refresh/dialogue/dialogue_memory.png")
 const DIALOGUE_WARNING := preload("res://assets/trr_refresh/dialogue/dialogue_warning.png")
+const DIALOGUE_UNKNOWN := preload("res://assets/trr_refresh/dialogue/dialogue_unknown.png")
+const DIALOGUE_X := preload("res://assets/trr_refresh/dialogue/dialogue_x.png")
 const DIALOGUE_NEXT := preload("res://assets/ui/next_arrow.png")
 const DIALOGUE_LAST := preload("res://assets/ui/last_line_diamond.png")
 ## Adsız anlatıcı satırları: portre ve konuşmacı etiketi yok.
 const NARRATOR_NAMES := ["", "Sistem", "Kayıt"]
 
 
-func _skin_for(speaker: String) -> StringName:
-	var k: StringName = PortraitsLib.key_for(speaker)
-	if k == &"shilda_unknown":
-		return &"shilda_unknown"
-	if k == &"shilda":
-		return &"shilda"
-	if k == &"noroi" or k == &"noroi_sad":
-		return &"noroi"
-	return &"default"
+func _skin_for(speaker: String, sad: bool = false, stern: bool = false) -> StringName:
+	return PortraitsLib.skin_key_for(speaker, sad, stern)
 
 
 func _is_narrator(speaker: String) -> bool:
 	return NARRATOR_NAMES.has(speaker.strip_edges())
 
 
-func _apply_dialogue_skin(speaker: String) -> void:
-	match _skin_for(speaker):
-		&"shilda", &"shilda_unknown":
-			dialogue_panel.texture = DIALOGUE_WARNING
-		&"noroi":
+func _apply_dialogue_skin(speaker: String, sad: bool = false, stern: bool = false) -> void:
+	var skin := _skin_for(speaker, sad, stern)
+	match skin:
+		&"noroi", &"noroi_sad":
 			dialogue_panel.texture = DIALOGUE_MEMORY
+		&"shilda", &"shilda_sad", &"shilda_stern":
+			dialogue_panel.texture = DIALOGUE_WARNING
+		&"shilda_unknown":
+			dialogue_panel.texture = DIALOGUE_UNKNOWN
+		&"x_unknown":
+			dialogue_panel.texture = DIALOGUE_X
 		_:
 			dialogue_panel.texture = DIALOGUE_DEFAULT
+
+	var style: Dictionary = Palette.speaker_style(skin)
+	var speaker_col: Color = style.get("speaker", Palette.IVORY)
+	var body_col: Color = style.get("body", Palette.IVORY)
+	_dialogue_body_color = body_col
+	_continue_tint = style.get("continue", Color("#9A8DA6"))
+	dialogue_panel.self_modulate = style.get("border_tint", Color.WHITE)
+	dialogue_speaker.add_theme_color_override("font_color", speaker_col)
+	dialogue_text.add_theme_color_override("font_color", body_col)
+	dialogue_continue.modulate = Color(_continue_tint, dialogue_continue.modulate.a)
 
 	var narrator := _is_narrator(speaker)
 	dialogue_speaker.visible = not narrator
@@ -241,7 +253,7 @@ func _setup_seal_pad() -> void:
 	seal_root.on_close = cancel_seal_code
 	seal_digits = seal_root.add_label("", UiTheme.TITLE, false)
 	seal_digits.name = "Digits"
-	UiTheme.apply_outlined(seal_digits, UiTheme.TITLE, true, Palette.GOLD)
+	UiTheme.apply_outlined(seal_digits, UiTheme.TITLE, true, Palette.ROSE_BRONZE)
 	var grid := GridContainer.new()
 	grid.name = "Keypad"
 	grid.columns = 3
@@ -361,7 +373,7 @@ func _apply_default_hint() -> void:
 func apply_text_size_setting(resync: bool = true) -> void:
 	if dialogue_text == null:
 		return
-	UiTheme.apply_outlined(dialogue_text, UiTheme.scaled(UiTheme.BODY))
+	UiTheme.apply_outlined(dialogue_text, UiTheme.scaled(UiTheme.BODY), false, _dialogue_body_color)
 	if _objective:
 		UiTheme.apply_outlined(_objective, UiTheme.scaled(UiTheme.HINT))
 		_layout_objective_and_hint()
@@ -454,7 +466,8 @@ func _on_dialogue_page(speaker: String, text: String, _page_index: int, _page_co
 	var need_w := font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x + 8.0
 	dialogue_speaker.custom_minimum_size.x = minf(maxf(need_w, 200.0), maxf(max_w, 200.0))
 	dialogue_text.text = text
-	_apply_dialogue_skin(speaker)
+	var sad := DialogueManager.last_was_whisper or DeathManager.is_dying
+	_apply_dialogue_skin(speaker, sad, stern)
 	_update_portrait(speaker, stern)
 	_set_continue(not DialogueManager.is_typing(), DialogueManager.has_more_content())
 	hint_label.visible = false
@@ -465,7 +478,7 @@ func _on_dialogue_page(speaker: String, text: String, _page_index: int, _page_co
 func _set_continue(show_arrow: bool, more: bool) -> void:
 	dialogue_continue.texture = DIALOGUE_NEXT if more else DIALOGUE_LAST
 	dialogue_continue.visible = show_arrow
-	dialogue_continue.modulate.a = 1.0 if more else 0.6
+	dialogue_continue.modulate = Color(_continue_tint, 1.0 if more else 0.6)
 	if _continue_tween and _continue_tween.is_valid():
 		_continue_tween.kill()
 	if not show_arrow:
@@ -551,8 +564,9 @@ func _refresh_choice_highlight(sel: int) -> void:
 		b.text = ("> " if active else "  ") + String(b.text).lstrip("> ").strip_edges()
 		UiTheme.apply_label(b, UiTheme.scaled(UiTheme.HINT))
 		if active:
-			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover"))
-			b.add_theme_color_override("font_color", Palette.GOLD)
+			var chosen_sb: StyleBox = b.get_theme_stylebox("panel", "Chosen")
+			b.add_theme_stylebox_override("normal", chosen_sb if chosen_sb != null else b.get_theme_stylebox("pressed"))
+			b.add_theme_color_override("font_color", Palette.IVORY)
 		else:
 			b.remove_theme_stylebox_override("normal")
 			b.remove_theme_color_override("font_color")
@@ -1270,7 +1284,7 @@ func pulse_objective() -> void:
 		return
 	if _obj_tween != null and _obj_tween.is_valid():
 		_obj_tween.kill()
-	_objective.modulate = Color(Palette.GOLD * 1.9, 1.0)
+	_objective.modulate = Color(1.22, 1.12, 1.15, 1.0)
 	_obj_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_obj_tween.tween_property(_objective, "modulate", Color.WHITE, 1.2)
 	MobileInputManager.vibrate(15)
@@ -1323,7 +1337,7 @@ func _on_death_loop_helper(room_id: StringName) -> void:
 		_helper_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		_helper_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_helper_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiTheme.apply_outlined(_helper_label, UiTheme.HINT, false, Palette.GOLD)
+		UiTheme.apply_outlined(_helper_label, UiTheme.HINT, false, Palette.ROSE_BRONZE)
 		safe_area.add_child(_helper_label)
 	_helper_label.text = "Takıldın mı? Küçük bir ipucu:\n" + hint
 	_helper_label.modulate.a = 1.0
@@ -1449,7 +1463,7 @@ func _setup_trial_strip() -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(line)
 	UiTheme.apply_label(_trial_timer, 14, true)
-	_trial_timer.add_theme_color_override("font_color", Palette.GOLD)
+	_trial_timer.add_theme_color_override("font_color", Palette.ROSE_BRONZE)
 	UiTheme.apply_label(_trial_sequence, 13)
 	_trial_sequence.add_theme_color_override("font_color", Palette.IVORY)
 
@@ -1644,7 +1658,7 @@ func _refresh_chooser(cands: Array, selected: Node2D, touch_hint: bool) -> void:
 					ordinal += 1
 			title += " " + ["I", "II", "III"][ordinal]
 		lbl.text = ("▸ " if on else "   ") + key + title
-		lbl.add_theme_color_override("font_color", Palette.GOLD if on else Palette.IVORY)
+		lbl.add_theme_color_override("font_color", Palette.IVORY if on else Palette.PALE_LILAC)
 		row.theme_type_variation = &"Chosen" if on else &"Chooser"
 	_chooser.visible = true
 
@@ -1683,7 +1697,7 @@ func _chooser_hit(pos: Vector2) -> bool:
 	return false
 
 
-## Alt orta hedef çipi: koyu zemin + altın çerçeve + el simgesi = "buna dokunabilirsin".
+## Alt orta hedef çipi: koyu zemin + kızıl çerçeve + el simgesi = "buna dokunabilirsin".
 func _setup_hint_chip() -> void:
 	_hint_chip = PanelContainer.new()
 	_hint_chip.name = "TargetChip"
@@ -1711,7 +1725,7 @@ func _setup_hint_chip() -> void:
 	_hint_chip_label = Label.new()
 	_hint_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_chip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(_hint_chip_label, UiTheme.BODY, false, Palette.GOLD)
+	UiTheme.apply_outlined(_hint_chip_label, UiTheme.BODY, false, Palette.IVORY)
 	row.add_child(_hint_chip_label)
 	_hint_chip.visible = false
 	safe_area.add_child(_hint_chip)
@@ -1736,7 +1750,7 @@ func _set_hint_chip(t: Node2D) -> void:
 		_hint_chip.modulate = Color.WHITE
 		_hint_chip_tween = create_tween()
 		for i in 2:
-			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color(Palette.GOLD * 1.75, 1.0), 0.16)
+			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color(1.22, 1.12, 1.15, 1.0), 0.16)
 			_hint_chip_tween.tween_property(_hint_chip, "modulate", Color.WHITE, 0.24)
 
 
@@ -1886,8 +1900,8 @@ func _on_room_header_changed(room_id: StringName) -> void:
 	var box := _header_label.get_parent() as Control
 	if _header_tween and _header_tween.is_valid():
 		_header_tween.kill()
-	# Giriş parıltısı: kısa süre parlak, sonra kalıcı.
-	box.modulate = Color(Palette.GOLD * 1.75, 1.0)
+	# Giriş parıltısı: kısa süre parlak, sonra kalıcı (tavan kontrollü fildişi-gül nabız).
+	box.modulate = Color(1.18, 1.12, 1.15, 1.0)
 	_header_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_header_tween.tween_property(box, "modulate", Color.WHITE, 1.4)
 

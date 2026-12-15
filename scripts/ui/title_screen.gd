@@ -246,7 +246,7 @@ func _build_main_page(parent: Control) -> void:
 	_button(p, "Oyundan Çık", func(): _show_page(&"quit_confirm"))
 	## Yeni sürüm varsa (UpdateChecker, public release repo) görünür.
 	_update_button = _button(p, "Güncelleme Var", func(): UpdateChecker.open_download())
-	_update_button.add_theme_color_override("font_color", Palette.GOLD)
+	_update_button.add_theme_color_override("font_color", Palette.ATTENTION)
 	_update_button.visible = false
 	UpdateChecker.update_available.connect(_on_update_available)
 	if UpdateChecker.has_update:
@@ -374,10 +374,10 @@ func _refresh_card() -> void:
 	var rid := String(gs.character_current_life_knowledge.get("room", &"awakening"))
 	var titles: Dictionary = RoomTransitionScript.ROOM_TITLES
 	if completed:
-		_card_line("BÖLÜM I SONU ✓", UiTheme.BODY, true, Palette.GOLD)
+		_card_line("BÖLÜM I SONU ✓", UiTheme.BODY, true, Palette.ROSE_BRONZE)
 	else:
 		_card_line("SON KAYIT", UiTheme.BODY, true, Palette.IVORY)
-	_card_line(_room_display_name(rid), 15, true, Palette.GOLD)
+	_card_line(_room_display_name(rid), 15, true, Palette.ROSE_BRONZE)
 	_card_line("Keşif: %d / %d oda" % [visited.size(), titles.size()], UiTheme.HINT, false, Palette.IVORY)
 	_card_line("Ölüm: %d · Can: %d/%d" % [int(gs.player_progress_knowledge.get("deaths", 0)), gs.hearts, gs.max_hearts], UiTheme.HINT, false, Palette.IVORY)
 	var play_sec := gs.get_play_time_sec()
@@ -448,8 +448,8 @@ class _Motes extends Control:
 
 	func _draw() -> void:
 		for m in _p:
-			var a := 0.35 + 0.35 * sin(float(m["ph"]) * 2.0)
-			var c := Color(Palette.GOLD, a) if m["warm"] else Color(Palette.PALE_LILAC, a * 0.8)
+			var a := 0.35 + 0.35 * (0.5 + 0.5 * sin(float(m["ph"]) * 2.0))
+			var c := Color(Palette.ROSE_BRONZE_DIM, a) if m["warm"] else Color(Palette.PALE_LILAC, a * 0.8)
 			draw_circle(m["pos"], float(m["r"]), c)
 
 

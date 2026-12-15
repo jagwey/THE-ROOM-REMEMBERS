@@ -28,3 +28,11 @@ docs/gelistirme/results-*/
 # müzik aday WAV/eski sürümler (yerel arşiv, 100MB+)
 assets/audio/music/_candidates/
 .playwright-mcp/
+
+# character overhaul temporary backups, captures and experimental staging renders
+docs/qa/character-slop-audit/backups_*/
+docs/qa/character-slop-audit/evidence*/
+docs/specs/refs/staging/noroi_clean/
+docs/specs/refs/staging/shilda_pro_test/
+docs/specs/refs/staging/shilda_trr_clean/
+docs/specs/refs/staging/shilda_v2/

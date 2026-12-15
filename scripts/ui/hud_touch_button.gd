@@ -65,7 +65,7 @@ func set_held(v: bool) -> void:
 		_tween.kill()
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "scale", Vector2(0.88, 0.88) if v else Vector2.ONE, 0.07 if v else 0.12)
-	_tween.tween_property(self, "self_modulate", Color(Palette.IVORY * 1.5, 1.0) if v else Color.WHITE, 0.07 if v else 0.14)
+	_tween.tween_property(self, "self_modulate", Color(1.22, 1.15, 1.14, 1.0) if v else Color.WHITE, 0.07 if v else 0.14)
 	_tween.tween_property(self, "_glow", 1.0 if v else 0.0, 0.07 if v else 0.2)
 
 
@@ -76,7 +76,7 @@ func _draw() -> void:
 		var bar := Rect2(size.x * 0.2, size.y, size.x * 0.6, 3)
 		draw_rect(bar, Palette.VOID)
 		bar.size.x *= 1.0 - dash_cooldown
-		draw_rect(bar, Palette.GOLD)
+		draw_rect(bar, Palette.ROSE_BRONZE)
 	if _glow > 0.01:
 		draw_circle(c, r, Color(Palette.CRIMSON, 0.30 * _glow))
 		draw_arc(c, r - 1.5, 0.0, TAU, 40, Color(Palette.IVORY, 0.65 * _glow), 3.0, false)

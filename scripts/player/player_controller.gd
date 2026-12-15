@@ -7,7 +7,15 @@ const FRICTION := 1350.0
 const DASH_SPEED := 340.0
 const DASH_TIME := 0.18
 const DASH_COOLDOWN := 0.45
-const ATTACK_TIME := 0.26
+## Saldırı klibi (noroi.tres attack: 6 kare @16 fps = 0.375 sn). Vuruş penceresi kareye bağlı:
+## f0-f1 hazırlık (vuruş YOK) · f2-f4 aktif (tepe f3 = 0.1875 sn) · f5 toparlanma.
+const ATTACK_TIME := 0.375
+const ATTACK_FPS := 16.0
+const ATTACK_FRAME_COUNT := 6
+const ATTACK_ACTIVE_FIRST := 2
+const ATTACK_ACTIVE_LAST := 4
+## Kombo tamponu: basış saklanır, sonraki vuruş en erken bu karede başlar (salınım ortası iptal yok).
+const CANCEL_FRAME := 5
 const COMBO_WINDOW := 0.38
 const GRAVITY := 900.0
 const JUMP_VELOCITY := -322.0
@@ -54,6 +62,22 @@ var _skill_cd: float = 0.0
 var _combo: int = 0
 var _combo_timer: float = 0.0
 var _hit_this_swing: Array = []
+## Saldırı klip zamanı (sn, klip hızında): kare penceresi bundan türetilir (gecikmeli karede bile atlanmaz).
+var _attack_clip_t: float = 0.0
+var _attack_rate: float = 1.0
+var _attack_window_done: bool = false
+var _attack_buffered: bool = false
+## Ruh Kesimi: dalga salınım karesinde (soul_cast f2) çıkar, t=0'da değil.
+const SOUL_CAST_RELEASE_FRAME := 2
+var _pending_wave_t: float = -1.0
+## i-frame: opak palet yanıp sönmesi (alfa ile kaybolma yok).
+var _hurt_flash: bool = false
+const HURT_FLASH_TINT := Color("#D95B6E")
+const AFTERIMAGE_TINT := Color("#9EB0C9")
+## Ayak kayması: klip başına adım uzunluğu (px/kare). speed_scale = |vx| / (stride × fps).
+const STRIDE_PX := {&"run": 8.7, &"carry_run": 9.8, &"push": 10.5}
+## Bu hızın üstünde inişte "land" atlanır, koşu temas karesine (f0) geçilir.
+const LAND_RUN_SPEED := 40.0
 var _trail_timer: float = 0.0
 var _curse_jitter: float = 0.0
 ## Uyanış sırasındaki kısa esneme.
@@ -220,8 +244,8 @@ func _physics_process(delta: float) -> void:
 		if _state == &"dash":
 			_exit_shadow_dash(true)
 		if _state == &"attack":
-			attack_area.monitoring = false
-			_state = &"idle"
+			_reset_attack()
+		_pending_wave_t = -1.0
 		_state = &"run" if scripted_walk else (&"idle" if _state == &"run" else _state)
 		if not _input_locked:
 			_update_anim()
@@ -230,6 +254,8 @@ func _physics_process(delta: float) -> void:
 	_dash_cd = maxf(0.0, _dash_cd - delta)
 	_skill_cd = maxf(0.0, _skill_cd - delta)
 	_action_t = maxf(0.0, _action_t - delta)
+	_tick_soul_release(delta)
+	_tick_hurt_flash()
 	# Yerdeki atılım, zıplama tamponundan daha uzun sürebilir.
 	if _state != &"dash" or not is_on_floor():
 		_jump_buffer = maxf(0.0, _jump_buffer - delta)
@@ -252,6 +278,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = minf(velocity.y + g * delta, MAX_FALL)
 
 	if _stagger_timer > 0.0:
+		if _state == &"attack":
+			_reset_attack()
 		_stagger_timer -= delta
 		velocity.x *= 0.2
 		move_and_slide()
@@ -273,12 +301,8 @@ func _physics_process(delta: float) -> void:
 			if _dash_timer <= 0.0:
 				_end_dash()
 		&"attack":
-			_attack_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
-			_process_sword_hits()
-			if _attack_timer <= 0.0:
-				attack_area.monitoring = false
-				_state = &"idle"
+			_tick_attack(delta)
 		&"idle", &"run":
 			var axis := MobileInputManager.get_move_axis()
 			if invert_x:
@@ -327,8 +351,14 @@ func _physics_process(delta: float) -> void:
 		if fall_speed > LAND_SFX_SPEED and now - _last_land_ms > 180:
 			_last_land_ms = now
 			_play_sfx(&"land")
-		air_phase = &"landing"
-		_phase_timer = 0.12
+		## Hareketliyken iniş: "land" yok, koşu temas karesinden (f0) devam (ayak kayması olmaz).
+		## Duruyorken: "land" klibinin tamamı oynar.
+		if absf(velocity.x) > LAND_RUN_SPEED:
+			air_phase = &"ground"
+			_phase_timer = 0.0
+		else:
+			air_phase = &"landing"
+			_phase_timer = _clip_len(&"land", 0.25)
 	_update_air_phase(delta)
 	_update_anim()
 	attack_area.position = Vector2(28.0 * _facing, -20.0)
@@ -435,7 +465,7 @@ func _spawn_afterimage() -> void:
 	ghost.offset = sprite.offset
 	ghost.global_position = global_position
 	ghost.z_index = z_index - 1
-	ghost.modulate = Color(0.78, 0.55, 1.0, 0.55) if has_shadow_dash() else Color(0.95, 0.9, 1.0, 0.45)
+	ghost.modulate = Color(AFTERIMAGE_TINT, 0.55 if has_shadow_dash() else 0.45)
 	get_parent().add_child(ghost)
 	var tw := ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.28)
@@ -444,16 +474,93 @@ func _spawn_afterimage() -> void:
 
 # --- Kılıç: kombo, hitstop, kıvılcım -----------------------------------------------
 
-func _process_sword_hits() -> void:
-	if not attack_area.monitoring:
+## Saldırı klibinin mantıksal karesi (klip zamanından; görsel kare buna eşitlenir).
+func _attack_frame() -> int:
+	return clampi(int(floorf(_attack_clip_t * ATTACK_FPS + 0.0001)), 0, ATTACK_FRAME_COUNT - 1)
+
+
+func is_attack_active() -> bool:
+	if _state != &"attack":
+		return false
+	var f := _attack_frame()
+	return f >= ATTACK_ACTIVE_FIRST and f <= ATTACK_ACTIVE_LAST
+
+
+## Her fizik adımı: kare aralığı f2..f4 içindeyse vuruş sorgusu. Uzun/gecikmeli bir adım pencereyi
+## tamamen atladıysa yine bir kez sorgulanır (vuruş kaybolmaz). f0'da asla vuruş yok.
+func _tick_attack(delta: float) -> void:
+	_attack_clip_t += delta * _attack_rate
+	_attack_timer = maxf(0.0, ATTACK_TIME - _attack_clip_t) / _attack_rate
+	var f := _attack_frame()
+	if sprite.animation == &"attack" and sprite.frame != f:
+		sprite.frame = f
+	var active := f >= ATTACK_ACTIVE_FIRST and f <= ATTACK_ACTIVE_LAST
+	var window_start := float(ATTACK_ACTIVE_FIRST) / ATTACK_FPS
+	if active or (not _attack_window_done and _attack_clip_t >= window_start):
+		attack_area.monitoring = active
+		_process_sword_hits()
+		_attack_window_done = true
+	else:
+		attack_area.monitoring = false
+	if _state != &"attack":
+		return ## vuruş onayı (hitstop vb.) durumu değiştirdiyse
+	if _attack_buffered and f >= CANCEL_FRAME:
+		_start_swing()
 		return
+	if _attack_clip_t >= ATTACK_TIME:
+		if _attack_buffered:
+			_start_swing()
+		else:
+			_reset_attack()
+
+
+func _reset_attack() -> void:
+	_attack_buffered = false
+	_attack_clip_t = 0.0
+	_attack_timer = 0.0
+	_attack_window_done = false
+	attack_area.monitoring = false
+	if _state == &"attack":
+		_state = &"idle"
+
+
+func _add_sword_target(targets: Array, n: Object) -> void:
+	if n == null or not (n is Node) or targets.has(n):
+		return
+	targets.append(n)
+	if n is Area2D and (n as Node).get_parent() and not targets.has((n as Node).get_parent()):
+		targets.append((n as Node).get_parent())
+
+
+## Doğrudan şekil sorgusu: Area2D monitoring bir fizik adımı gecikir; temas karesi ilk adımda kaçmasın.
+func _sword_targets() -> Array:
 	var targets: Array = []
-	for body in attack_area.get_overlapping_bodies():
-		targets.append(body)
-	for area in attack_area.get_overlapping_areas():
-		targets.append(area)
-		if area.get_parent():
-			targets.append(area.get_parent())
+	attack_area.position = Vector2(28.0 * _facing, -20.0)
+	var cs := attack_area.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs and cs.shape and is_inside_tree():
+		attack_area.force_update_transform()
+		cs.force_update_transform()
+		var q := PhysicsShapeQueryParameters2D.new()
+		q.shape = cs.shape
+		q.transform = cs.global_transform
+		q.collision_mask = attack_area.collision_mask
+		q.collide_with_areas = true
+		q.collide_with_bodies = true
+		q.exclude = [get_rid()]
+		for r in get_world_2d().direct_space_state.intersect_shape(q, 32):
+			_add_sword_target(targets, r.get("collider"))
+	if attack_area.monitoring:
+		for body in attack_area.get_overlapping_bodies():
+			_add_sword_target(targets, body)
+		for area in attack_area.get_overlapping_areas():
+			_add_sword_target(targets, area)
+	return targets
+
+
+func _process_sword_hits() -> void:
+	if _state != &"attack":
+		return
+	var targets := _sword_targets()
 	for t in targets:
 		if t == self or _hit_this_swing.has(t):
 			continue
@@ -564,8 +671,28 @@ func _on_skill() -> void:
 		DialogueManager.whisper("Noroi", "İçimde bir şey kıpırdıyor, ama henüz uyanmadı.")
 		return
 	_skill_cd = SKILL_COOLDOWN
-	_start_action_pose(&"soul_cast", SOUL_CAST_POSE_SEC)
+	_start_action_pose(&"soul_cast", maxf(SOUL_CAST_POSE_SEC, _clip_len(&"soul_cast", SOUL_CAST_POSE_SEC)))
 	_play_sfx(&"soul_slash")
+	## Dalga salınım karesinde (f2 @12 fps ≈ 0.167 sn) çıkar.
+	var fps := 12.0
+	if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"soul_cast"):
+		fps = maxf(sprite.sprite_frames.get_animation_speed(&"soul_cast"), 1.0)
+	_pending_wave_t = float(SOUL_CAST_RELEASE_FRAME) / fps
+
+
+func _tick_soul_release(delta: float) -> void:
+	if _pending_wave_t < 0.0:
+		return
+	_pending_wave_t -= delta
+	if _pending_wave_t > 0.0:
+		return
+	_pending_wave_t = -1.0
+	_spawn_soul_wave()
+
+
+func _spawn_soul_wave() -> void:
+	if get_parent() == null:
+		return
 	_camera_trauma(0.15)
 	var wave := Area2D.new()
 	wave.set_script(load("res://scripts/player/soul_slash_wave.gd"))
@@ -615,13 +742,14 @@ func _start_action_pose(anim: StringName, sec: float) -> void:
 	_action_anim = anim
 	_action_t = sec
 	if sprite.animation == anim:
-		sprite.frame = 0
+		sprite.speed_scale = 1.0
 		sprite.play(anim)
+		sprite.set_frame_and_progress(0, 0.0)
 
 
 ## Yerde idle/run iken bağlama göre poz: eylem (soul_cast/interact) > taşıma > itme.
 func _ground_pose(base: StringName) -> StringName:
-	if _action_t > 0.0 and _action_anim != &"" and sprite.sprite_frames.has_animation(_action_anim):
+	if _has_action_pose():
 		return _action_anim
 	if is_carrying():
 		return &"carry_run" if base == &"run" else &"carry_idle"
@@ -630,21 +758,85 @@ func _ground_pose(base: StringName) -> StringName:
 	return base
 
 
+## Klip süresi (sn): kare süreleri toplamı / fps.
+func _clip_len(anim: StringName, fallback: float = 0.25) -> float:
+	var sf := sprite.sprite_frames
+	if sf == null or not sf.has_animation(anim):
+		return fallback
+	var fps := sf.get_animation_speed(anim)
+	if fps <= 0.0:
+		return fallback
+	var units := 0.0
+	for i in sf.get_frame_count(anim):
+		units += sf.get_frame_duration(anim, i)
+	return units / fps
+
+
+func _has_action_pose() -> bool:
+	return _action_t > 0.0 and _action_anim != &"" and sprite.sprite_frames != null \
+		and sprite.sprite_frames.has_animation(_action_anim)
+
+
+## Sinematik poz tutma (ör. final: diz çökme = land f1). release_held_pose() ile bırakılır.
+var _held_pose: StringName = &""
+var _held_frame: int = 0
+
+
+func hold_pose(anim: StringName, frame: int) -> void:
+	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(anim):
+		return
+	_held_pose = anim
+	_held_frame = clampi(frame, 0, sprite.sprite_frames.get_frame_count(anim) - 1)
+	_apply_held_pose()
+
+
+func release_held_pose() -> void:
+	if _held_pose == &"":
+		return
+	_held_pose = &""
+	sprite.speed_scale = 1.0
+	sprite.play(sprite.animation)
+
+
+func is_holding_pose() -> bool:
+	return _held_pose != &""
+
+
+func _apply_held_pose() -> void:
+	if sprite.animation != _held_pose:
+		sprite.play(_held_pose)
+	sprite.pause()
+	sprite.speed_scale = 1.0
+	if sprite.frame != _held_frame:
+		sprite.frame = _held_frame
+
+
 func _update_anim() -> void:
+	if _held_pose != &"":
+		_apply_held_pose()
+		return
 	var want := _state
 	if want == &"idle" or want == &"run":
 		if not UiGate.blocks_movement() and not is_on_floor():
-			want = &"jump" if velocity.y < 0.0 else &"fall"
-		elif air_phase == &"landing" and not scripted_walk and not UiGate.blocks_movement():
+			## Havada eylem pozu (soul_cast / interact) jump/fall'u ezer.
+			want = _action_anim if _has_action_pose() else (&"jump" if velocity.y < 0.0 else &"fall")
+		elif air_phase == &"landing" and absf(velocity.x) <= LAND_RUN_SPEED and not _has_action_pose() \
+				and not scripted_walk and not UiGate.blocks_movement():
 			want = &"land"
 		elif not scripted_walk and not UiGate.blocks_movement():
 			want = _ground_pose(want)
 	if sprite.animation != want:
 		sprite.play(want)
-	if want == &"run" or want == &"carry_run" or want == &"push":
-		sprite.speed_scale = clampf(absf(velocity.x) / SPEED, 0.5, 1.2)
+	if STRIDE_PX.has(want):
+		## Ayak kayması yok: oynatma hızı gerçek yatay hıza bağlı (adım px × fps).
+		var fps := sprite.sprite_frames.get_animation_speed(want) if sprite.sprite_frames else 14.0
+		var stride: float = STRIDE_PX[want]
+		if scripted_walk and absf(velocity.x) < 1.0:
+			sprite.speed_scale = 1.0 ## senaryolu yürüyüş hızı tween'le gelir
+		else:
+			sprite.speed_scale = clampf(absf(velocity.x) / maxf(stride * fps, 1.0), 0.25, 1.6)
 	elif want == &"attack":
-		sprite.speed_scale = 0.8 if _combo == 2 else 1.0
+		sprite.speed_scale = _attack_rate
 	else:
 		sprite.speed_scale = 1.0
 	_squash = _squash.lerp(Vector2.ONE, clampf(get_physics_process_delta_time() * 11.0, 0.0, 1.0))
@@ -656,20 +848,32 @@ func _on_attack() -> void:
 		return
 	if _state == &"dash":
 		return
-	if _state == &"attack" and _attack_timer > ATTACK_TIME * 0.45:
-		return ## kombo penceresi: vuruşun ikinci yarısında zincirle
+	if _state == &"attack":
+		## Kombo tamponu: salınım kesilmez; sonraki vuruş CANCEL_FRAME'de (toparlanma) başlar.
+		_attack_buffered = true
+		return
+	_start_swing()
+
+
+## Gerçekten başlayan her salınım: lanet bir kez, vuruş listesi sıfır, hitbox KAPALI (f0 temas değil).
+func _start_swing() -> void:
 	_combo = (_combo + 1) % 3 if _combo_timer > 0.0 else 0
 	_combo_timer = COMBO_WINDOW + ATTACK_TIME
 	_state = &"attack"
-	_attack_timer = ATTACK_TIME * (1.25 if _combo == 2 else 1.0)
+	_attack_rate = 0.8 if _combo == 2 else 1.0
+	_attack_clip_t = 0.0
+	_attack_timer = ATTACK_TIME / _attack_rate
+	_attack_window_done = false
+	_attack_buffered = false
 	_hit_this_swing.clear()
-	attack_area.monitoring = true
+	attack_area.monitoring = false
 	velocity.x = _facing * (40.0 + 25.0 * float(_combo))
-	sprite.speed_scale = 0.8 if _combo == 2 else 1.0
+	sprite.speed_scale = _attack_rate
 	sprite.play("attack")
 	sprite.set_frame_and_progress(0, 0.0)
+	sprite.pause() ## kare _tick_attack ile mantıksal saate kilitli
 	_play_sfx(&"sword_swing")
-	## v1.19.5: savaş laneti besler.
+	## v1.19.5: savaş laneti besler (salınım başına bir kez).
 	CurseManager.add_curse(CURSE_PER_SWING)
 
 
@@ -867,15 +1071,29 @@ func receive_hazard_hit(from_x: float) -> bool:
 	# A mistake costs a heart and clearly pushes away; one contact cannot consume all hearts.
 	velocity.x = -90.0 if global_position.x < from_x else 90.0
 	_stagger_timer = 0.25
+	## Sendeleme salınımı iptal eder: hitbox hemen kapanır, tampon silinir.
+	_reset_attack()
+	_pending_wave_t = -1.0
 	GameState.damage(1)
 	if not DeathManager.is_dying:
 		sprite.speed_scale = 1.0
 		sprite.play("hurt")
 		sprite.set_frame_and_progress(0, 0.0)
-		var tw := create_tween()
-		tw.tween_property(sprite, "modulate:a", 0.35, 0.1)
-		tw.tween_property(sprite, "modulate:a", 1.0, 0.15)
+		## i-frame (2.0 sn) görünür kalır: opak palet yanıp sönmesi (alfa ile kaybolma yok).
+		_hurt_flash = true
+		_tick_hurt_flash()
 	return true
+
+
+func _tick_hurt_flash() -> void:
+	if not _hurt_flash:
+		return
+	if _hurt_cooldown <= 0.0 or DeathManager.is_dying:
+		_hurt_flash = false
+		sprite.modulate = Color.WHITE
+		return
+	var on := int(floorf(_hurt_cooldown * 12.0)) % 2 == 0
+	sprite.modulate = HURT_FLASH_TINT if on else Color.WHITE
 
 
 func get_facing() -> float:
@@ -910,7 +1128,9 @@ func _sample_trail(delta: float) -> void:
 	if _trail_t > 0.0:
 		return
 	_trail_t = TRAIL_STEP
-	_trail.append([roundf(global_position.x), roundf(global_position.y), String(sprite.animation), sprite.flip_h])
+	## [x, y, anim, flip_h, frame, speed_scale]: yankı tekrarı aynı kareden ve aynı hızla oynar.
+	_trail.append([roundf(global_position.x), roundf(global_position.y), String(sprite.animation), sprite.flip_h,
+		sprite.frame, snappedf(sprite.speed_scale, 0.01)])
 	if _trail.size() > TRAIL_MAX:
 		_trail.pop_front()
 
@@ -932,6 +1152,10 @@ func respawn_at(pos: Vector2) -> void:
 	_jump_held = false
 	air_phase = &"ground"
 	_combo = 0
+	_reset_attack()
+	_pending_wave_t = -1.0
+	_hurt_flash = false
+	_held_pose = &""
 	attack_area.monitoring = false
 	MobileInputManager.clear_held_inputs()
 	sprite.modulate = Color.WHITE

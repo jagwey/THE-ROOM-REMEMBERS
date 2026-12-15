@@ -70,7 +70,7 @@ func _run() -> void:
 	check(Glow.label_for(watch) == "Cep Saati", "watch label 'Cep Saati'")
 	var g: Sprite2D = watch.get_node_or_null("InteractGlow")
 	check(g != null, "glow attached to watch")
-	check(g and g.self_modulate.r < 0.8 and g.self_modulate.b > 0.9, "memory glow is lilac/blue %s" % (g.self_modulate if g else ""))
+	check(g and g.self_modulate.r < 0.72 and g.self_modulate.b > 0.75 and g.self_modulate.b > g.self_modulate.r + 0.12, "memory glow is spectral slate/blue %s" % (g.self_modulate if g else ""))
 	var lp: Node = load("res://scripts/world/lore_point.gd").new()
 	lp.set("texture_path", "res://assets/props/red_flower.png")
 	check(Glow.label_for(lp) == "Kırmızı Çiçek", "lore red flower label")

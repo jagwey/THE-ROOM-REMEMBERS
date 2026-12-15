@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2giy7m8injf"
-path="res://.godot/imported/walk_try1_rejected.jpg-7a287184503b823158451703290ba492.ctex"
+uid="uid://cbbfi6pd2dp1v"
+path="res://.godot/imported/dialogue_x.png-353e499c3a150ce9e8847cb75bcfc753.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/specs/refs/staging/shilda/raw/walk_try1_rejected.jpg"
-dest_files=["res://.godot/imported/walk_try1_rejected.jpg-7a287184503b823158451703290ba492.ctex"]
+source_file="res://assets/trr_refresh/dialogue/dialogue_x.png"
+dest_files=["res://.godot/imported/dialogue_x.png-353e499c3a150ce9e8847cb75bcfc753.ctex"]
 
 [params]
 

@@ -9,9 +9,9 @@ const NODE_NAME := "InteractGlow"
 const LABEL_NAME := "InteractNameLabel"
 const HINT_LABEL_GAP := 4.0
 const COLORS := {
-	&"normal": Color(1.0, 0.82, 0.5), # = Palette.GOLD (const-context)
-	&"memory": Color(0.66, 0.62, 1.0),
-	&"cursed": Color(1.0, 0.24, 0.3),
+	&"normal": Color("#D4B4A6"), # = Palette.ROSE_BRONZE (const-context; explicitly migrated from GOLD)
+	&"memory": Color("#9EB0C9"), # = Palette.SPECTRAL_SLATE (const-context)
+	&"cursed": Color("#D95B6E"), # = Palette.CRIMSON_BRIGHT (const-context)
 }
 const KIND_BY_SCRIPT := {
 	"echo_altar.gd": &"memory", "echo_interactable.gd": &"memory", "echo_point.gd": &"memory",
@@ -44,6 +44,7 @@ var _boost: float = 0.0
 var _base_scale: Vector2 = Vector2.ONE
 var _color: Color = COLORS[&"normal"]
 var _label: Label
+var _label_style: StyleBoxFlat
 var _hint_label: Label
 var _label_local := Vector2(-60, -36)
 var _tick: float = 0.0
@@ -56,8 +57,9 @@ var _emph_sprite: CanvasItem = null
 var _emph_base: Color = Color.WHITE
 var _emph_mat: ShaderMaterial = null
 
-const OUTLINE_COLOR := Color(1.0, 0.94, 0.82, 0.75)
-const EMPH_MODULATE := Color(1.25, 1.22, 1.28, 1.0)
+const OUTLINE_COLOR := Color(0.882, 0.827, 0.82, 0.75)
+const EMPH_MODULATE := Color(1.22, 1.18, 1.22, 1.0)
+const LABEL_SCRIM_BG := Color("#19141F", 0.84)
 const OUTLINE_SHADER := "shader_type canvas_item;
 uniform vec4 outline_color : source_color = vec4(1.0, 0.94, 0.82, 0.75);
 uniform vec2 px_scale = vec2(1.0, 1.0);
@@ -235,9 +237,23 @@ func _ready() -> void:
 		_label.name = LABEL_NAME
 		_label.text = label_for(par)
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_label.clip_text = false
-		UiTheme.apply_outlined(_label, UiTheme.HINT, false, _color.lerp(Color.WHITE, 0.7))
+		UiTheme.apply_outlined(_label, UiTheme.HINT, false, Palette.IVORY)
+		_label_style = StyleBoxFlat.new()
+		_label_style.bg_color = LABEL_SCRIM_BG
+		_label_style.border_width_left = 1
+		_label_style.border_width_top = 1
+		_label_style.border_width_right = 1
+		_label_style.border_width_bottom = 1
+		_label_style.border_color = Color(_color, 0.88)
+		_label_style.content_margin_left = 5.0
+		_label_style.content_margin_right = 5.0
+		_label_style.content_margin_top = 1.0
+		_label_style.content_margin_bottom = 1.0
+		_label_style.anti_aliasing = false
+		_label.add_theme_stylebox_override("normal", _label_style)
 		var um := CanvasItemMaterial.new()
 		um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 		_label.material = um
@@ -311,6 +327,18 @@ func _process(delta: float) -> void:
 		var pid = p.get("puzzle_id")
 		if pid is StringName and pid != &"" and PuzzleManager.is_solved(pid):
 			spent = true
+	var dlg_open := DialogueManager.is_open
+	if dlg_open:
+		_is_target = false
+		_in_range = false
+		_boost = 0.0
+		_near = 0.0
+		_update_emphasis(delta, false)
+		self_modulate = Color(_color, 0.0)
+		if _label:
+			_label.visible = false
+			_label.modulate.a = 0.0
+		return
 	## Hedef sorgusu her karede değil (mobil): 0.1 sn'de bir.
 	_tick -= delta
 	if _tick <= 0.0:
@@ -326,12 +354,12 @@ func _process(delta: float) -> void:
 		## Sırttaki beden: alt HUD "E · Bırak" yeter, bedenin üstünde ikinci etiket olmasın.
 		if p.has_method("is_carried") and bool(p.call("is_carried")):
 			_is_target = false
-		## Tür değişebilir (kilitli kapı açılınca kırmızı → krem).
+		## Tür değişebilir (kilitli kapı açılınca kırmızı → gül-bronz).
 		var c: Color = COLORS.get(kind_for(p), COLORS[&"normal"])
 		if c != _color:
 			_color = c
-			if _label:
-				_label.add_theme_color_override("font_color", _color.lerp(Color.WHITE, 0.7))
+			if _label_style:
+				_label_style.border_color = Color(_color, 0.88)
 		if _label and _is_target:
 			_label.text = label_for(p)
 	_boost = move_toward(_boost, 1.0 if _is_target else 0.0, delta * 5.0)
@@ -357,9 +385,9 @@ func _fit_name_label() -> void:
 	var font: Font = _label.get_theme_font("font")
 	if font == null:
 		font = ThemeDB.fallback_font
-	var tw := ceilf(font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.HINT).x) + 12.0
-	var w := clampf(tw, 36.0, 260.0)
-	_label.size = Vector2(w, 20.0)
+	var tw := ceilf(font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.HINT).x) + 18.0
+	var w := clampf(tw, 40.0, 268.0)
+	_label.size = Vector2(w, 22.0)
 	var parent := get_parent() as Node2D
 	if parent == null:
 		return

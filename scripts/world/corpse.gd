@@ -66,13 +66,40 @@ func setup_from_data(data: Dictionary) -> void:
 	if sprite:
 		sprite.texture = load("res://assets/props/body_echo.png")
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.offset = Vector2(0, -20)
+		## Ayak hizası: body_echo dokusu zemine oturur (−20 havada asılı duruyordu).
+		sprite.offset = Vector2(0, -15)
 	if flower:
 		flower.texture = load("res://assets/props/red_flower.png")
 		flower.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		flower.position = FLOWER_POS
 	refresh_flower()
 	_setup_lantern(bool(data.get("has_flower", false)))
+	_hold_until_collapse_ends()
+
+
+## Yeni ölümde ceset kaydı (record_corpse_at) DYING başında yapılır; Noroi'nin çöküş
+## animasyonu bitene kadar beden görünmez kalır, yoksa iki Noroi üst üste görünür.
+func _hold_until_collapse_ends() -> void:
+	if sprite == null:
+		return
+	var dm := get_node_or_null("/root/DeathManager")
+	if dm == null or int(dm.get("phase")) != int(dm.Phase.DYING):
+		return
+	if int(_data.get("life_index", -1)) != int(GameState.player_progress_knowledge.get("deaths", -2)):
+		return
+	sprite.visible = false
+	if not dm.phase_changed.is_connected(_on_collapse_phase_changed):
+		dm.phase_changed.connect(_on_collapse_phase_changed)
+
+
+func _on_collapse_phase_changed(p: int) -> void:
+	var dm := get_node_or_null("/root/DeathManager")
+	if dm == null or p == int(dm.Phase.DYING):
+		return
+	if dm.phase_changed.is_connected(_on_collapse_phase_changed):
+		dm.phase_changed.disconnect(_on_collapse_phase_changed)
+	if sprite:
+		sprite.visible = true
 
 
 func refresh_flower() -> void:
@@ -600,12 +627,26 @@ func _replay_trail(trail: Variant) -> bool:
 	return true
 
 
+## Örnek: [x, y, anim, flip_h, (frame), (speed_scale)] — eski kayıtlar 4 alanlı.
 func _apply_trail_sample(g: AnimatedSprite2D, s: Array) -> void:
 	if not is_instance_valid(g):
 		return
 	var anim := StringName(String(s[2]))
-	if g.sprite_frames.has_animation(anim) and (g.animation != anim or not g.is_playing()):
-		g.play(anim)
+	if g.sprite_frames.has_animation(anim):
+		var has_frame := s.size() >= 5
+		var frame := int(s[4]) if has_frame else -1
+		if s.size() >= 6:
+			g.speed_scale = clampf(float(s[5]), 0.1, 3.0)
+		else:
+			g.speed_scale = 1.0
+		## Aynı klip yeniden başladıysa (ardışık saldırılar) kare geri sarar → klibi baştan oynat.
+		var prev_frame := int(g.get_meta(&"trail_prev_frame", -1))
+		var restarted := has_frame and g.animation == anim and frame < prev_frame
+		g.set_meta(&"trail_prev_frame", frame)
+		if g.animation != anim or not g.is_playing() or restarted:
+			g.play(anim)
+			if has_frame:
+				g.set_frame_and_progress(clampi(frame, 0, g.sprite_frames.get_frame_count(anim) - 1), 0.0)
 	g.flip_h = bool(s[3])
 
 

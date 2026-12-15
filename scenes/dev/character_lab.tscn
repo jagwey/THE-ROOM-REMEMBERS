@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dev/character_lab.gd" id="1_lab"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/noroi.tres" id="2_noroi"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/keeper.tres" id="3_keeper"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
+
+[node name="CharacterLab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture_filter = 1
+script = ExtResource("1_lab")
+
+[node name="Stage" type="SubViewport" parent="."]
+size = Vector2i(640, 360)
+disable_3d = true
+canvas_item_default_texture_filter = 0
+render_target_update_mode = 4
+
+[node name="LabCamera" type="Camera2D" parent="Stage"]
+position = Vector2(320, 180)
+process_callback = 0
+
+[node name="Backdrop" type="Node2D" parent="Stage"]
+z_index = -2
+
+[node name="Floor" type="Node2D" parent="Stage"]
+position = Vector2(0, 288)
+z_index = -1
+
+[node name="Noroi" type="AnimatedSprite2D" parent="Stage"]
+position = Vector2(284, 288)
+sprite_frames = ExtResource("2_noroi")
+animation = &"idle"
+offset = Vector2(0, -44)
+
+[node name="Shilda" type="AnimatedSprite2D" parent="Stage"]
+position = Vector2(356, 288)
+sprite_frames = ExtResource("3_keeper")
+animation = &"observe"
+offset = Vector2(0, -59)
+
+[node name="DarkRoom" type="CanvasModulate" parent="Stage"]
+visible = false
+color = Color(0.16, 0.13, 0.2, 1)
+
+[node name="Glow" type="PointLight2D" parent="Stage"]
+position = Vector2(284, 264)
+enabled = false
+color = Color(0.85, 0.8, 1, 1)
+energy = 0.9
+texture_scale = 0.7
+
+[node name="Guides" type="Node2D" parent="Stage"]
+visible = false
+z_index = 5
+
+[node name="LiveHUD" parent="Stage" instance=ExtResource("4_hud")]
+process_mode = 4
+
+[node name="Screen" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Console" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0

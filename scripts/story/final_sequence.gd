@@ -248,12 +248,15 @@ func _shilda_human() -> void:
 	glow.global_position = _keeper.global_position + Vector2(0, -34)
 	glow.z_index = 7
 	var d := 1.4 if not fast else 0.05
-	## Parıltı yükselir, Shilda soluk/insani tona geçer (halka sönmüş gibi, boy normale iner).
-	var t := _keeper.create_tween().set_parallel(true)
+	## Parıltı yükselir; dönüşümü ışık taşır. Shilda'nın kalıcı modulate/ölçeği değişmez
+	## (HDR 1.35 parlama ve ×0.94 küçültme sprite'ı yıkıyordu — boy farkı sprite'ta çizili).
+	var t := glow.create_tween()
 	t.tween_property(glow, "modulate:a", 0.9, d * 0.5)
-	t.tween_property(_keeper, "modulate", Color(1.35, 1.3, 1.25, 1.0), d)
 	if spr != null:
-		t.tween_property(spr, "scale", spr.scale * 0.94, d)
+		## Yalnız kısa bir aydınlanma darbesi (≤1.32 tavanı), sonra nötre döner.
+		var pulse := spr.create_tween()
+		pulse.tween_property(spr, "modulate", Color(1.18, 1.14, 1.1, 1.0), d * 0.45)
+		pulse.tween_property(spr, "modulate", Color.WHITE, d * 0.55)
 	await _wait(d)
 	## W3a: insan formu boşta animasyonu (keeper "observe" ile ezmez).
 	if _keeper.has_method("set_human_form"):
@@ -362,12 +365,10 @@ func _shard_pull() -> void:
 	fly.queue_free()
 	var tw3 := red.create_tween()
 	tw3.tween_property(red, "modulate:a", 0.0, 0.4 if not fast else 0.05)
-	## Noroi diz çöker (yer tutucu: sprite çöker)
-	if _player != null:
-		var spr := _player.get_node_or_null("AnimatedSprite2D") as Node2D
-		if spr != null:
-			var tw4 := spr.create_tween()
-			tw4.tween_property(spr, "scale:y", spr.scale.y * 0.78, 0.5 if not fast else 0.05)
+	## Noroi diz çöker: iniş çömelme pozu (land f1) tutulur — sprite ezilmez.
+	if _player != null and _player.has_method("hold_pose"):
+		_player.hold_pose(&"land", 1)
+		last_run["kneel_pose"] = true
 	await _wait(0.8)
 	red.queue_free()
 
@@ -406,10 +407,14 @@ func _portal_leave() -> void:
 			xs.flip_h = portal.global_position.x < _x.global_position.x
 		_x.play_vanish()
 		last_run["x_vanish"] = true
-	var tw2 := _x.create_tween().set_parallel(true)
-	tw2.tween_property(_x, "global_position:x", portal.global_position.x, 1.2 if not fast else 0.05)
-	tw2.tween_property(_x, "modulate:a", 0.0, 1.2 if not fast else 0.05)
-	await _wait(1.4)
+	## Sönüş vanish karelerinde çizili (5 kare @8fps); ayrıca alfa tween'i çift solma yapıyordu.
+	## Kısa adım: portala doğru yolun yarısı, klip süresince.
+	var vanish_t := 0.625 if not fast else 0.05
+	var step_x := lerpf(_x.global_position.x, portal.global_position.x, 0.5)
+	var tw2 := _x.create_tween()
+	tw2.tween_property(_x, "global_position:x", step_x, vanish_t)
+	await _wait(vanish_t + 0.15)
+	_x.visible = false
 	var tw3 := portal.create_tween()
 	tw3.tween_property(portal, "modulate:a", 0.0, 0.7 if not fast else 0.05)
 	await _wait(0.9)
@@ -518,6 +523,8 @@ func _credits() -> void:
 
 func _finish() -> void:
 	is_running = false
+	if _player != null and is_instance_valid(_player) and _player.has_method("release_held_pose"):
+		_player.release_held_pose()
 	if not _final_marked:
 		_final_marked = true
 		_stage(&"finish")

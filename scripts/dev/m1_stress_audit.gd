@@ -209,36 +209,56 @@ func receive_sword_hit(_attacker, _dir, combo):
 	hit_box.set("hits", 0)
 	player._state = &"idle"
 	player._on_attack()
+	## Kare-doğru pencere: f0-f1 (0-0.125s) hasar yok; temas f2-f4.
 	await create_timer(0.08).timeout
+	check(int(hit_box.get("hits")) == 0, "No sword hit before contact frame f2 (chest)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.17).timeout
 	check(int(hit_box.get("hits")) == 1, "Attack registers on chest-level target (y=-20)", "hits=%d" % int(hit_box.get("hits")))
-	await create_timer(0.25).timeout
+	await create_timer(0.2).timeout
+	check(int(hit_box.get("hits")) == 1, "Exactly one swing result after full clip (chest)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.1).timeout
 
 	# Test 2.2b: Low crawler height (y=-10 relative -> global (328, 278))
 	hit_box.global_position = player.global_position + Vector2(28, -10)
 	hit_box.set("hits", 0)
 	player._state = &"idle"
 	player._on_attack()
+	## Kare-doğru pencere: f0-f1 (0-0.125s) hasar yok; temas f2-f4.
 	await create_timer(0.08).timeout
+	check(int(hit_box.get("hits")) == 0, "No sword hit before contact frame f2 (low)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.17).timeout
 	check(int(hit_box.get("hits")) == 1, "Attack registers on low crawler target (y=-10)", "hits=%d" % int(hit_box.get("hits")))
-	await create_timer(0.25).timeout
+	await create_timer(0.2).timeout
+	check(int(hit_box.get("hits")) == 1, "Exactly one swing result after full clip (low)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.1).timeout
 
 	# Test 2.2c: Head height (y=-30 relative -> global (328, 258))
 	hit_box.global_position = player.global_position + Vector2(28, -30)
 	hit_box.set("hits", 0)
 	player._state = &"idle"
 	player._on_attack()
+	## Kare-doğru pencere: f0-f1 (0-0.125s) hasar yok; temas f2-f4.
 	await create_timer(0.08).timeout
+	check(int(hit_box.get("hits")) == 0, "No sword hit before contact frame f2 (head)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.17).timeout
 	check(int(hit_box.get("hits")) == 1, "Attack registers on upper chest/head target (y=-30)", "hits=%d" % int(hit_box.get("hits")))
-	await create_timer(0.25).timeout
+	await create_timer(0.2).timeout
+	check(int(hit_box.get("hits")) == 1, "Exactly one swing result after full clip (head)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.1).timeout
 
 	# Test 2.2d: High above (y=-60 relative -> out of reach)
 	hit_box.global_position = player.global_position + Vector2(28, -60)
 	hit_box.set("hits", 0)
 	player._state = &"idle"
 	player._on_attack()
+	## Kare-doğru pencere: f0-f1 (0-0.125s) hasar yok; temas f2-f4.
 	await create_timer(0.08).timeout
+	check(int(hit_box.get("hits")) == 0, "No sword hit before contact frame f2 (above)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.17).timeout
 	check(int(hit_box.get("hits")) == 0, "Attack misses target high above reach (y=-60)", "hits=%d" % int(hit_box.get("hits")))
-	await create_timer(0.25).timeout
+	await create_timer(0.2).timeout
+	check(int(hit_box.get("hits")) == 0, "Exactly one swing result after full clip (above)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.1).timeout
 
 	# Test 2.2e: Target behind player
 	hit_box.global_position = player.global_position + Vector2(-28, -20)
@@ -246,9 +266,14 @@ func receive_sword_hit(_attacker, _dir, combo):
 	player._state = &"idle"
 	player._facing = 1.0
 	player._on_attack()
+	## Kare-doğru pencere: f0-f1 (0-0.125s) hasar yok; temas f2-f4.
 	await create_timer(0.08).timeout
+	check(int(hit_box.get("hits")) == 0, "No sword hit before contact frame f2 (behind)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.17).timeout
 	check(int(hit_box.get("hits")) == 0, "Attack misses target behind facing direction", "hits=%d" % int(hit_box.get("hits")))
-	await create_timer(0.25).timeout
+	await create_timer(0.2).timeout
+	check(int(hit_box.get("hits")) == 0, "Exactly one swing result after full clip (behind)", "hits=%d" % int(hit_box.get("hits")))
+	await create_timer(0.1).timeout
 	hit_box.queue_free()
 
 	# 2.3 Destructible hit on CrackedWall
@@ -265,7 +290,7 @@ func receive_sword_hit(_attacker, _dir, combo):
 		player._state = &"idle"
 		dm.clear()
 		player._on_attack()
-		await create_timer(0.12).timeout
+		await create_timer(0.3).timeout
 		check(dm.is_open and (dm.get("_full_line").contains("Kılıcım") or dm.get("_full_line").contains("Shilda")), "Sword hit reliably hits destructible CrackedWall at chest level")
 		dm.clear()
 		await create_timer(0.25).timeout
@@ -278,11 +303,61 @@ func receive_sword_hit(_attacker, _dir, combo):
 	check(player._combo == 0, "Combo swing 1 is combo 0")
 	await create_timer(0.16).timeout
 	player._on_attack()
-	check(player._combo == 1, "Combo swing 2 is combo 1")
-	await create_timer(0.16).timeout
+	check(player._combo == 0, "Mid-swing press is buffered, no cancel before CANCEL_FRAME")
+	await create_timer(0.22).timeout
+	check(player._combo == 1, "Combo swing 2 is combo 1 (buffered swing starts at cancel frame)")
+	await create_timer(0.1).timeout
 	player._on_attack()
+	await create_timer(0.32).timeout
 	check(player._combo == 2, "Combo swing 3 is combo 2 finisher")
-	await create_timer(0.35).timeout
+	await create_timer(0.5).timeout
+
+	# 2.5 Keeper claw: temas yalnız f4-f5 (windup boyunca 0 vuruş), arkadaki hedefe 0.
+	var claw_keeper := get_first_node_in_group("keeper")
+	check(claw_keeper != null, "Found keeper for claw contact test")
+	if claw_keeper:
+		var dummy_script := GDScript.new()
+		dummy_script.source_code = """
+extends Node2D
+var hazard_hits := 0
+func receive_hazard_hit(_from_x):
+	hazard_hits += 1
+"""
+		dummy_script.reload()
+		var dummy := Node2D.new()
+		dummy.set_script(dummy_script)
+		current_scene.add_child(dummy)
+		var real_player: Variant = claw_keeper.get("_player")
+		var ksprite := claw_keeper.get_node("AnimatedSprite2D") as AnimatedSprite2D
+		claw_keeper.set_physics_process(false)
+		claw_keeper.set("_player", dummy)
+		claw_keeper.start_encounter(&"m1_claw_audit")
+		claw_keeper.collision_mask = 0
+		for side in [1.0, -1.0]:
+			dummy.global_position = claw_keeper.global_position + Vector2(40.0 * side, 0.0)
+			dummy.set("hazard_hits", 0)
+			claw_keeper.set("_attack_grace", 0.0)
+			ksprite.flip_h = false
+			claw_keeper.set("_facing_locked", true)
+			claw_keeper.set("_combat_phase", &"claw_windup")
+			claw_keeper._begin_claw()
+			for _i in 4:
+				claw_keeper._process_combat(0.1)
+			if side > 0.0:
+				check(int(dummy.get("hazard_hits")) == 0 and ksprite.frame < 4, "Keeper claw: 0 hits during windup (before f4)", "hits=%d f=%d" % [int(dummy.get("hazard_hits")), ksprite.frame])
+			claw_keeper._process_combat(0.06)
+			if side > 0.0:
+				check(int(dummy.get("hazard_hits")) == 1, "Keeper claw: hit lands at contact frame f4", "hits=%d" % int(dummy.get("hazard_hits")))
+			claw_keeper._process_combat(0.06)
+			claw_keeper._process_combat(0.06)
+			if side > 0.0:
+				check(int(dummy.get("hazard_hits")) == 1, "Keeper claw: exactly one hit per swing", "hits=%d" % int(dummy.get("hazard_hits")))
+			else:
+				check(int(dummy.get("hazard_hits")) == 0, "Keeper claw: 0 hits on target behind facing", "hits=%d" % int(dummy.get("hazard_hits")))
+		claw_keeper.end_encounter(false)
+		claw_keeper.set("_player", real_player)
+		claw_keeper.set_physics_process(true)
+		dummy.queue_free()
 
 
 	print("\n==================================================")

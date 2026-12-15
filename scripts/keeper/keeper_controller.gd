@@ -75,8 +75,34 @@ const CLAW_WINDUP := 0.45
 const CHARGE_WINDUP := 0.6
 const CHARGE_SPEED := 320.0
 const CHARGE_MAX_DIST := 460.0
+## Pençe: "attack" klibi (8 kare @16). Hazırlık f0-f3 CLAW_WINDUP boyunca yavaş oynar; temas yalnız f4-f5.
+const CLAW_CONTACT_FIRST := 4
+const CLAW_CONTACT_LAST := 5
+const CLAW_FPS := 16.0
+## Atılma: "dash" klibi (6 kare @12). Hazırlıkta f2 çömelme tutulur, koşuda f3-f4 döngü, f5 yalnız duruş/duvar.
+const DASH_CROUCH_FRAME := 2
+const DASH_LOOP_FIRST := 3
+const DASH_LOOP_LAST := 4
+const DASH_STOP_FRAME := 5
+## Yön titremesi olmasın: oyuncu bu kadar yatay uzaktaysa döner; saldırı sırasında yön kilitli.
+const FLIP_DEADZONE := 12.0
+## Yürüme klibi bu hızda (px/sn) ayak kaymasız; speed_scale = hız / WALK_ANIM_SPEED.
+const WALK_ANIM_SPEED := 95.0
+const COMBAT_WALK_SPEED := 60.0
+## HDR parlama tavanı (1.32 üstü kanal yok).
+const FLASH_TELEGRAPH := Color(1.32, 0.35, 0.4, 1)
+const FLASH_STUN := Color(1.32, 1.1, 1.1, 1)
+const FLASH_PARRY := Color(1.24, 1.18, 1.32, 1)
+const FLASH_CHARGE := Color(1.32, 0.75, 0.8, 1)
+const SILHOUETTE_TINT := Color(0.22, 0.17, 0.28, 0.88)
+const HINT_SCRIM := Color("#19141F")
 var _combat_phase: StringName = &"idle"
 var _combat_timer: float = 0.0
+var _facing_locked: bool = false
+var _claw_t: float = 0.0
+var _claw_contact_started: bool = false
+var _claw_checked: bool = false
+var _dash_settle_t: float = 0.0
 var _charge_dir: float = 1.0
 var _charge_travel: float = 0.0
 var _combat_hit_done: bool = false
@@ -109,6 +135,7 @@ func _ready() -> void:
 	hint.text = ""
 	hint.visible = false
 	UiTheme.apply_outlined(hint, UiTheme.HINT)
+	_style_hint()
 	_set_blocker(false)
 	home_position = global_position
 	_saved_layer = collision_layer
@@ -120,9 +147,10 @@ func _ready() -> void:
 	DialogueManager.line_shown.connect(_on_dialogue_line_shown)
 	DialogueManager.dialogue_finished.connect(_on_dialogue_finished)
 	sprite.animation_finished.connect(_on_animation_finished)
+	sprite.frame_changed.connect(_on_sprite_frame_changed)
 	## Açılışta Shilda odada değil; ad söylenene dek kimliği "???" (GameState.keeper_speaker_name).
 	global_position = silhouette_position
-	modulate = Color(0.15, 0.12, 0.18, 0.85)
+	modulate = SILHOUETTE_TINT
 	sprite.play("observe")
 	set_mode(Mode.OBSERVE)
 	presence = "hidden"
@@ -188,7 +216,7 @@ func place_for_room(room_id: StringName) -> void:
 			visible = true
 			z_index = -1
 			collision_layer = 0
-			modulate = Color(0.12, 0.1, 0.16, 0.5)
+			modulate = SILHOUETTE_TINT
 		_:
 			visible = false
 			collision_layer = 0
@@ -286,8 +314,9 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 	if not is_instance_valid(_player):
 		return
-	if mode != Mode.COMBAT or _combat_phase != &"charge":
-		sprite.flip_h = _player.global_position.x < global_position.x
+	_update_facing()
+	if DialogueManager.is_open and hint.visible:
+		hint.visible = false ## diyalog kutusu açıkken baş üstü ipucu gizli
 	# Modal: yaklaşma/engel mantığı dursun; idle animasyon sürsün.
 	if UiGate.pauses_world_threats():
 		_face_idle()
@@ -394,9 +423,12 @@ func _process_intervene(delta: float) -> void:
 		var anim := &"dash" if approach_speed >= CHARGE_SPEED else &"walk"
 		if sprite.animation != anim and not _is_playing_one_shot():
 			sprite.play(anim)
+		if sprite.animation == &"walk":
+			sprite.speed_scale = clampf(approach_speed / WALK_ANIM_SPEED, 0.25, 1.6)
 	else:
 		global_position.x = _approach_target.x
 		_intervening = false
+		sprite.speed_scale = 1.0
 		_set_blocker(true)
 		_face_idle()
 		_show_hint("Dur.")
@@ -622,10 +654,25 @@ func _set_blocker(enabled: bool) -> void:
 		blocker.visible = enabled
 
 
+## Baş üstü ipucu: 14 px fildişi yazı, koyu yarı saydam zemin (okunurluk).
+func _style_hint() -> void:
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", Palette.IVORY)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(HINT_SCRIM, 0.84)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	hint.add_theme_stylebox_override("normal", sb)
+
+
 func _show_hint(text: String) -> void:
 	hint.text = text
 	hint.clip_text = false
-	hint.visible = true
+	## Diyalog açıkken ipucu konuşma kutusuyla yarışmasın.
+	hint.visible = not DialogueManager.is_open
 	## 104×128 kare, offset (0,-59): etiket karenin hemen üstüne oturur.
 	var top := -123.0
 	if sprite and sprite.sprite_frames and String(sprite.animation) != "" and sprite.sprite_frames.has_animation(sprite.animation):
@@ -886,7 +933,7 @@ func receive_player_strike() -> void:
 		## Karşılaşmada vuruş: geri sendeler, ilişki yine zedelenir ama son tetiklenmez.
 		_combat_phase = &"stunned"
 		_combat_timer = 0.6
-		_flash(Color(1.6, 1.2, 1.2, 1))
+		_flash(FLASH_STUN)
 		return
 	if not bool(GameState.player_progress_knowledge.get("awakening_mystery_seen", false)):
 		DialogueManager.whisper(GameState.keeper_speaker_name(), "…Henüz değil.")
@@ -924,7 +971,7 @@ func receive_player_strike() -> void:
 		else:
 			## Çekirdekte Shilda düşmez: vuruş savuşturulur (öldürülemez).
 			_strikes = 0
-			_flash(Color(1.5, 1.4, 1.6, 1))
+			_flash(FLASH_PARRY)
 			DialogueManager.say(GameState.keeper_speaker_name(), "…Beni durduramazsın. Ben de seni durdurmayacağım.")
 			await _await_dialogue_or_smoke()
 
@@ -955,6 +1002,8 @@ func _abort_combat() -> void:
 	_combat_phase = &"idle"
 	_combat_timer = 1.0
 	_combat_hit_done = false
+	_facing_locked = false
+	_dash_settle_t = 0.0
 	collision_mask = 0
 	velocity = Vector2.ZERO
 	sprite.speed_scale = 1.0
@@ -1008,6 +1057,7 @@ func start_encounter(encounter_id: StringName) -> void:
 	_busy = true
 	_combat_phase = &"idle"
 	_combat_timer = 1.0
+	_facing_locked = false
 	set_mode(Mode.COMBAT)
 
 
@@ -1016,7 +1066,9 @@ func end_encounter(success: bool) -> void:
 		return
 	collision_mask = 0
 	_combat_phase = &"idle"
+	_facing_locked = false
 	_busy = false
+	sprite.speed_scale = 1.0
 	modulate = Color.WHITE
 	set_mode(Mode.OBSERVE)
 	encounter_finished.emit(_encounter_id if success else &"")
@@ -1031,46 +1083,56 @@ func _process_combat(delta: float) -> void:
 	var dx := _player.global_position.x - global_position.x
 	match _combat_phase:
 		&"idle":
+			_facing_locked = false
 			_face_player()
-			if sprite.animation != "walk":
-				sprite.play("walk")
-			## Yaklaş ama dibine girme
+			## Yalnız gerçekten yürürken "walk" (ayak kayması yok); menzildeyse "observe".
 			if absf(dx) > CLAW_RANGE * 1.4:
-				velocity = Vector2(signf(dx) * 60.0, 0)
+				if sprite.animation != &"walk":
+					sprite.play(&"walk")
+				sprite.speed_scale = COMBAT_WALK_SPEED / WALK_ANIM_SPEED
+				velocity = Vector2(signf(dx) * COMBAT_WALK_SPEED, 0)
 				move_and_slide()
+			else:
+				velocity = Vector2.ZERO
+				if sprite.animation != &"observe" and not _is_playing_one_shot():
+					sprite.play(&"observe")
+				sprite.speed_scale = 1.0
 			if _combat_timer <= 0.0:
+				_facing_locked = true
 				if absf(dx) <= CLAW_RANGE * 1.3:
 					_combat_phase = &"claw_windup"
 					_combat_timer = CLAW_WINDUP
+					_begin_claw()
 				else:
 					_combat_phase = &"charge_windup"
 					_combat_timer = CHARGE_WINDUP
 					_charge_dir = signf(dx) if dx != 0.0 else 1.0
-				_flash(Color(1.8, 0.35, 0.4, 1))
+					sprite.flip_h = _charge_dir < 0.0
+					## Çömelme: dash f2 hazırlık boyunca tutulur.
+					sprite.speed_scale = 1.0
+					sprite.play(&"dash")
+					sprite.pause()
+					sprite.frame = DASH_CROUCH_FRAME
+				_flash(FLASH_TELEGRAPH)
 				_show_hint("!")
-				sprite.play("observe")
 				_sfx(&"keeper_telegraph")
 		&"claw_windup":
-			_face_player()
-			if _combat_timer <= 0.0:
-				sprite.play("attack")
-				_sfx(&"keeper_claw")
-				_combat_hit_done = false
-				if absf(dx) <= CLAW_RANGE and absf(_player.global_position.y - global_position.y) < 48.0:
-					_hit_player()
-				_combat_phase = &"recover"
-				_combat_timer = 0.7
-				modulate = Color.WHITE
-				hint.visible = false
+			_tick_claw(delta)
 		&"charge_windup":
+			if sprite.animation == &"dash" and not sprite.is_playing():
+				sprite.frame = DASH_CROUCH_FRAME
 			if _combat_timer <= 0.0:
 				_combat_phase = &"charge"
 				_charge_travel = 0.0
 				_combat_hit_done = false
 				_sfx(&"keeper_charge")
 				sprite.flip_h = _charge_dir < 0.0
+				sprite.speed_scale = 1.0
+				if sprite.animation != &"dash":
+					sprite.play(&"dash")
+				sprite.frame = DASH_LOOP_FIRST
 				sprite.play(&"dash")
-				modulate = Color(1.4, 0.75, 0.8, 1)
+				modulate = FLASH_CHARGE
 				hint.visible = false
 		&"charge":
 			var step := _charge_dir * CHARGE_SPEED * delta
@@ -1088,18 +1150,98 @@ func _process_combat(delta: float) -> void:
 			elif _charge_travel >= CHARGE_MAX_DIST or _out_of_room():
 				_combat_phase = &"recover"
 				_combat_timer = 0.8
-				sprite.speed_scale = 1.0
+				velocity = Vector2.ZERO
+				_dash_stop_pose()
 				modulate = Color.WHITE
 		&"stunned", &"recover":
-			if sprite.animation != "grieve" and _combat_phase == &"stunned":
+			if _dash_settle_t > 0.0:
+				## Duruş/duvar karesi (dash f5) kısa süre görünür.
+				_dash_settle_t -= delta
+			elif sprite.animation != "grieve" and _combat_phase == &"stunned":
+				sprite.speed_scale = 1.0
 				sprite.play("grieve")
 			elif _combat_phase == &"recover" and sprite.animation != "observe" and not _is_playing_one_shot():
+				sprite.speed_scale = 1.0
 				sprite.play("observe")
 			if _combat_timer <= 0.0:
 				_combat_phase = &"idle"
 				_combat_timer = randf_range(0.6, 1.1)
+				_facing_locked = false
 				sprite.speed_scale = 1.0
 				modulate = Color.WHITE
+
+
+## Pençe başlangıcı: "attack" hazırlık kareleri (f0-f3) tam CLAW_WINDUP sürede oynar; vuruş yok.
+func _begin_claw() -> void:
+	_claw_t = 0.0
+	_claw_contact_started = false
+	_claw_checked = false
+	_combat_hit_done = false
+	sprite.speed_scale = (float(CLAW_CONTACT_FIRST) / CLAW_FPS) / CLAW_WINDUP
+	sprite.play(&"attack")
+	sprite.set_frame_and_progress(0, 0.0)
+
+
+## Pençe saati: temas yalnız f4-f5 (yön + menzil kontrolü). Uzun adım pencereyi atlarsa bir kez yine bakılır.
+func _tick_claw(delta: float) -> void:
+	_claw_t += delta
+	if _claw_t < CLAW_WINDUP:
+		return
+	if not _claw_contact_started:
+		_claw_contact_started = true
+		sprite.speed_scale = 1.0
+		if sprite.animation != &"attack":
+			sprite.play(&"attack")
+		if sprite.frame < CLAW_CONTACT_FIRST:
+			sprite.set_frame_and_progress(CLAW_CONTACT_FIRST, 0.0)
+		_sfx(&"keeper_claw")
+		modulate = Color.WHITE
+		hint.visible = false
+	var f := CLAW_CONTACT_FIRST + int(floorf((_claw_t - CLAW_WINDUP) * CLAW_FPS + 0.0001))
+	if not _combat_hit_done and (f <= CLAW_CONTACT_LAST or not _claw_checked):
+		_claw_checked = true
+		if _claw_overlaps_player():
+			_combat_hit_done = true
+			_hit_player()
+	if f > CLAW_CONTACT_LAST:
+		_combat_phase = &"recover"
+		_combat_timer = 0.7
+
+
+func _claw_overlaps_player() -> bool:
+	if not is_instance_valid(_player):
+		return false
+	var dx := _player.global_position.x - global_position.x
+	var facing := -1.0 if sprite.flip_h else 1.0
+	if dx * facing < -4.0:
+		return false ## arkadaki oyuncuya pençe değmez
+	return absf(dx) <= CLAW_RANGE and absf(_player.global_position.y - global_position.y) < 48.0
+
+
+func _dash_stop_pose() -> void:
+	sprite.speed_scale = 1.0
+	if sprite.animation != &"dash":
+		sprite.play(&"dash")
+	sprite.pause()
+	sprite.frame = DASH_STOP_FRAME
+	_dash_settle_t = 1.0 / 12.0
+
+
+func _on_sprite_frame_changed() -> void:
+	## Atılma döngüsü: f3-f4 arası; f5 yalnız duruşta.
+	if sprite.animation == &"dash" and mode == Mode.COMBAT and _combat_phase == &"charge" \
+			and sprite.frame > DASH_LOOP_LAST:
+		sprite.frame = DASH_LOOP_FIRST
+
+
+func _update_facing() -> void:
+	if _facing_locked or not is_instance_valid(_player):
+		return
+	if mode == Mode.COMBAT and _combat_phase in [&"charge_windup", &"charge"]:
+		return
+	var dx := _player.global_position.x - global_position.x
+	if absf(dx) > FLIP_DEADZONE:
+		sprite.flip_h = dx < 0.0
 
 
 func _wall_impact() -> void:
@@ -1108,7 +1250,8 @@ func _wall_impact() -> void:
 		cam.add_trauma(0.65)
 	_combat_phase = &"stunned"
 	_combat_timer = 1.4
-	sprite.speed_scale = 1.0
+	velocity = Vector2.ZERO
+	_dash_stop_pose()
 	modulate = Color.WHITE
 	global_position.x -= _charge_dir * 10.0
 
@@ -1128,8 +1271,7 @@ func _out_of_room() -> bool:
 
 
 func _face_player() -> void:
-	if _player:
-		sprite.flip_h = _player.global_position.x < global_position.x
+	_update_facing()
 
 
 func _spawn_defensive_shield() -> void:
@@ -1139,7 +1281,7 @@ func _spawn_defensive_shield() -> void:
 	add_child(shield)
 	var ring := Line2D.new()
 	ring.width = 2.5
-	ring.default_color = Color(0.7, 0.85, 1.0, 0.85)
+	ring.default_color = Color(Palette.PALE_LILAC, 0.85)
 	var pts := PackedVector2Array()
 	for i in 17:
 		var rad := i * TAU / 16.0

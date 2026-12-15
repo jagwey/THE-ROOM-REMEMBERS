@@ -14,7 +14,7 @@ const PATHS := {
 	&"x_unknown": "res://assets/portraits/portrait_x.png",
 }
 ## Portre kutusu görünürken metin sütunundan düşülen genişlik (px).
-const TEXT_INSET := 78.0
+const TEXT_INSET := 88.0
 
 static var _cache: Dictionary = {}
 
@@ -41,7 +41,13 @@ static func has_portrait(speaker: String) -> bool:
 	return key_for(speaker) != &""
 
 
-## Küçültmede yumuşak görünsün diye mipmap üretilmiş doku (kaynak 256x256).
+## Diyalog kutusu / madalyon stil anahtarı (portresiz konuşmacılar için &"default").
+static func skin_key_for(speaker: String, sad: bool = false, stern: bool = false) -> StringName:
+	var k := key_for(speaker, sad, stern)
+	return k if k != &"" else &"default"
+
+
+## Küçültmede yumuşak görünsün diye mipmap üretilmiş doku (kaynak 512x512).
 static func texture_for(key: StringName) -> Texture2D:
 	if not PATHS.has(key):
 		return null
