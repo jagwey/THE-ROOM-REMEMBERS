@@ -1,15 +1,12 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/far.png" id="1"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/mid.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/front.png" id="3"]
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/story/story_beat.gd" id="6"]
-
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/curse_cloud.gd" id="cloud"]
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
@@ -31,32 +28,35 @@ script = ExtResource("4")
 room_id = &"core_threshold"
 region_id = &"core"
 bounds = Rect2(0, 0, 960, 360)
-checkpoint = Vector2(200, 288)
+checkpoint = Vector2(150, 288)
 checkpoint_room = &"core_threshold"
 atmosphere_bg = "res://assets/backgrounds/core"
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_mirrors_1927" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
+
+[node name="from_core_seal_chamber" type="Marker2D" parent="Spawns"]
+position = Vector2(860, 288)
 
 [node name="from_core_ascent" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(240, 288)
+position = Vector2(750, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_mirrors" type="Marker2D" parent="Spawns"]
-position = Vector2(80, 288)
+position = Vector2(150, 288)
 
 [node name="from_seal_chamber" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="from_threshold" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 repeat_size = Vector2(640, 0)
@@ -110,8 +110,8 @@ collision_mask = 0
 monitoring = false
 monitorable = true
 script = ExtResource("5")
-target_room_id = &"core_ascent"
-target_spawn_id = &"from_core_threshold"
+target_room_id = &"core_seal_chamber"
+target_spawn_id = &"from_threshold"
 required_puzzle = &"core_threshold"
 locked_message = "Bulutun karşı tarafına geçmeliyim."
 
@@ -119,7 +119,7 @@ locked_message = "Bulutun karşı tarafına geçmeliyim."
 shape = SubResource("Hit")
 
 [node name="ThreshBeat" type="Area2D" parent="Interactive"]
-position = Vector2(280, 268)
+position = Vector2(250, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -135,31 +135,17 @@ texture_filter = 0
 centered = true
 
 [node name="CloudThornA" type="Area2D" parent="Interactive"]
-position = Vector2(370, 270)
+position = Vector2(400, 270)
 script = ExtResource("thorn")
-anchor_x = 480.0
+anchor_x = 560.0
 anchor_y = 288.0
 hold_corpse = true
 hold_id = &"core_threshold_cloud_a"
 puzzle_hint = &"core_threshold_crossed"
-solved_line = "Kristal söndü. Beden bulutun ilk yarısını tutuyor."
-body_line = "Bulutun girişinde ölürsem cesedim koridorun ilk yarısını korur."
+solved_line = "Kristal söndü. Bedenim bulutu yardı, artık geçebilirim."
+body_line = "Bulutun kenarındaki kristale dokunursam bedenim sisin ortasını açar."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CloudThornA"]
-shape = SubResource("Interact")
-
-[node name="CloudThornB" type="Area2D" parent="Interactive"]
-position = Vector2(500, 270)
-script = ExtResource("thorn")
-anchor_x = 700.0
-anchor_y = 288.0
-hold_corpse = true
-hold_id = &"core_threshold_cloud_b"
-puzzle_hint = &"core_threshold_crossed"
-solved_line = "İkinci kristal de söndü. Bulutun öbür yarısı açık."
-body_line = "Cesedimin gölgesinde ikinci kristale ulaşırsam bulutun öbür yarısı da açılır."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CloudThornB"]
 shape = SubResource("Interact")
 
 [node name="Corpse" type="Node2D" parent="." groups=["corpses_root"]]
@@ -342,32 +328,14 @@ centered = false
 polygon = PackedVector2Array(0, 320, 960, 320, 960, 360, 0, 360)
 color = Color(0.08, 0.06, 0.1, 1)
 
-[node name="seal_core_threshold" type="Marker2D" parent="Spawns"]
-position = Vector2(200, 288)
-
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(200, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"core_threshold"
-
 [node name="Cloud" type="Area2D" parent="Interactive"]
-position = Vector2(590, 288)
+position = Vector2(560, 288)
 script = ExtResource("cloud")
-size = Vector2(420, 150)
-safe_radius = 120.0
+size = Vector2(240, 150)
+safe_radius = 135.0
 
 [node name="Crossed" type="Area2D" parent="Interactive"]
-position = Vector2(840, 288)
+position = Vector2(810, 288)
 script = ExtResource("reach")
 puzzle_id = &"core_threshold_crossed"
 also_solve = PackedStringArray("core_threshold")
-
-[node name="ThresholdStone" type="Area2D" parent="Interactive"]
-position = Vector2(740, 288)
-script = ExtResource("lore_story")
-lore_id = &"core_threshold_stone"
-texture_path = "res://assets/props/weight_stone.png"
-sprite_scale = 0.45
-dialogue_room = &"core_threshold"
-dialogue_set = &"threshold_stone"
-repeat_line = "Noroi|İkiye bölünmüş taş. Biri sıcak, biri soğuk."

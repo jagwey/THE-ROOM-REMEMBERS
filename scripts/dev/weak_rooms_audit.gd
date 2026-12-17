@@ -33,26 +33,21 @@ func _lore(room: Node, lore_id: String) -> Node:
 func _run() -> void:
 	var pm := root.get_node("PuzzleManager")
 
-	# core: yankı-kapı üçlüsü aynı bulmaca kimliğini paylaşır, kapı kalıcı kilit açar.
+	# core (Paket B+): girişteki eski Yankı Sunağı kaldırıldı; CoreCrystal + CoreDefense + BackGarden doğrudan mevcut.
 	var core := _scene("core")
 	check(core != null, "core scene loads")
 	if core:
-		var altar := core.find_child("EchoAltar", true, false)
-		var plate := core.find_child("EchoPlate", true, false)
-		var gate := core.find_child("EchoGate", true, false)
-		check(altar != null and plate != null and gate != null, "core: altar+plate+gate exist")
-		if altar and plate and gate:
-			check(String(altar.puzzle_id) == "core_entry_echo" and String(plate.puzzle_id) == "core_entry_echo", "core: altar/plate share puzzle id")
-			check(String(gate.puzzle_listen) == "core_entry_echo" and bool(gate.latch_on_live), "core: gate listens + latches on live")
-			var crystal := core.find_child("CoreCrystal", true, false)
-			check(altar.position.x < plate.position.x and plate.position.x < gate.position.x and gate.position.x < crystal.position.x, "core: altar<plate<gate<crystal (no softlock side)")
+		var crystal := core.find_child("CoreCrystal", true, false)
+		var defense := core.find_child("CoreDefense", true, false)
+		var back := core.find_child("BackGarden", true, false)
+		check(crystal != null and defense != null and back != null, "core: crystal+defense+back_door exist")
+		check(core.find_child("EchoAltar", true, false) == null and core.find_child("EchoGate", true, false) == null, "core: retired entry altar/gate absent")
 		core.free()
-	check(pm.get_hints(&"core_entry_echo").has("explicit"), "core: hint entry has explicit text")
-	check(pm.ROOM_PUZZLES["core"][0] == &"core_entry_echo", "core: ROOM_PUZZLES lists echo first")
+	check(pm.get_hints(&"core_defense").has("explicit"), "core: defense hint entry has explicit text")
+	check(pm.ROOM_PUZZLES["core"].has(&"core_defense"), "core: ROOM_PUZZLES lists core_defense")
 
-	# decay_vines / decay_cistern / passage: giriş tabelası hedefi söyler.
-	for pair in [["decay_vines", "decay_vines_sign"], ["decay_cistern", "decay_cistern_goal"], ["awakening_passage", "passage_ring_sign"],
-			["experiment_cells", "cells_wall_notches"], ["library_reading_cell", "reading_cell_initial_s"], ["library_reading_cell", "reading_cell_dried_flower"]]:
+	# decay_vines: giriş tabelası hedefi söyler.
+	for pair in [["decay_vines", "decay_vines_sign"]]:
 		var r := _scene(pair[0])
 		var lp := _lore(r, pair[1]) if r else null
 		check(lp != null and lp.lines.size() >= 1, "%s: lore %s present" % [pair[0], pair[1]])
@@ -62,33 +57,20 @@ func _run() -> void:
 		if r:
 			r.free()
 
-	# reading cell: kanıt + Shilda satırı, hücre notları.
-	var rc := _scene("library_reading_cell")
-	if rc:
-		var s_notch := _lore(rc, "reading_cell_initial_s")
-		check(s_notch != null and String(s_notch.evidence_title) != "", "reading cell: S. notch gives evidence")
-		var fl := _lore(rc, "reading_cell_dried_flower")
-		var has_shilda := false
-		if fl:
-			for l in fl.lines:
-				if String(l).begins_with("Shilda|"):
-					has_shilda = true
-		check(fl != null and String(fl.evidence_title) != "" and has_shilda and bool(fl.trust_gate), "reading cell: dried flower evidence + trust-gated Shilda line")
-		rc.free()
-
-	# cells: Denek 14 izi.
+	# cells (Paket B+): Subject14Record Denek 14 izini taşır.
 	var cells := _scene("experiment_cells")
 	if cells:
-		var wn := _lore(cells, "cells_wall_notches")
-		check(wn != null and String(wn.evidence_body).contains("Denek 14"), "cells: wall notches carry the Denek 14 trace")
+		var rec := cells.find_child("Subject14Record", true, false)
+		var cells_txt := _src("res://scenes/rooms/experiment_cells.tscn")
+		check(rec != null and cells_txt.contains("Denek 14"), "cells: Subject14Record carries the Denek 14 trace")
 		cells.free()
 
-	# library_page: kartlar başlık + olay cümlesi taşır; Kayıt B raf/kart sırasıyla uyumlu.
+	# library_page: kartlar başlık + olay cümlesi taşır; library_hall Arşivci raf sırasını verir.
 	var po := _src("res://scripts/story/page_order_puzzle.gd")
 	check(po.contains("Kayıt I —") and po.contains("Kayıt II —") and po.contains("Kayıt III —"), "page order: cards have titles")
 	check(po.contains("Önce deney, sonra kapı, sonda mühür"), "page order: audited orientation phrase kept")
 	var hall := _src("res://scenes/rooms/library_hall.tscn")
-	check(hall.contains("Raflar Kayıt A'da. Kartlar: önce deney, sonra kapı, en son mühür."), "library_hall Kayıt B matches page/shelf order")
+	check(hall.contains("önce Saat, sonra Çiçek, en son Mühür"), "library_hall HallBeat gives shelf order")
 	check(not hall.contains('body = "Önce deney, sonra kapı."'), "library_hall: old Kayıt B line gone")
 	var q := _src("res://scenes/rooms/experiment_quarantine.tscn")
 	check(not q.contains("Sis canlıyı sever.") and q.contains("kalkan"), "quarantine: line matches corpse-shield logic")

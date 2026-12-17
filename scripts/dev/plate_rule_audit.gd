@@ -8,6 +8,7 @@ const ACCEPT_PLAYER_WHITELIST := {
 	"awakening_crypt:BedPlate": "Faz 2: yalnız-ceset plaka (accept_stone=false, accept_player=false); latch_on_press ile anı kalıcı açılır",
 	"mirrors_gallery:Plate1": "Tek taş rölesi (accept_player=false, accept_stone=true); latch_on_press ile ilk kilit basık kalır",
 	"mirrors_gallery:Plate3": "Tek taş rölesi (accept_player=false, accept_stone=true); latch_on_press ile son kilit basık kalır",
+	"mirrors_unbroken:EchoPlate": "Paket B EchoAltar: yalnız-yankı plaka (accept_player=false, accept_stone=false); latch_on_press ile yankı bir kez basınca kalıcı",
 	"decay_rootworks:RootStonePlate": "Yalnız-taş plaka (accept_player=false); latch_on_press: taş bir kez oturunca ölüm/oda yüklemesi taşı geri koysa da kalıcı",
 }
 const CLEARANCE := 48.0
@@ -63,114 +64,32 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	var player: CharacterBody2D = current_scene.get_node("Player")
 	var room_root: Node = (rm._rooms[&"awakening"] as Dictionary)["root"]
-	var plate := _find(room_root, "PressurePlate") as Node2D
+	## Paket B: uyanış odasında taş plakası (PressurePlate/WeightStone, awakening_weight) emekli;
+	## kapıyı yalnız ceset plakası (CorpsePlate → awakening_corpse_plate) açar. Taş-plaka canlı
+	## kuralı aşağıda decay_weight üzerinde sınanır.
+	var cplate := _find(room_root, "CorpsePlate") as Node2D
 	var door := _find(room_root, "DoorGate") as Node2D
-	var stone := _find(room_root, "WeightStone") as Node2D
-	if plate == null or door == null or stone == null:
-		check(false, "awakening has PressurePlate, DoorGate, WeightStone")
-		quit(1)
-		return
-	var stone_home := stone.global_position
-	var on_plate := Vector2(plate.global_position.x, stone_home.y)
-	_reset_awakening(pm, state)
-
-	# player alone must not press
-	player.global_position = Vector2(plate.global_position.x, plate.global_position.y - 4.0)
-	await create_timer(0.4).timeout
-	check(not pm.is_live(&"awakening_weight"), "player_alone_no_press")
-	player.global_position = Vector2(stone_home.x - 200.0, stone_home.y)
-	await create_timer(0.2).timeout
-
-	# live opens gate without solving
-	stone.global_position = on_plate
-	await create_timer(0.4).timeout
-	check(door._is_open() and not pm.is_solved(&"awakening_weight"), "plate_live_opens_gate")
-
-	# removing the stone closes the gate
-	stone.global_position = stone_home
-	await create_timer(0.4).timeout
-	check(not door._is_open() and not pm.is_live(&"awakening_weight"), "plate_removed_closes_gate")
-
-	# passing through latches
-	stone.global_position = on_plate
-	await create_timer(0.4).timeout
-	player.global_position = Vector2(door.global_position.x - 60.0, stone_home.y)
-	await create_timer(0.25).timeout
-	player.global_position = Vector2(door.global_position.x + 60.0, stone_home.y)
-	await create_timer(0.25).timeout
-	check(pm.is_solved(&"awakening_weight"), "pass_through_latches: solved after crossing")
-	stone.global_position = stone_home
-	await create_timer(0.4).timeout
-	check(door._is_open(), "pass_through_latches: gate stays open after stone removed")
-
-	# old save: solved stays open with an empty plate
-	_reset_awakening(pm, state)
-	await create_timer(0.3).timeout
-	check(not door._is_open(), "old_save_solved_stays_open: precondition closed")
-	state.world_memory_state["puzzles"]["awakening_weight"] = true
-	pm.sync_from_world()
-	door._apply(door._is_open())
-	await create_timer(0.3).timeout
-	check(door._is_open() and not pm.is_live(&"awakening_weight"), "old_save_solved_stays_open")
-
-	# reverse-direction crossing latches too (player starts on the far side)
-	_reset_awakening(pm, state)
-	stone.global_position = stone_home
-	player.global_position = Vector2(door.global_position.x + 60.0, stone_home.y)
-	await create_timer(0.3).timeout
-	stone.global_position = on_plate
-	await create_timer(0.4).timeout
-	check(pm.is_live(&"awakening_weight") and not pm.is_solved(&"awakening_weight"), "reverse_crossing: live, not yet solved")
-	player.global_position = Vector2(door.global_position.x + 30.0, stone_home.y)
-	await create_timer(0.2).timeout
-	player.global_position = Vector2(door.global_position.x - 30.0, stone_home.y)
-	await create_timer(0.25).timeout
-	check(pm.is_solved(&"awakening_weight"), "reverse_crossing_latches")
-
-	# spawn/teleport past the open gate must not latch
-	_reset_awakening(pm, state)
-	stone.global_position = stone_home
-	player.global_position = Vector2(door.global_position.x - 300.0, stone_home.y)
-	await create_timer(0.3).timeout
-	stone.global_position = on_plate
-	await create_timer(0.4).timeout
-	player.global_position = Vector2(door.global_position.x + 300.0, stone_home.y)
-	await create_timer(0.4).timeout
-	check(pm.is_live(&"awakening_weight") and not pm.is_solved(&"awakening_weight"), "spawn_past_gate_does_not_latch")
-	stone.global_position = stone_home
-	await create_timer(0.3).timeout
-
-	# load with stone already on plate: no live feedback without player action
-	_reset_awakening(pm, state)
-	stone.global_position = on_plate
-	player.global_position = Vector2(stone_home.x - 200.0, stone_home.y)
-	await create_timer(0.3).timeout
-	rm.enter_room(&"awakening", &"default")
-	var fb_before: int = door.feedback_count
-	await create_timer(0.4).timeout
-	check(pm.is_live(&"awakening_weight") and door.feedback_count == fb_before, "load_on_plate_no_feedback (count %d->%d)" % [fb_before, door.feedback_count])
-	# after the grace period a live toggle by the player does give feedback
-	stone.global_position = stone_home
-	await create_timer(0.8).timeout
-	stone.global_position = on_plate
-	await create_timer(0.4).timeout
-	check(door.feedback_count == fb_before + 1, "live_feedback_after_grace (count %d live %s)" % [door.feedback_count, pm.is_live(&"awakening_weight")])
-	stone.global_position = stone_home
-	await create_timer(0.3).timeout
-
-	# anchored corpse on the plate survives trim
-	_reset_awakening(pm, state)
-	player.global_position = Vector2(stone_home.x - 200.0, stone_home.y)
-	var cid: String = cm.record_corpse_at(on_plate, &"audit")
-	await create_timer(0.5).timeout
-	for i in 3:
-		cm.record_corpse_at(Vector2(200.0 + 40.0 * i, stone_home.y), &"audit")
-		await create_timer(0.1).timeout
-	var survived := false
-	for c in cm.get_corpses():
-		if c is Dictionary and String(c.get("id", "")) == cid:
-			survived = true
-	check(pm.is_live(&"awakening_weight") and survived, "anchored_corpse_survives_trim")
+	check(cplate != null and door != null, "awakening has CorpsePlate + DoorGate (Paket B)")
+	check(_find(room_root, "PressurePlate") == null and _find(room_root, "WeightStone") == null, "awakening: retired WeightStone/PressurePlate absent")
+	if cplate != null:
+		check(String(cplate.get("puzzle_id")) == "awakening_corpse_plate", "awakening: CorpsePlate puzzle_id awakening_corpse_plate")
+		check(not bool(cplate.get("accept_player")), "awakening: CorpsePlate rejects the player alone")
+	# anchored corpse on the corpse plate survives trim
+	if cplate != null:
+		pm.solved.erase("awakening_corpse_plate")
+		var fy := cplate.global_position.y - 4.0
+		player.global_position = Vector2(cplate.global_position.x - 220.0, fy)
+		var cid: String = cm.record_corpse_at(Vector2(cplate.global_position.x, fy), &"audit")
+		await create_timer(0.5).timeout
+		for i in 3:
+			cm.record_corpse_at(Vector2(200.0 + 40.0 * i, fy), &"audit")
+			await create_timer(0.1).timeout
+		var survived := false
+		for c in cm.get_corpses():
+			if c is Dictionary and String(c.get("id", "")) == cid:
+				survived = true
+		check(survived, "anchored_corpse_on_plate_survives_trim")
+		pm.solved["awakening_corpse_plate"] = true
 
 	# decay_weight: crossing the live gate solves + sets decay_weight_latched
 	rm.enter_room(&"decay_weight", &"default")

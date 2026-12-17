@@ -174,13 +174,9 @@ func _run() -> void:
 	check(state.has_story_flag(&"first_death_completed"), "first_death_completed set after the far death respawn (was cleared before)")
 	rm.enter_room(&"awakening", &"rebirth_bed", false)
 	await create_timer(0.2).timeout
+	## Paket B: Sessiz Mühür (memory_seal_point) kesildi; yatağın yanında mühür olmamalı, kayıt otomatik.
 	var seal := current_scene.find_child("MemorySeal", true, false)
-	check(seal != null and absf(seal.global_position.x - death.REBIRTH_BED.x) < 500.0 and absf(seal.global_position.x - death.REBIRTH_BED.x) > 40.0, "awakening seal near bed")
-	var blocked := false
-	var space: PhysicsDirectSpaceState2D = current_scene.get_world_2d().direct_space_state
-	var q := PhysicsRayQueryParameters2D.create(death.REBIRTH_BED + Vector2(0, -20), Vector2(seal.global_position.x, death.REBIRTH_BED.y - 20), 1)
-	blocked = not space.intersect_ray(q).is_empty()
-	check(not blocked, "no wall between bed and awakening seal")
+	check(seal == null and get_nodes_in_group("memory_seal_point").is_empty(), "Paket B: no memory seal in awakening (auto-save only)")
 	## Lanet ele geçirmesi (v3): ölüm yolundan geçmez; ceset/ruh/yatak yok, final değil, committed kayda döner.
 	var curse := root.get_node("CurseManager")
 	var c_before: int = (state.world_memory_state["corpses"] as Array).size()

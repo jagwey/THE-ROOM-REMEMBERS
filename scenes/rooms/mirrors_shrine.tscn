@@ -1,12 +1,10 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="shard_door"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Script" path="res://scripts/world/ability_pickup.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/world/npc_actor.gd" id="npc"]
 [ext_resource type="Script" path="res://scripts/world/curse_barrier.gd" id="barrier"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
@@ -24,58 +22,59 @@ size = Vector2(24, 120)
 script = ExtResource("room")
 room_id = &"mirrors_shrine"
 region_id = &"mirrors"
-room_width = 960.0
+room_width = 1120.0
 bg_region = "mirrors"
-checkpoint = Vector2(120, 288)
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
 doors = [{"x": 40.0, "to": "mirrors_labyrinth", "spawn": "from_mirrors_shrine"}]
-floor_gaps = PackedVector2Array(660.0, 740.0)
+floor_gaps = PackedVector2Array(780.0, 860.0)
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_mirrors_1927" type="Marker2D" parent="Spawns"]
-position = Vector2(872, 288)
+position = Vector2(1032, 288)
 
 [node name="from_mirrors_labyrinth" type="Marker2D" parent="Spawns"]
-position = Vector2(88, 288)
+position = Vector2(150, 288)
 
 [node name="from_mirrors_unbroken" type="Marker2D" parent="Spawns"]
-position = Vector2(88, 288)
+position = Vector2(150, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(170, 288)
+position = Vector2(980, 288)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
 
 [node name="ShrineShardsA" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(270, 31)
+position = Vector2(310, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_0")
 
 [node name="ShrineCandles" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(375, 272)
+position = Vector2(475, 272)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("w3d_1")
 
 [node name="ShrineShardsB" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(700, 31)
+position = Vector2(820, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_0")
 flip_h = true
 
 [node name="ShrineGlass" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(860, 267)
+position = Vector2(1010, 267)
 scale = Vector2(0.45, 0.45)
 texture = ExtResource("w3d_2")
 
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Door_mirrors_1927" type="Area2D" parent="Interactive"]
-position = Vector2(920, 268)
+position = Vector2(1080, 268)
 script = ExtResource("shard_door")
 target_room_id = &"mirrors_1927"
 target_spawn_id = &"from_mirrors_shrine"
@@ -84,8 +83,17 @@ locked_message = "Gölge Atılması'yla tapınağı geçmeliyim."
 required_world_flag = &"seal_shard_2"
 missing_world_flag_message = "Mühür parçası olmadan bu tapınaktan çıkamazsın."
 
+[node name="ShrineEcho" type="Area2D" parent="Interactive"]
+position = Vector2(250.0, 288.0)
+script = ExtResource("npc")
+npc_id = &"echo_shrine"
+idle_anim = "echo_idle"
+walk_anim = "echo_walk"
+ghostly = true
+dialogue_sets = PackedStringArray("Yansıma|Her döngüde buraya kadar geldin. Her seferinde Shilda'dan kaçtın.;;Yansıma|Bu sefer başka bir şey dene.", "Yansıma|Mührü tek başına kıramazsın. Ona güvenip güvenmemek bundan sonrasını değiştirir.")
+
 [node name="ShadowDash" type="Area2D" parent="Interactive"]
-position = Vector2(220.0, 288.0)
+position = Vector2(410.0, 288.0)
 script = ExtResource("ability")
 grant_key = "ability_shadow_dash"
 title = "Gölge Atılması"
@@ -95,22 +103,27 @@ lines = PackedStringArray("Noroi|Sunakta benim gölgem var, ama benden önce har
 tutorial = "%DASH%: Gölge Atılması. Atılırken lanetli bariyerlerden ve gelen darbelerden hasar almadan geçersin."
 
 [node name="Barrier1" type="StaticBody2D" parent="Interactive"]
-position = Vector2(420.0, 288.0)
+position = Vector2(540.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
 [node name="Barrier2" type="StaticBody2D" parent="Interactive"]
-position = Vector2(520.0, 288.0)
+position = Vector2(640.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
 [node name="Barrier3" type="StaticBody2D" parent="Interactive"]
-position = Vector2(620.0, 288.0)
+position = Vector2(740.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
+[node name="Trial" type="Area2D" parent="Interactive"]
+position = Vector2(900.0, 288.0)
+script = ExtResource("reach")
+puzzle_id = &"mirrors_shrine_trial"
+
 [node name="Shard2" type="Area2D" parent="Interactive"]
-position = Vector2(800.0, 288.0)
+position = Vector2(930.0, 288.0)
 script = ExtResource("ability")
 grant_key = ""
 grant_world_flag = &"seal_shard_2"
@@ -119,40 +132,8 @@ texture_path = "res://assets/props/seal.png"
 tint = Color(1, 0.75, 0.8, 1)
 lines = PackedStringArray("Noroi|Mührün öteki yarısında benim adım yazıyor.", "Noroi|İki ad, bir mühür. Çekirdek'teki mührü ancak birlikte kırarız.")
 
-[node name="ShrineEcho" type="Area2D" parent="Interactive"]
-position = Vector2(160.0, 288.0)
-script = ExtResource("npc")
-npc_id = &"echo_shrine"
-idle_anim = "echo_idle"
-walk_anim = "echo_walk"
-ghostly = true
-dialogue_sets = PackedStringArray("Yansıma|Her döngüde buraya kadar geldin. Her seferinde Shilda'dan kaçtın.;;Yansıma|Bu sefer başka bir şey dene.", "Yansıma|Mührü tek başına kıramazsın. Ona güvenip güvenmemek bundan sonrasını değiştirir.")
-
-[node name="seal_mirrors_shrine" type="Marker2D" parent="Spawns"]
-position = Vector2(330, 288)
-
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(330, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"mirrors_shrine"
-
-[node name="Trial" type="Area2D" parent="Interactive"]
-position = Vector2(780.0, 288.0)
-script = ExtResource("reach")
-puzzle_id = &"mirrors_shrine_trial"
-
-[node name="ShrineBowl" type="Area2D" parent="Interactive"]
-position = Vector2(470, 288)
-script = ExtResource("lore_story")
-lore_id = &"shrine_bowl"
-texture_path = "res://assets/props/candles.png"
-sprite_scale = 0.45
-dialogue_room = &"mirrors_shrine"
-dialogue_set = &"shrine_bowl"
-repeat_line = "Noroi|Kuru bir kandil. İçinde fitil ve bir yaprak kalmış."
-
 [node name="RoomTouch" type="Node2D" parent="."]
-position = Vector2(400,170)
+position = Vector2(480, 170)
 script = ExtResource("touch")
 ambient_sfx = &"curse_whisper"
 ambient_db = -28.0

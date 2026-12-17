@@ -76,7 +76,7 @@ class MirrorLever extends Area2D:
 		return "Yansıma Kolu"
 
 	func get_glow_kind() -> StringName:
-		return &"memory"
+		return &"normal"
 
 	func on_interact(_by: Node) -> void:
 		if not can_interact():
@@ -114,13 +114,28 @@ func _ready() -> void:
 	_label.size = Vector2(160, 24)
 	_label.clip_text = false
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if UiTheme.has_method("apply_outlined"):
 		UiTheme.call("apply_outlined", _label, 14)
 	else:
 		UiTheme.apply_label(_label, 14)
+	var scrim := StyleBoxFlat.new()
+	scrim.bg_color = Color("#19141F", 0.86)
+	scrim.border_width_left = 1
+	scrim.border_width_top = 1
+	scrim.border_width_right = 1
+	scrim.border_width_bottom = 1
+	scrim.border_color = Color(Palette.ROSE_BRONZE, 0.85)
+	scrim.content_margin_left = 6.0
+	scrim.content_margin_right = 6.0
+	scrim.content_margin_top = 2.0
+	scrim.content_margin_bottom = 2.0
+	scrim.anti_aliasing = false
+	_label.add_theme_stylebox_override("normal", scrim)
 	var um := CanvasItemMaterial.new()
 	um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_label.material = um
+	_label.z_index = 20
 	add_child(_label)
 	UiTheme.compensate_dark_room.call_deferred(_label)
 	RoomManager.room_changed.connect(_on_room_changed)
@@ -174,6 +189,14 @@ func _build_switches() -> void:
 			sw.call("set_locked_on")
 
 
+func get_interact_label() -> String:
+	return "Yankı Sunağı"
+
+
+func get_glow_kind() -> StringName:
+	return &"normal"
+
+
 func on_interact(by: Node) -> void:
 	if PuzzleManager.is_solved(puzzle_id):
 		DialogueManager.say("Noroi", solved_text)
@@ -210,6 +233,11 @@ func _start_recording(player: Node2D) -> void:
 		MobileInputManager.skill_pressed.connect(_on_rec_skill)
 	_sfx(&"echo_record")
 	_set_mirror_levers_active(true)
+	if not bool(GameState.player_progress_knowledge.get("echo_altar_tip_shown", false)):
+		GameState.player_progress_knowledge["echo_altar_tip_shown"] = true
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("queue_toast"):
+			hud.call("queue_toast", "8 sn hareketin kaydediliyor — süre bitince gölgen tekrarlar.", 4.0)
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.12)
@@ -391,9 +419,9 @@ func _set_label_text(t: String) -> void:
 	var font := _label.get_theme_font("font")
 	var w := 160.0
 	if font:
-		w = maxf(160.0, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _label.get_theme_font_size("font_size")).x + 8.0)
-	_label.size = Vector2(w, 24)
-	_label.position = Vector2(-w * 0.5, -78)
+		w = maxf(160.0, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _label.get_theme_font_size("font_size")).x + 20.0)
+	_label.size = Vector2(w, 26)
+	_label.position = Vector2(-w * 0.5, -80)
 
 
 func _refresh_label() -> void:

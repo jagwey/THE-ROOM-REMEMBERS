@@ -73,7 +73,7 @@ func _mechanics(player: CharacterBody2D, state: Node, dm: Node) -> void:
 	dm.clear()
 	check(player.global_position.x > 572.0, "shadow dash passes curse barrier")
 	# Balkon: ruh mührü kalktı (Faz 2); boşluğun ötesindeki geçiş alanı kapıyı açar
-	await _enter(&"awakening_balcony", Vector2(800, 288), dm)
+	await _enter(&"awakening_balcony", Vector2(850, 288), dm)
 	await create_timer(0.5).timeout
 	dm.clear()
 	check(pm.is_solved(&"awakening_balcony_crossed"), "balcony crossing zone marks awakening_balcony_crossed")

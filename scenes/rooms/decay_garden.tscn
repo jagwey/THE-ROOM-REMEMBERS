@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://torimon_decay_garden"]
+[gd_scene load_steps=19 format=3 uid="uid://torimon_decay_garden"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/far.png" id="1"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
@@ -10,18 +10,10 @@
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/story/decay_flower_evidence.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/story/shilda_garden_trust.gd" id="9"]
-[ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
-[ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
-[ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
-[ext_resource type="Script" path="res://scripts/world/hidden_symbol.gd" id="symbol"]
-[ext_resource type="Script" path="res://scripts/world/flower_source.gd" id="flower_src"]
-[ext_resource type="Texture2D" path="res://assets/props/red_flower.png" id="flower_tex"]
 [ext_resource type="Script" path="res://scripts/world/gate_blocker.gd" id="11"]
 
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
-[ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -34,9 +26,6 @@ size = Vector2(44, 100)
 
 [sub_resource type="RectangleShape2D" id="FlowerHit"]
 size = Vector2(32, 36)
-
-[sub_resource type="RectangleShape2D" id="SealShape"]
-size = Vector2(40, 40)
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(28, 120)
@@ -53,7 +42,7 @@ atmosphere_bg = "res://assets/backgrounds/decay"
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(615, 288)
+position = Vector2(610, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
 position = Vector2(130, 288)
@@ -63,6 +52,12 @@ position = Vector2(80, 288)
 
 [node name="from_library" type="Marker2D" parent="Spawns"]
 position = Vector2(880, 288)
+
+[node name="from_library_hall" type="Marker2D" parent="Spawns"]
+position = Vector2(880, 288)
+
+[node name="from_decay_shilda_wall" type="Marker2D" parent="Spawns"]
+position = Vector2(90, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 scroll_scale = Vector2(0.15, 0.15)
@@ -142,7 +137,7 @@ target_spawn_id = &"from_decay_garden"
 shape = SubResource("TransitionHit")
 
 [node name="FlowerInspect" type="Area2D" parent="Interactive"]
-position = Vector2(320, 276)
+position = Vector2(220, 276)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -153,7 +148,7 @@ script = ExtResource("8")
 shape = SubResource("FlowerHit")
 
 [node name="ShildaGarden" type="Area2D" parent="Interactive"]
-position = Vector2(615, 268)
+position = Vector2(610, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -163,79 +158,6 @@ script = ExtResource("9")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ShildaGarden"]
 shape = SubResource("TransitionHit")
 
-[node name="GardenFlower" type="Area2D" parent="Interactive"]
-position = Vector2(240, 288)
-script = ExtResource("flower_src")
-hint_line = "Çiçekle ölürsem bedenim yanar; yaprak sayıları o ışıkta okunur."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/GardenFlower"]
-shape = SubResource("SealShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/GardenFlower"]
-texture_filter = 1
-position = Vector2(0, -16)
-scale = Vector2(0.32, 0.32)
-texture = ExtResource("flower_tex")
-
-[node name="BloomThorn" type="Area2D" parent="Interactive"]
-position = Vector2(560, 290)
-script = ExtResource("thorn")
-anchor_x = 625.0
-puzzle_hint = &"decay_garden_bloom"
-body_line = "Dokunursam ölürüm; çiçek taşırsam bedenim yapraklara ışık tutar."
-solved_line = "Diken durdu. Çiçekler açık kalıyor."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BloomThorn"]
-shape = SubResource("SealShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/BloomThorn"]
-texture_filter = 0
-centered = true
-
-[node name="BloomShrine" type="Node2D" parent="Interactive"]
-script = ExtResource("shrine")
-puzzle_id = &"decay_garden_bloom"
-order = PackedStringArray("7", "2", "9")
-penalize_wrong = true
-fail_line = "Çiçekler kapandı. Yaprak sırasını baştan denemeliyim."
-success_line = "Çiçekler sırayla açıldı. Arşiv kapısının kilidi çözüldü."
-
-[node name="Bloom2" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(676, 288)
-script = ExtResource("step")
-step_id = "2"
-label = "Çiçek"
-
-[node name="Bloom9" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(720, 288)
-script = ExtResource("step")
-step_id = "9"
-label = "Çiçek"
-
-[node name="Bloom7" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(764, 288)
-script = ExtResource("step")
-step_id = "7"
-label = "Çiçek"
-
-[node name="Petal2" type="Node2D" parent="Interactive"]
-position = Vector2(676, 224)
-script = ExtResource("symbol")
-symbol_text = "2"
-reveal_radius = 220.0
-
-[node name="Petal9" type="Node2D" parent="Interactive"]
-position = Vector2(720, 224)
-script = ExtResource("symbol")
-symbol_text = "9"
-reveal_radius = 220.0
-
-[node name="Petal7" type="Node2D" parent="Interactive"]
-position = Vector2(764, 224)
-script = ExtResource("symbol")
-symbol_text = "7"
-reveal_radius = 220.0
-
 [node name="ArchiveDoor" type="StaticBody2D" parent="Interactive"]
 position = Vector2(820, 248)
 collision_layer = 1
@@ -243,8 +165,9 @@ collision_mask = 0
 script = ExtResource("11")
 open_flag = &"decay_archive_open"
 puzzle_listen = &""
-puzzle_listen_all = PackedStringArray("decay_garden_bloom")
-legacy_puzzle = &"decay_archive_key"
+puzzle_listen_all = PackedStringArray("decay_garden_trust")
+legacy_puzzle = &"decay_garden_bloom"
+also_solve = PackedStringArray("decay_archive_key")
 ignore_world_flag = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ArchiveDoor"]
@@ -456,13 +379,8 @@ color = Color(0.08, 0.06, 0.1, 1)
 [node name="seal_decay_garden" type="Marker2D" parent="Spawns"]
 position = Vector2(158, 288)
 
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(158, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"decay_garden"
-
 [node name="GardenBench" type="Area2D" parent="Interactive"]
-position = Vector2(280, 288)
+position = Vector2(400, 288)
 script = ExtResource("lore_story")
 lore_id = &"garden_bench"
 texture_path = "res://assets/props/photograph.png"
@@ -476,12 +394,6 @@ position = Vector2(500,200)
 script = ExtResource("touch")
 motes_color = Color(0.7, 0.95, 0.5, 0.6)
 motes_area = Vector2(500, 80)
-solve_puzzle = &"decay_garden_bloom"
+solve_puzzle = &"decay_garden_trust"
 solve_sfx = &"discovery"
 solve_pitch = 1.4
-
-[node name="RoomPolish" type="Node2D" parent="."]
-script = ExtResource("polish")
-kind = &"garden_dots"
-source_path = NodePath("../Interactive/BloomShrine")
-anchor = Vector2(720, 196)

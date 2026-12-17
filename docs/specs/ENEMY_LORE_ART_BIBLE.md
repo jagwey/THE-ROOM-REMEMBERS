@@ -37,18 +37,17 @@ Tüm varlıklar aşağıdaki kısıtlı gotik palete ve onun tonlamalarına bağ
 
 ---
 
-## 2. 9 Parçalanmış Ruh — Kanonik Oda Dağılımı (`SoulManager.SOULS`)
+## 2. Parçalanmış Ruhlar (Paket B+: 7 isteğe bağlı ruh) — Kanonik Oda Dağılımı (`SoulManager.SOULS`)
 
-Kırılma gecesi (17 Haziran 1927, 03:14) tesis içinde yakalanan **9 kayıtlı deneğin** kırık ruh kalıntılarıdır (`CANON_SPINE_2026.md` K-11). ODA 11'de (`library_hall`) Arşivci tarafından tanıtılır. Oyunda **yalnız 3 tür** (`crawler`, `whisper`, `warden`) ve **yalnız 4 kanonik oda** vardır (toplam **9 ruh**):
+Kırılma gecesi (17 Haziran 1927, 03:14) tesis içinde yakalanan **9 kayıtlı deneğin** kırık ruh kalıntılarıdır (`CANON_SPINE_2026.md` K-11). ODA 10'da (`library_hall`) Arşivci tarafından tanıtılır. Oyunda **yalnız 3 tür** (`crawler`, `whisper`, `warden`) ve Paket B+ sonrası **yalnız 3 kanonik oda** vardır (toplam **7 isteğe bağlı ruh**; emekli Üst Raflar'ın 2 ruhu kanondan çıktı, 9 denekten 2'si hikâyede kayıp kalır):
 
 | ODA | `room_id` | Başlık | Ruhlar (`id` · `kind` · `x`) | Adet |
 |---|---|---|---|---|
-| 11 | `library_hall` | Hafıza Kütüphanesi | `library_hall/crawler` (330), `library_hall/whisper` (800) | 2 |
-| 15 | `library_upper_stacks` | Üst Raflar | `library_upper_stacks/crawler` (620), `library_upper_stacks/warden` (940) | 2 |
-| 22 | `experiment_quarantine` | Karantina Mahzeni | `experiment_quarantine/crawler` (430), `experiment_quarantine/warden` (780), `experiment_quarantine/whisper` (900) | 3 |
-| 24 | `experiment_observation` | Gözlem Camı | `experiment_observation/crawler` (560), `experiment_observation/whisper` (850) | 2 |
+| 10 | `library_hall` | Hafıza Kütüphanesi | `library_hall/crawler` (330), `library_hall/whisper` (800) | 2 |
+| 18 | `experiment_authority` | Yetki Odası (emekli Gözlem Camı'nın ruhları; id'ler korunur) | `experiment_observation/crawler` (200), `experiment_observation/whisper` (830) | 2 |
+| 19 | `experiment_quarantine` | Karantina Mahzeni | `experiment_quarantine/crawler` (430), `experiment_quarantine/warden` (780), `experiment_quarantine/whisper` (900) | 3 |
 
-> Dağılım kilidi: **4 × Sürünen (`crawler`)**, **3 × Fısıltı (`whisper`)**, **2 × Kopuk Bekçi (`warden`)** = **9 Parçalanmış Ruh**.
+> Dağılım kilidi (Paket B+): **3 × Sürünen (`crawler`)**, **3 × Fısıltı (`whisper`)**, **1 × Kopuk Bekçi (`warden`)** = **7 Parçalanmış Ruh**. Toplamak isteğe bağlıdır; HUD sayacı yoktur, finalde nötr yorum.
 
 ---
 

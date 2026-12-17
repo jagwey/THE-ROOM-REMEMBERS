@@ -1,23 +1,20 @@
 [gd_scene load_steps=19 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/nook_record.gd" id="nook_rec"]
-[ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="nook_gate"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/mid.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/front.png" id="3"]
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/story/story_beat.gd" id="6"]
 [ext_resource type="Texture2D" path="res://assets/layers/tank.png" id="7"]
-
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/pressure_plate.gd" id="plate"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/gate_blocker.gd" id="gate"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Texture2D" path="res://assets/props/pressure_plate.png" id="plate_art"]
 [ext_resource type="Texture2D" path="res://assets/props/door_closed.png" id="gate_art"]
+
+[sub_resource type="GDScript" id="Subject14Script"]
+script/source = "extends Area2D\n\nconst LorePointScript := preload(\"res://scripts/world/lore_point.gd\")\nvar _busy: bool = false\n\nfunc _ready() -> void:\n\tcollision_layer = 8\n\tcollision_mask = 0\n\tmonitoring = false\n\tmonitorable = true\n\tvar spr := get_node_or_null(\"Sprite2D\") as Sprite2D\n\tif spr:\n\t\tspr.texture = load(\"res://assets/props/ledger.png\")\n\t\tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\t\tspr.scale = Vector2(0.65, 0.65)\n\t\tspr.position = Vector2(0, -18)\n\t\tspr.modulate = Color(1.0, 0.9, 0.92, 1.0)\n\t\tvar tw := spr.create_tween().set_loops()\n\t\ttw.tween_property(spr, \"modulate\", Color(1.18, 0.98, 1.02, 1.0), 0.9).set_trans(Tween.TRANS_SINE)\n\t\ttw.tween_property(spr, \"modulate\", Color(1.0, 0.9, 0.92, 1.0), 0.9).set_trans(Tween.TRANS_SINE)\n\nfunc get_interact_label() -> String:\n\treturn \"Denek 14 Dosyası\"\n\nfunc get_glow_kind() -> StringName:\n\treturn &\"normal\"\n\nfunc on_interact(_by: Node) -> void:\n\tif _busy:\n\t\treturn\n\t_busy = true\n\tvar keeper := GameState.keeper_speaker_name()\n\tif PuzzleManager.is_solved(&\"experiment_cells_seen\"):\n\t\tDialogueManager.say(\"Kayıt\", \"Denek 14: Noroi. Hücre kayıtları: A dört (4), B bir (1).\")\n\t\tDialogueManager.say(\"Noroi\", \"Artık biliyorum. Kabul Odası'na geçmeliyim.\")\n\t\tawait DialogueManager.dialogue_finished\n\t\t_busy = false\n\t\treturn\n\tvar cam := get_tree().get_first_node_in_group(\"follow_camera\")\n\tif cam and cam.has_method(\"zoom_to\"):\n\t\tcam.zoom_to(1.24, 3.2)\n\tDialogueManager.say(\"Kayıt\", \"Hafıza Koruma Deneyi — Hücre Kaydı (A: 4 · B: 1). Amaç: kaybedilenlerin seslerini saklamak.\")\n\tDialogueManager.say(\"Kayıt\", \"DENEK 14: NOROI. Durum: aktif. Kurucu imza: [kazınmış].\")\n\tDialogueManager.say(\"Noroi\", \"Denek 14… Bu benim adım. Ben kurucu değilim — buraya denek olarak getirildim.\")\n\tDialogueManager.say(keeper, \"Kurucu başlattı, Noroi. Sen içeride kaldın; sesler bedenlerinden koptu, oda onları sakladı.\")\n\tDialogueManager.say(\"Noroi\", \"Bunu baştan beri biliyordun. Neden şimdi söylüyorsun?\")\n\tDialogueManager.say(keeper, \"Kendi gözünle görmeden inanmazdın. Sırada Kabul Odası var; seni buraya neyin getirdiğini orada bulacaksın.\")\n\tDialogueManager.say(\"Noroi\", \"Öyleyse durmayacağım. Seni de burada bırakmayacağım.\")\n\tvar ok: bool = await DialogueManager.dialogue_finished\n\tif ok:\n\t\tLorePointScript.record_evidence(\"ev_cell_a\", \"Hücre A Kaydı\", \"Mühür kodu ilk hane: dört (4).\", \"izler\")\n\t\tLorePointScript.record_evidence(\"ev_cell_b\", \"Hücre B Kaydı\", \"Mühür kodu ikinci hane: bir (1).\", \"izler\")\n\t\tLorePointScript.record_evidence(\"ev_cells_demo\", \"Denek 14: Noroi\", \"Hafıza koruma deneyinde Denek 14 olarak kayıtlıyım. Kurucu imzası kazınmış.\", \"gunluk\")\n\t\tPuzzleManager.mark_solved(&\"experiment_cells_seen\")\n\t\tvar am := get_node_or_null(\"/root/AudioManager\")\n\t\tif am and am.has_method(\"stinger\"):\n\t\t\tam.stinger(&\"discovery\")\n\t\tSaveManager.save_game()\n\t_busy = false\n"
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -42,26 +39,33 @@ script = ExtResource("4")
 room_id = &"experiment_cells"
 region_id = &"experiment"
 bounds = Rect2(0, 0, 960, 360)
-checkpoint = Vector2(200, 288)
+checkpoint = Vector2(150, 288)
 checkpoint_room = &"experiment_cells"
 atmosphere_bg = "res://assets/backgrounds/experiment"
+metadata/m3_mechanics_ready = true
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_page" type="Marker2D" parent="Spawns"]
-position = Vector2(80, 288)
+position = Vector2(150, 288)
+
+[node name="from_library_forbidden_wing" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
 
 [node name="from_circuit" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
+
+[node name="from_experiment_intake" type="Marker2D" parent="Spawns"]
+position = Vector2(860, 288)
 
 [node name="from_cells" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_reading" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 repeat_size = Vector2(640, 0)
@@ -103,17 +107,17 @@ centered = true
 
 [node name="Interactive" type="Node2D" parent="."]
 
-[node name="BackReading" type="Area2D" parent="Interactive"]
+[node name="BackForbiddenWing" type="Area2D" parent="Interactive"]
 position = Vector2(40, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
 monitorable = true
 script = ExtResource("5")
-target_room_id = &"library_reading_cell"
+target_room_id = &"library_forbidden_wing"
 target_spawn_id = &"from_experiment_cells"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BackReading"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BackForbiddenWing"]
 shape = SubResource("Hit")
 
 [node name="ForwardIntake" type="Area2D" parent="Interactive"]
@@ -126,50 +130,41 @@ script = ExtResource("5")
 target_room_id = &"experiment_intake"
 target_spawn_id = &"from_experiment_cells"
 required_puzzle = &"experiment_cells_seen"
-locked_message = "Hücrelerin kayıtlarını incelemeliyim."
+locked_message = "Hücredeki Denek 14 dosyasını incelemeliyim."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardIntake"]
 shape = SubResource("Hit")
 
-[node name="WallNotches" type="Area2D" parent="Interactive"]
-position = Vector2(402, 288)
-script = ExtResource("lore")
-lore_id = &"cells_wall_notches"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Duvara hücre sayıları kazınmış: A için dört çentik, B için bir. C'nin sayısı silinmiş.", "Noroi|Çizgilerin sonunda taze bir iz var: «14». Bu da son kayıt olmalı.")
-repeat_line = "Noroi|A dört, B bir. Kodun ilk iki hanesi hücre kayıtlarında."
-evidence_title = "Hücre Numaraları"
-evidence_body = "Duvara kazınmış: A hücresi 4, B hücresi 1; C silinmiş. Altında silik bir iz: Denek 14."
-evidence_section = "notlar"
-
-[node name="CellAPlate" type="Area2D" parent="Interactive"]
-position = Vector2(242, 300)
+[node name="CellPlate" type="Area2D" parent="Interactive"]
+position = Vector2(330, 300)
 script = ExtResource("plate")
 puzzle_id = &"experiment_cell_a"
 accept_stone = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellAPlate"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellPlate"]
 shape = SubResource("PlateShape")
 
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellAPlate"]
+[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellPlate"]
 texture_filter = 0
 position = Vector2(0, 4)
 texture = ExtResource("plate_art")
 centered = true
 modulate = Color(1, 0.62, 0.66, 1)
 
-[node name="CellAThorn" type="Area2D" parent="Interactive"]
-position = Vector2(242, 290)
+[node name="CellThorn" type="Area2D" parent="Interactive"]
+position = Vector2(330, 290)
 script = ExtResource("thorn")
-anchor_x = 242.0
+anchor_x = 330.0
 puzzle_hint = &"experiment_cell_a"
+body_line = "Dikende ölürsem bedenim plakanın üstünde kalır, hücre kapısı açılır."
+solved_line = "Beden plakayı tutuyor; hücre kapısı açık."
+solve_on_death = PackedStringArray("experiment_cell_a")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellAThorn"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellThorn"]
 shape = SubResource("PlateShape")
 
-[node name="CellAGate" type="StaticBody2D" parent="Interactive"]
-position = Vector2(276, 268)
+[node name="CellGate" type="StaticBody2D" parent="Interactive"]
+position = Vector2(480, 268)
 collision_layer = 1
 collision_mask = 0
 script = ExtResource("gate")
@@ -178,154 +173,30 @@ puzzle_listen = &"experiment_cell_a"
 puzzle_listen_all = PackedStringArray("experiment_cell_a")
 legacy_puzzle = &"experiment_cells_seen"
 ignore_world_flag = true
+latch_on_live = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellAGate"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellGate"]
 shape = SubResource("GateShape")
 
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellAGate"]
+[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellGate"]
 texture_filter = 0
 position = Vector2(0, -28)
 texture = ExtResource("gate_art")
 centered = true
 modulate = Color(0.48, 0.42, 0.46, 1)
 
-[node name="CellARecord" type="Area2D" parent="Interactive"]
-position = Vector2(362, 268)
+[node name="Subject14Record" type="Area2D" parent="Interactive"]
+position = Vector2(680, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
 monitorable = true
-script = ExtResource("6")
-beat_id = &"experiment_cell_a"
+script = SubResource("Subject14Script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellARecord"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/Subject14Record"]
 shape = SubResource("Interact")
 
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellARecord"]
-texture_filter = 0
-centered = true
-
-[node name="CellBPlate" type="Area2D" parent="Interactive"]
-position = Vector2(442, 300)
-script = ExtResource("plate")
-puzzle_id = &"experiment_cell_b"
-accept_stone = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellBPlate"]
-shape = SubResource("PlateShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellBPlate"]
-texture_filter = 0
-position = Vector2(0, 4)
-texture = ExtResource("plate_art")
-centered = true
-modulate = Color(1, 0.62, 0.66, 1)
-
-[node name="CellBThorn" type="Area2D" parent="Interactive"]
-position = Vector2(442, 290)
-script = ExtResource("thorn")
-anchor_x = 442.0
-puzzle_hint = &"experiment_cell_b"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellBThorn"]
-shape = SubResource("PlateShape")
-
-[node name="CellBGate" type="StaticBody2D" parent="Interactive"]
-position = Vector2(474, 268)
-collision_layer = 1
-collision_mask = 0
-script = ExtResource("gate")
-open_flag = &""
-puzzle_listen = &"experiment_cell_b"
-puzzle_listen_all = PackedStringArray("experiment_cell_b")
-legacy_puzzle = &"experiment_cells_seen"
-ignore_world_flag = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellBGate"]
-shape = SubResource("GateShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellBGate"]
-texture_filter = 0
-position = Vector2(0, -28)
-texture = ExtResource("gate_art")
-centered = true
-modulate = Color(0.48, 0.42, 0.46, 1)
-
-[node name="CellBRecord" type="Area2D" parent="Interactive"]
-position = Vector2(560, 268)
-collision_layer = 8
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("6")
-beat_id = &"experiment_cell_b"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellBRecord"]
-shape = SubResource("Interact")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellBRecord"]
-texture_filter = 0
-centered = true
-
-[node name="CellCPlate" type="Area2D" parent="Interactive"]
-position = Vector2(636, 300)
-script = ExtResource("plate")
-puzzle_id = &"experiment_cell_c"
-accept_stone = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellCPlate"]
-shape = SubResource("PlateShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellCPlate"]
-texture_filter = 0
-position = Vector2(0, 4)
-texture = ExtResource("plate_art")
-centered = true
-modulate = Color(1, 0.62, 0.66, 1)
-
-[node name="CellCThorn" type="Area2D" parent="Interactive"]
-position = Vector2(636, 290)
-script = ExtResource("thorn")
-anchor_x = 636.0
-puzzle_hint = &"experiment_cell_c"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellCThorn"]
-shape = SubResource("PlateShape")
-
-[node name="CellCGate" type="StaticBody2D" parent="Interactive"]
-position = Vector2(668, 268)
-collision_layer = 1
-collision_mask = 0
-script = ExtResource("gate")
-open_flag = &""
-puzzle_listen = &"experiment_cell_c"
-puzzle_listen_all = PackedStringArray("experiment_cell_c")
-legacy_puzzle = &"experiment_cells_seen"
-ignore_world_flag = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellCGate"]
-shape = SubResource("GateShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellCGate"]
-texture_filter = 0
-position = Vector2(0, -28)
-texture = ExtResource("gate_art")
-centered = true
-modulate = Color(0.48, 0.42, 0.46, 1)
-
-[node name="CellCRecord" type="Area2D" parent="Interactive"]
-position = Vector2(752, 268)
-collision_layer = 8
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("6")
-beat_id = &"experiment_cell_c"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellCRecord"]
-shape = SubResource("Interact")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CellCRecord"]
+[node name="Sprite2D" type="Sprite2D" parent="Interactive/Subject14Record"]
 texture_filter = 0
 centered = true
 
@@ -508,59 +379,3 @@ centered = false
 [node name="Foundation" type="Polygon2D" parent="WalkableTerrain"]
 polygon = PackedVector2Array(0, 320, 960, 320, 960, 360, 0, 360)
 color = Color(0.08, 0.06, 0.1, 1)
-
-[node name="seal_experiment_cells" type="Marker2D" parent="Spawns"]
-position = Vector2(156, 288)
-
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(156, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"experiment_cells"
-
-[node name="CellsGlimpse" type="Area2D" parent="Interactive"]
-position = Vector2(822, 288)
-script = ExtResource("lore")
-lore_id = &"cells_glimpse"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.5
-dialogue_room = &"experiment_cells"
-dialogue_set = &"cells_glimpse"
-repeat_line = "Noroi|Üç kayıt, üç boş hücre. İçeride kimse kalmamış."
-
-[node name="NookFrag" type="Area2D" parent="Interactive"]
-position = Vector2(308.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_cells_a"
-role = "fragment"
-ability = "soul"
-nook_id = "cells"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Hücre duvarında kazınmış bir sayaç: “gün 11, S. yazıyor.”", "Noroi|Çizgiler aniden kesilmiş. Devamı duvardaki damarın ardında.")
-evidence_title = "Duvar Sayacı"
-evidence_body = "Hücre duvarında gün sayan çizgiler var; “S. yazıyor” diye kesilmiş. Devamı damarın ardında."
-evidence_section = "izler"
-
-[node name="NookVein" type="StaticBody2D" parent="Interactive"]
-position = Vector2(698.0, 288.0)
-script = ExtResource("nook_gate")
-puzzle_id = &"nook_cells_gate"
-blocking = false
-refusal_line = "Hücre duvarında mor bir damar var; Ruh Kesimi'ni Yasak Kanat'ta öğrenmeliyim."
-
-[node name="NookRecord" type="Area2D" parent="Interactive"]
-position = Vector2(505.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_cells_b"
-role = "record"
-ability = "soul"
-nook_id = "cells"
-gate_puzzle = &"nook_cells_gate"
-frag_id = "nook_cells_a"
-need_line = "Sayaç yarım kalmış; önce duvardaki kazınmış çizgileri okumalıyım."
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Damarın ardında kâğıt parçası: “Tez yarım kaldı, ekip dağıldı.”", "Noroi|Köşede imza: Araştırma Yardımcısı S., 1927.", "Shilda|…Bu benim el yazım.")
-evidence_title = "Yarım Tez"
-evidence_body = "Hücre duvarındaki kâğıt, Araştırma Yardımcısı S.'nin 1927'de yarım kalan tezini anlatıyor; ekip dağılmış."
-evidence_section = "izler"

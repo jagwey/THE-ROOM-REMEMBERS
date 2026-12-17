@@ -52,7 +52,13 @@ position = Vector2(120, 288)
 position = Vector2(80, 288)
 
 [node name="from_garden" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
+
+[node name="from_decay_vines" type="Marker2D" parent="Spawns"]
+position = Vector2(90, 288)
+
+[node name="from_decay_greenhouse" type="Marker2D" parent="Spawns"]
+position = Vector2(860, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 scroll_scale = Vector2(0.15, 0.15)
@@ -137,7 +143,7 @@ target_spawn_id = &"from_decay_weight"
 shape = SubResource("TransitionHit")
 
 [node name="PressurePlate" type="Area2D" parent="Interactive"]
-position = Vector2(430, 288)
+position = Vector2(470, 288)
 collision_layer = 0
 collision_mask = 1
 script = ExtResource("7")
@@ -151,7 +157,7 @@ texture_filter = 0
 centered = true
 
 [node name="CorpsePlate" type="Area2D" parent="Interactive"]
-position = Vector2(330, 288)
+position = Vector2(600, 288)
 collision_layer = 0
 collision_mask = 1
 script = ExtResource("7")
@@ -167,9 +173,9 @@ texture_filter = 0
 centered = true
 
 [node name="BloodThorn" type="Area2D" parent="Interactive"]
-position = Vector2(385, 290)
+position = Vector2(640, 290)
 script = ExtResource("blood_thorn")
-anchor_x = 330.0
+anchor_x = 600.0
 puzzle_hint = &"decay_weight_corpse"
 body_line = "Taş bir plakayı tutar, kapı bir ağırlık daha istiyor. Burada ölürsem bedenim kalır."
 solved_line = "Diken durdu. Beden plakayı basılı tutuyor."
@@ -179,7 +185,7 @@ solve_on_death = PackedStringArray("decay_weight_corpse")
 shape = SubResource("PlateShape")
 
 [node name="PathGate" type="StaticBody2D" parent="Interactive"]
-position = Vector2(560, 268)
+position = Vector2(740, 268)
 collision_layer = 1
 collision_mask = 0
 script = ExtResource("8")
@@ -200,7 +206,7 @@ centered = true
 modulate = Color(0.48, 0.42, 0.46, 1)
 
 [node name="ResetLever" type="Area2D" parent="Interactive"]
-position = Vector2(160, 268)
+position = Vector2(190, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -212,7 +218,7 @@ stone_path = NodePath("../../WeightStone")
 shape = SubResource("TransitionHit")
 
 [node name="WeightStone" type="CharacterBody2D" parent="."]
-position = Vector2(240, 288)
+position = Vector2(340, 288)
 collision_layer = 9
 collision_mask = 1
 floor_stop_on_slope = true

@@ -3,7 +3,7 @@ extends SceneTree
 ## Adversarial Stress Testing of Corpse Pushing, Room Clamping, and Plate Anchor Protection.
 ##
 ## Challenges:
-## 1. Wide Room Pushing: Test pushing a corpse in Awakening (width 1280px) past x=620 to plate at x=940.
+## 1. Wide Room Pushing: Test pushing a corpse in Awakening (width 1280px) past x=620 to CorpsePlate at x=640.
 ##    Assert no premature clamping at 620px and verify boundary limits [32, 1248].
 ## 2. Excess Trimming Anchor Protection: Place a corpse on an active unsolved pressure plate.
 ##    Force 5 subsequent deaths in other rooms. Assert that the anchored corpse on the plate
@@ -82,11 +82,11 @@ func _run() -> void:
 	var stone := rm._rooms[&"awakening"].root.get_node_or_null("WeightStone") as Node2D
 	if stone:
 		stone.global_position = Vector2(200, 288)
-	# Step 3: Push to plate at x=940
-	var plate1: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/PressurePlate")
+	# Step 3: Push to CorpsePlate at x=640
+	var plate1: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/CorpsePlate")
 	check(plate1 != null, "CHALLENGE 1", "Pressure plate exists", "pos=(%.1f, %.1f)" % [plate1.global_position.x, plate1.global_position.y])
 
-	var plate_x: float = plate1.global_position.x ## awakening PressurePlate (currently x=880)
+	var plate_x: float = plate1.global_position.x ## awakening CorpsePlate (Paket B, x=640)
 	var push_count := 0
 	while corpse1.global_position.x < plate_x - 10.0 and push_count < 15:
 		corpse1._push(1.0)
@@ -139,8 +139,8 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	dm.clear()
 
-	var plate2: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/PressurePlate")
-	check(not pm.is_solved(&"awakening_weight"), "CHALLENGE 2", "Plate puzzle starts UNSOLVED")
+	var plate2: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/CorpsePlate")
+	check(not pm.is_solved(&"awakening_corpse_plate"), "CHALLENGE 2", "Plate puzzle starts UNSOLVED")
 
 	# Place corpse on pressure plate
 	state.character_current_life_knowledge["room"] = &"awakening"
@@ -203,7 +203,7 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	dm.clear()
 
-	var plate3: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/PressurePlate")
+	var plate3: Area2D = rm._rooms[&"awakening"].root.get_node("Interactive/CorpsePlate")
 	state.character_current_life_knowledge["room"] = &"awakening"
 	var cid3: String = cm.record_corpse_at(Vector2(plate_x, 300.0), "save_load_test")
 	await create_timer(0.2).timeout

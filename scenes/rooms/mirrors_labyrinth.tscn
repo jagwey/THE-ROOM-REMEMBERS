@@ -1,8 +1,7 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
-[ext_resource type="Script" path="res://scripts/world/npc_actor.gd" id="npc"]
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
@@ -24,12 +23,24 @@ room_id = &"mirrors_labyrinth"
 region_id = &"mirrors"
 room_width = 1280.0
 bg_region = "mirrors"
-checkpoint = Vector2(120, 288)
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
 doors = [{"x": 40.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_labyrinth", "label_dy": -28.0}, {"x": 1240.0, "to": "mirrors_shrine", "spawn": "from_mirrors_labyrinth", "req": "mirrors_labyrinth_crossed", "msg": "Yanıltıcı yolu aşmadan ilerleyemem.", "title": "Ayna Tapınağı", "mark": true, "label_dy": -74.0}]
 invisible_platforms = PackedVector3Array(290.0, 250.0, 110.0, 430.0, 214.0, 100.0, 560.0, 250.0, 100.0, 700.0, 214.0, 110.0, 810.0, 250.0, 90.0, 830.0, 270.0, 70.0)
 platforms = PackedVector3Array(540.0, 250.0, 140.0)
 false_reflections = PackedVector3Array(640.0, 188.0, 64.0)
 floor_gaps = PackedVector2Array(300.0, 1080.0)
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_mirrors_unbroken" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
+
+[node name="from_mirrors_shrine" type="Marker2D" parent="Spawns"]
+position = Vector2(1185, 288)
+
+[node name="keeper_observe" type="Marker2D" parent="Spawns"]
+position = Vector2(610, 250)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
@@ -63,21 +74,12 @@ flip_h = true
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Hint" type="Area2D" parent="Interactive"]
-position = Vector2(195.0, 288.0)
+position = Vector2(250.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"labyrinth_hint"
 texture_path = "res://assets/layers/mirror.png"
 sprite_scale = 0.3
 lines = PackedStringArray("Noroi|Önümde uçurum var, yol tavandaki aynada görünüyor.", "Noroi|Mavi taşlar gerçek, soluk kırmızı olan yalan söylüyor.", "Shilda|Tapınaktan geçmeden çekirdeğe inemezsin.")
-
-[node name="RegretEcho" type="Area2D" parent="Interactive"]
-position = Vector2(240, 288.0)
-script = ExtResource("npc")
-npc_id = &"echo_regret"
-idle_anim = "echo_idle"
-walk_anim = "echo_walk"
-ghostly = true
-dialogue_sets = PackedStringArray("Yansıma|Ben bir önceki döngüdeki sendim. Buraya kadar geldim, sonra yine uyandım.;;Yansıma|İçeride kalanların bağırışını sen hatırlamıyorsun. Şanslısın.", "Yansıma|Çıkabildik mi sandın? Hayır, çekirdek bizi de yuttu.;;Yansıma|Geriye yalnız Shilda kaldı. O hiç unutmadı.")
 
 [node name="Crossed" type="Area2D" parent="Interactive"]
 position = Vector2(1100.0, 288.0)
@@ -85,7 +87,7 @@ script = ExtResource("reach")
 puzzle_id = &"mirrors_labyrinth_crossed"
 
 [node name="Shard" type="Area2D" parent="Interactive"]
-position = Vector2(1130, 288.0)
+position = Vector2(1090, 288.0)
 script = ExtResource("lore")
 lore_id = &"labyrinth_mirror"
 requires_puzzle = &"mirrors_labyrinth_crossed"

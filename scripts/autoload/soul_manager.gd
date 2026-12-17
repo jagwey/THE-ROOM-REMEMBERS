@@ -11,23 +11,24 @@ const SPARK_PATH := "res://scripts/world/soul_spark.gd"
 
 ## Oda -> ruh listesi. id benzersiz; x yatay ev konumu (zemin y=288).
 ## Hafıza mühürlerinden (>=160 px) ve bulmaca nesnelerinden uzak durulmuştur.
+## Ruh toplamak isteğe bağlıdır; hiçbir kapı/bölüm buna bağlı değildir.
+## Emekli odaların ruh id'leri (ör. "library_upper_stacks/*") eski kayıtlarda kalabilir:
+## sayaçlar yalnız SOULS içindeki id'leri saydığı için zararsızdır.
 const SOULS := {
 	"library_hall": [
 		{"id": "library_hall/crawler", "kind": "crawler", "x": 330.0},
 		{"id": "library_hall/whisper", "kind": "whisper", "x": 800.0},
-	],
-	"library_upper_stacks": [
-		{"id": "library_upper_stacks/crawler", "kind": "crawler", "x": 620.0},
-		{"id": "library_upper_stacks/warden", "kind": "warden", "x": 940.0},
 	],
 	"experiment_quarantine": [
 		{"id": "experiment_quarantine/crawler", "kind": "crawler", "x": 430.0},
 		{"id": "experiment_quarantine/warden", "kind": "warden", "x": 780.0},
 		{"id": "experiment_quarantine/whisper", "kind": "whisper", "x": 900.0},
 	],
-	"experiment_observation": [
-		{"id": "experiment_observation/crawler", "kind": "crawler", "x": 560.0},
-		{"id": "experiment_observation/whisper", "kind": "whisper", "x": 850.0},
+	## Emekli Gözlem Odası'nın iki ruhu yedek odası Yetki Odası'na taşındı (id'ler eski kayıtlar için aynı kaldı).
+	## AuthBeat x=370 ve AuthoritySeal x=670'ten >= 150 px uzak.
+	"experiment_authority": [
+		{"id": "experiment_observation/crawler", "kind": "crawler", "x": 520.0},
+		{"id": "experiment_observation/whisper", "kind": "whisper", "x": 830.0},
 	],
 }
 

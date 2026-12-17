@@ -94,12 +94,14 @@ func _run() -> void:
 
 ## 1) AN2-001
 func _scenario_thorn(state: Node, gate: Node, dm: Node, pm: Node, rm: Node, cm: Node, death: Node, player: CharacterBody2D) -> void:
-	const RID := &"awakening_bellroom"
-	const HOLD := &"awakening_bellroom_corpse"
+	## Paket B: çan odası emekli; aynı regresyon decay_weight ceset plakası + dikeniyle sınanır.
+	check(not rm.ROOM_ORDER.has(&"awakening_bellroom") and not rm._rooms.has(&"awakening_bellroom"), "AN2-001: retired bellroom not loaded")
+	const RID := &"decay_weight"
+	const HOLD := &"decay_weight_corpse"
 	(state.world_memory_state["corpses"] as Array).clear()
 	var rroot: Node = await _enter(rm, RID, dm, gate)
 	var thorn: Node = _first(rroot, func(x): return x.is_in_group("blood_thorn") and x.get("puzzle_hint") == HOLD)
-	check(thorn != null, "AN2-001: bellroom thorn found")
+	check(thorn != null, "AN2-001: decay_weight corpse thorn found")
 	if thorn == null:
 		return
 	var ax: float = float(thorn.get("anchor_x"))
@@ -148,43 +150,29 @@ func _scenario_thorn(state: Node, gate: Node, dm: Node, pm: Node, rm: Node, cm: 
 	await create_timer(0.3).timeout
 	dm.clear()
 	gate.set_story(false)
-	check(rm.get_active_room_id() == RID, "AN2-001: respawn in bellroom", rm.get_active_room_id())
+	check(rm.get_active_room_id() == RID, "AN2-001: respawn in decay_weight", rm.get_active_room_id())
 	check(await _wait_live(pm, HOLD, true, 3.0), "AN2-001: new body presses the plate (is_live true)")
 
-	## Yankı Sınavı: hold_live plakası canlıyken ilk adım kabul edilir.
-	rroot = rm._rooms[RID]["root"]
-	var trial: Node = _first(rroot, func(x): return x.is_in_group("echo_trial"))
-	check(trial != null, "AN2-001: bellroom trial present")
-	if trial == null:
-		return
-	var sh: Node = trial.get_node(trial.shrine_path)
-	pm.mark_solved(RID)
-	sh._set_all_lit(true)
-	check(trial.begin() and trial.is_active(), "AN2-001: trial starts")
-	var first_step := String(Array(trial.order)[0])
-	for c in sh.get_children():
-		if "step_id" in c and String(c.step_id) == first_step:
-			c.on_interact(null)
-			break
-	await process_frame
-	check(trial.get_progress() == 1, "AN2-001: trial step accepted with the re-held plate", trial.get_progress())
-	if trial.has_method("cancel"):
-		trial.cancel()
-
+	## Paket B: Yankı Sınavı (echo_trial) kaldırıldı; aktif odada sınav düğümü kalmamalı.
+	check(get_nodes_in_group("echo_trial").is_empty(), "AN2-001: no echo_trial nodes (Paket B)")
 
 ## AN2-004: sarnıç dikeni artık ölümle kalıcı çözmüyor; plaka boşken yeniden ölüme izin veriyor.
 func _scenario_cistern(dm: Node, gate: Node, pm: Node, rm: Node) -> void:
-	var rroot: Node = await _enter(rm, &"decay_cistern", dm, gate)
-	var thorns: Array = []
-	_find_all(rroot, func(x): return x.is_in_group("blood_thorn"), thorns)
-	check(thorns.size() > 0, "AN2-004: cistern thorn found")
-	for th in thorns:
-		check((th.get("solve_on_death") as PackedStringArray).is_empty(), "AN2-004: %s has no solve_on_death" % th.name)
-		var hint: StringName = th.get("puzzle_hint")
-		if hint != &"" and not pm.is_live(hint):
-			pm.mark_solved(hint)
-			check(not th._occupied(), "AN2-004: %s allows re-death while its plate is empty" % th.name)
-
+	## Paket B: sarnıç emekli. Kalan aktif dikenlerden plakasız (solve_on_death'siz) olanlar
+	## plaka boşken yeniden ölüme izin vermeli.
+	check(not rm.ROOM_ORDER.has(&"decay_cistern") and not rm._rooms.has(&"decay_cistern"), "AN2-004: retired cistern not loaded")
+	for rid in [&"awakening_balcony", &"core_threshold"]:
+		var rroot: Node = await _enter(rm, rid, dm, gate)
+		var thorns: Array = []
+		_find_all(rroot, func(x): return x.is_in_group("blood_thorn"), thorns)
+		check(thorns.size() > 0, "AN2-004: %s thorn found" % rid)
+		for th in thorns:
+			if not (th.get("solve_on_death") as PackedStringArray).is_empty():
+				continue
+			var hint: StringName = th.get("puzzle_hint")
+			if hint != &"" and not pm.is_live(hint) and not bool(th.get("hold_corpse")):
+				pm.mark_solved(hint)
+				check(th._occupied() == (not th._has_matching_plate()), "AN2-004: %s/%s re-death rule consistent while plate empty" % [rid, th.name])
 
 ## 2) AN2-002
 func _scenario_tap_altar(dm: Node, gate: Node, rm: Node, player: CharacterBody2D) -> void:

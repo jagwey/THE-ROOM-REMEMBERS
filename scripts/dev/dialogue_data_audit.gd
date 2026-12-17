@@ -127,7 +127,7 @@ func _check_phase0_text() -> void:
 	var bloom_hints: Dictionary = pm.get_hints(&"core_bloom_order")
 	var bloom_exp := String(bloom_hints.get("explicit", ""))
 	var bloom_ori := String(bloom_hints.get("orientation", ""))
-	check(bloom_exp.contains("dört, bir, iki") and not bloom_exp.contains("Çoktan aza") and not bloom_ori.contains("dört, bir, iki"), "bloom_hint_matches_order", bloom_hints)
+	check(bloom_exp.contains("Shilda") and not bloom_exp.contains("dört, bir, iki") and not bloom_exp.contains("Çoktan aza") and not bloom_ori.contains("dört, bir, iki"), "bloom_hint_matches_order", bloom_hints)
 	var altar_script: GDScript = load("res://scripts/world/echo_altar.gd")
 	var altar: Node = altar_script.new()
 	var rs: float = altar.record_seconds

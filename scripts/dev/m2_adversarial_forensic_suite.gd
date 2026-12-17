@@ -35,13 +35,22 @@ func _serial(path: String) -> int:
 	var d: Variant = sm._read_save(path)
 	return int((d as Dictionary).get("save_serial", -1)) if d is Dictionary else -1
 
+var _temp_seals: Array = []
+
 func _find_seal(room_id: StringName) -> Node2D:
 	var rt: Node = rm._rooms[room_id].root
 	for n in rt.find_children("*", "Area2D", true, false):
 		var sc: Script = n.get_script()
 		if sc != null and String(sc.resource_path).ends_with("memory_seal_point.gd"):
 			return n as Node2D
-	return null
+	## Paket B+: memory_seal_point aktif 31 odadan emekli; script sözleşmesini sınamak için geçici probe eklenir.
+	var probe := Area2D.new()
+	probe.set_script(load("res://scripts/world/memory_seal_point.gd"))
+	probe.room_id = room_id
+	probe.position = Vector2(300, 288)
+	rt.add_child(probe)
+	_temp_seals.append(probe)
+	return probe
 
 func _run() -> void:
 	sm = root.get_node("SaveManager")
@@ -199,6 +208,10 @@ func _run() -> void:
 	check(src.contains("CurseManager.set_curse(absorbed)"), "Genuine rollback on failure exists")
 
 	# Clean up
+	for s in _temp_seals:
+		if is_instance_valid(s):
+			s.queue_free()
+	_temp_seals.clear()
 	sm.delete_all_save_files()
 	for b in get_nodes_in_group("seal_banner"):
 		b.queue_free()

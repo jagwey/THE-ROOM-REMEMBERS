@@ -395,7 +395,7 @@ func _run() -> void:
 		{"room": &"decay_vines", "death_x": 400.0, "expected_spawn": Vector2(120, 288), "margin": 30.0},
 		{"room": &"decay_weight", "death_x": 400.0, "expected_spawn": Vector2(120, 288), "margin": 30.0},
 		{"room": &"decay_garden", "death_x": 500.0, "expected_spawn": Vector2(130, 288), "margin": 30.0},
-		{"room": &"library_witness", "death_x": 500.0, "expected_spawn": Vector2(200, 288), "margin": 30.0},
+		{"room": &"library_witness", "death_x": 500.0, "expected_spawn": Vector2(150, 288), "margin": 30.0},
 		{"room": &"core", "death_x": 500.0, "expected_spawn": Vector2(160, 280), "margin": 30.0},
 	]
 

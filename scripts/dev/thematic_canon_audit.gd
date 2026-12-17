@@ -22,9 +22,8 @@ const ENEMY_PROPS: Array[String] = [
 ]
 const CANON_SOUL_ROOMS := {
 	"library_hall": 2,
-	"library_upper_stacks": 2,
 	"experiment_quarantine": 3,
-	"experiment_observation": 2,
+	"experiment_authority": 2,
 }
 const NOROI_ANIMS: Array[StringName] = [
 	&"idle", &"run", &"jump", &"fall", &"land", &"attack", &"dash",
@@ -99,7 +98,7 @@ func _check_soul_manager_canon() -> void:
 		kinds_exact = kinds_exact and enemy_kinds.has(sp)
 	check(kinds_exact, "SoulEnemy.KINDS matches canonical 3 species %s" % str(kind_keys))
 
-	check(souls.size() == CANON_SOUL_ROOMS.size(), "SoulManager.SOULS covers exact 4 canonical rooms (%d)" % souls.size())
+	check(souls.size() == CANON_SOUL_ROOMS.size(), "SoulManager.SOULS covers exact 3 canonical rooms (Paket B+) (%d)" % souls.size())
 	var total := 0
 	var seen_ids := {}
 	var bad_rooms: Array[String] = []
@@ -121,7 +120,7 @@ func _check_soul_manager_canon() -> void:
 			seen_ids[sid] = true
 			if not (kind in ENEMY_SPECIES):
 				bad_species.append("%s:%s" % [sid, kind])
-	check(total == 9, "SoulManager.SOULS total canonical Shattered Souls == 9 (got %d)" % total)
+	check(total == 7, "SoulManager.SOULS total optional Shattered Souls == 7 (Paket B+) (got %d)" % total)
 	check(bad_rooms.is_empty(), "all SoulManager rooms are valid canonical rooms %s" % str(bad_rooms))
 	check(bad_species.is_empty(), "all SoulManager spawns use only canonical species %s" % str(bad_species))
 	check(dup_ids.is_empty(), "all SoulManager soul IDs are unique %s" % str(dup_ids))

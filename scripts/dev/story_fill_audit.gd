@@ -200,7 +200,7 @@ func _check_canon_fill() -> void:
 	check(crypt_posts >= 3 and crypt_src.contains("O sözü ben verdim") and crypt_src.contains("O köşeyi kimse bulmasın"), "crypt RingTablet/BedMemory/NookRecord have pre/post branches (%d)" % crypt_posts)
 	var ms_src := FileAccess.get_file_as_string("res://scripts/world/memory_shrine.gd")
 	var vigil_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_vigil.tscn")
-	check(ms_src.contains("post_past_lines") and ms_src.contains("post_frags") and vigil_src.contains("post_past_lines"), "memory_shrine has pre/post shilda_past_discovered branch")
+	check(ms_src.contains("post_past_lines") and ms_src.contains("post_frags") and vigil_src.contains("s_diary_1"), "memory_shrine has pre/post shilda_past_discovered branch and vigil hosts s_diary_1")
 	var nook_src := FileAccess.get_file_as_string("res://scripts/world/nook_record.gd")
 	check(nook_src.contains('extends "res://scripts/world/lore_point.gd"') and crypt_src.contains("NookRecord"), "nook_record inherits lore_point pre/post support")
 	var cistern_raw := FileAccess.get_file_as_string("res://data/dialogue/decay_cistern.json")

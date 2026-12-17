@@ -2,27 +2,19 @@
   "room": "experiment_intake",
   "sets": {
     "file": [
-      {"s": "Noroi", "t": "Terminal şeridi: Kabul 1995, Denek 14. Kaynak: Ses ve Hafıza Kliniği."},
+      {"s": "Noroi", "t": "Kabul Terminali — 1995, Denek 14: Noroi. Kaynak: Ses ve Hafıza Kliniği."},
       {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık fotoğraf, bir defter."},
-      {"s": "Noroi", "t": "Ek işlem: göğüs, sol. Kabul işlemi: hafıza sıfırlandı."},
-      {"s": "@shilda", "t": "Çiçek listede yok. Cebine sonra ben koydum, seradan."},
-      {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı."},
-      {"s": "Noroi", "t": "Bunu imzaladığımı hatırlamıyorum."},
-      {"s": "@shilda", "t": "Kabul işleminden sonra kimse hatırlamaz."},
-      {"s": "Noroi", "t": "Peki neden çiçek? Neden cebime?"},
-      {"s": "@shilda", "t": "O çiçek benimdi. Seradan kopardım, sapı hâlâ ıslak toprak kokuyordu."},
-      {"s": "@shilda", "t": "Bir şey seninle kalsın diye. Unutsan bile cebinde dursun."},
-      {"s": "Noroi", "t": "Son hane: sekiz."}
+      {"s": "Noroi", "t": "Kabul işlemi: göğüs sol kıymık, hafıza sıfırlandı."},
+      {"s": "@shilda", "t": "Çiçek listede yok. Cebine seradan koparıp ben koydum; unutsan bile seninle kalsın diye."},
+      {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı. Alt köşedeki son hane: sekiz."}
     ],
     "coat": [
-      {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı var."},
-      {"s": "Noroi", "t": "Denek 14'ün eşyası, yani benim."},
-      {"s": "Noroi", "t": "Palto tam bedenime göre. Yakası hâlâ özenle katlı."},
-      {"s": "Noroi", "t": "Paltoyu sen mi katladın? Gölgeler palto katlamaz."},
-      {"s": "@shilda", "t": "Bana Gölge diyen sensin. Ben hâlâ paltoyu katlarım."},
-      {"s": "@shilda", "t": "Kabul günü katlamıştım; yünü ıslaktı, kapaktan içeri soğuk hava giriyordu."},
-      {"s": "@shilda", "t": "Dosyadaki imza alanını biri kazımış; kâğıt orada incelmiş, ışığı geçiriyor."},
-      {"s": "Noroi", "t": "Ötedeki devre odası beni tanıyor olmalı."}
+      {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı ve yırtık fotoğrafın diğer parçası duruyor."},
+      {"s": "Noroi", "t": "Yırtık fotoğraftaki kayıp ses dışarıda yitirdiğim yakınıma aitti."},
+      {"s": "Noroi", "t": "X onu bana geri vereceği vaadiyle bu belgeyi imzalattı."},
+      {"s": "@shilda", "t": "Kabul günü bu paltoyu ben katladım, Noroi."},
+      {"s": "@shilda", "t": "Sahte bir vaatle seni içeri alıp kıymığı taktılar."},
+      {"s": "Noroi", "t": "Denek 14 benim. Şimdi teraziyi dengeleyip ötedeki devre odasına geçmeliyim."}
     ],
     "intake_ledger": [
       {"s": "Noroi", "t": "Bu kabul defterinde on üç satır dolu. On dördüncüsü benim."},

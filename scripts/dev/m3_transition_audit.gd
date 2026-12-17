@@ -3,7 +3,7 @@ extends SceneTree
 ## Tests:
 ## 1. Door interaction priority: in-front door within 44px gets -16; a door behind does not steal a closer target. Sticky push is bypassed when a door is within 44px.
 ## 2. Transition lock safety: reset_transition_lock() in _ready(), _exit_tree(), and room_changed, cleans DoorFade
-## 3. Room 1 softlock: hazard decoupled from plate, WeightStone present at (800, 288), bounds [600, 880] (Faz 2 rework), pushable
+## 3. Room 1 (Paket B): hazard decoupled from plate, no WeightStone; CorpsePlate + AwakeningThorn teach the corpse rule
 ## 4. SIDE_DOORS grid alignment (bay=224 multiples/arch centers) and >= 120px clearance from interactables
 ## 5. Inward return spawn points (48px inward from door center into room)
 
@@ -236,36 +236,13 @@ func _test_room1_softlock_and_hazard() -> void:
 	var awk_root: Node2D = rm._rooms[&"awakening"].root
 	check(awk_root != null, "Awakening room root found")
 
-	# 2.1 WeightStone existence and properties
-	var stone: CharacterBody2D = awk_root.get_node_or_null("WeightStone") as CharacterBody2D
-	check(stone != null, "WeightStone node exists in awakening.tscn")
-	if stone:
-		check(stone.position == Vector2(800, 288), "WeightStone placed at position (800, 288)", stone.position)
-		check(stone.min_x == 600.0, "WeightStone min_x is 600.0", stone.min_x)
-		check(stone.max_x == 880.0, "WeightStone max_x is 880.0", stone.max_x)
-		check(stone.is_in_group("weight_stone"), "WeightStone is in group 'weight_stone'")
-		check(stone.has_method("get_weight") and stone.get_weight() == 1, "WeightStone get_weight() returns 1")
-
-		# Test pushable
-		var initial_x := stone.global_position.x
-		stone.apply_push(1.0)
-		check(stone.velocity.x > 0.0, "WeightStone responds to apply_push", stone.velocity.x)
-
-		# Test pushing onto PressurePlate (x=940) triggers awakening_weight
-		var plate: Area2D = awk_root.find_child("PressurePlate", true, false) as Area2D
-		check(plate != null, "PressurePlate exists in awakening")
-		if plate:
-			pm.solved.erase("awakening_weight")
-			pm.solved.erase(&"awakening_weight")
-			var pz: Dictionary = gs.world_memory_state.get("puzzles", {})
-			pz.erase("awakening_weight")
-			pz.erase(&"awakening_weight")
-			gs.world_memory_state.erase(&"awakening_door_opened")
-			stone.global_position = plate.global_position
-			plate._recompute()
-			await process_frame
-			check(pm.is_live(&"awakening_weight"), "Pushing WeightStone onto PressurePlate makes awakening_weight live")
-			stone.reset_to_start()
+	# 2.1 Paket B: awakening WeightStone/PressurePlate kaldırıldı; ilk oda ceset plakası + kan dikeni ile öğretir.
+	check(awk_root.get_node_or_null("WeightStone") == null, "Paket B: no WeightStone in awakening.tscn")
+	check(awk_root.find_child("PressurePlate", true, false) == null, "Paket B: no legacy PressurePlate in awakening")
+	var plate: Area2D = awk_root.get_node_or_null("Interactive/CorpsePlate") as Area2D
+	check(plate != null and StringName(plate.get("puzzle_id")) == &"awakening_corpse_plate", "CorpsePlate (awakening_corpse_plate) exists in awakening")
+	var thorn: Node2D = awk_root.get_node_or_null("Interactive/AwakeningThorn") as Node2D
+	check(thorn != null and plate != null and is_equal_approx(float(thorn.get("anchor_x")), plate.position.x), "AwakeningThorn anchors on the CorpsePlate")
 
 	# 2.2 Hazard arming decoupled from awakening_weight
 	var hazard_script = load("res://scripts/world/memory_hazard.gd")
@@ -302,11 +279,10 @@ func _test_room1_softlock_and_hazard() -> void:
 
 func _test_side_doors_alignment_and_clearance() -> void:
 	const EXPECTED_DOORS := {
-		"awakening": 672.0,
-		"decay_vines": 896.0,
+		"awakening": 980.0,
 	}
 	## Linear main path redesign: these rooms intentionally no longer carry side doors.
-	const NO_SIDE_DOOR_ROOMS := ["mirrors_reverse", "mirrors_unbroken", "core_threshold", "core_seal_chamber"]
+	const NO_SIDE_DOOR_ROOMS := ["decay_vines", "mirrors_reverse", "mirrors_unbroken", "core_threshold", "core_seal_chamber"]
 
 	var side_doors_dict: Dictionary = main.get("SIDE_DOORS")
 	check(side_doors_dict != null, "SIDE_DOORS constant exists in main.gd")
@@ -327,7 +303,9 @@ func _test_side_doors_alignment_and_clearance() -> void:
 		# Verify bay alignment: either multiple of 224.0 or arch center (224 * b + 112)
 		var is_bay_multiple := is_equal_approx(fmod(actual_x, 224.0), 0.0)
 		var is_arch_center := is_equal_approx(fmod(actual_x - 112.0, 224.0), 0.0)
-		check(is_bay_multiple or is_arch_center, "%s side door at %f aligns with bay grid" % [rid, actual_x])
+		## Paket B: S.'nin Odası kapısı (980) diken (780) ile DoorGate (1090) arasına bilerek yerleşti; bay ızgarası muaf.
+		if rid != "awakening":
+			check(is_bay_multiple or is_arch_center, "%s side door at %f aligns with bay grid" % [rid, actual_x])
 
 		# Verify >= 120px clearance from all interactive objects in room
 		if not rm.has_room(StringName(rid)):

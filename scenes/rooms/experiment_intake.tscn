@@ -1,15 +1,15 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Script" path="res://scripts/world/ordered_relic.gd" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/pressure_plate.gd" id="plate"]
-[ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
 [ext_resource type="Script" path="res://scripts/world/gate_blocker.gd" id="gate"]
 [ext_resource type="Script" path="res://scripts/world/weight_stone.gd" id="stone"]
 [ext_resource type="Texture2D" path="res://assets/props/pressure_plate.png" id="plate_art"]
 [ext_resource type="Texture2D" path="res://assets/props/door_closed.png" id="gate_art"]
 [ext_resource type="Texture2D" path="res://assets/props/weight_stone.png" id="stone_art"]
+[ext_resource type="Texture2D" path="res://assets/props/ledger.png" id="ledger_art"]
+[ext_resource type="Texture2D" path="res://assets/props/photograph.png" id="photo_art"]
 
 [sub_resource type="RectangleShape2D" id="PlateShape"]
 size = Vector2(40, 16)
@@ -20,15 +20,24 @@ size = Vector2(32, 88)
 [sub_resource type="RectangleShape2D" id="StoneBox"]
 size = Vector2(22, 22)
 
+[sub_resource type="RectangleShape2D" id="Interact"]
+size = Vector2(40, 48)
+
+[sub_resource type="GDScript" id="CoatCinematicScript"]
+script/source = "extends \"res://scripts/world/ordered_relic.gd\"\n\nfunc on_interact(by: Node) -> void:\n\tawait super.on_interact(by)\n\tvar seen: Dictionary = GameState.player_progress_knowledge.get(\"relics\", {})\n\tif bool(seen.get(relic_id, false)):\n\t\tawait load(\"res://scripts/ui/cinematic_overlay.gd\").play_once(get_tree(), \"cs03_subject_14\")\n"
+
+[sub_resource type="GDScript" id="SDiary4Script"]
+script/source = "extends Area2D\n\nconst LorePointScript := preload(\"res://scripts/world/lore_point.gd\")\nvar _busy: bool = false\n\nfunc _ready() -> void:\n\tcollision_layer = 8\n\tcollision_mask = 0\n\tmonitoring = false\n\tmonitorable = true\n\tvar spr := Sprite2D.new()\n\tspr.texture = load(\"res://assets/props/ledger.png\")\n\tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\tspr.scale = Vector2(0.5, 0.5)\n\tspr.position = Vector2(0, -18)\n\tspr.modulate = Color(0.92, 0.82, 0.98, 1.0)\n\tadd_child(spr)\n\nfunc get_interact_label() -> String:\n\treturn \"S.'nin Günlüğü IV\"\n\nfunc get_glow_kind() -> StringName:\n\treturn &\"memory\"\n\nfunc on_interact(_by: Node) -> void:\n\tif _busy:\n\t\treturn\n\t_busy = true\n\tvar first := not bool(GameState.player_progress_knowledge.get(\"memories\", {}).get(\"deney\", false))\n\tDialogueManager.say(\"S.'nin Günlüğü\", \"Ocak – Aralık 1926. Gözlem odasında defter tutarken bir sayının yanlış olduğunu gördüm; müdüre gösterince beni susturdu ve odayı kilitledi.\")\n\tif first:\n\t\tDialogueManager.say(GameState.keeper_speaker_name(), \"Sayının yanlış olduğunu biliyordum. Susmayı o odada öğrendim.\")\n\tvar ok: bool = await DialogueManager.dialogue_finished\n\tif ok:\n\t\tif GameState.has_method(\"mark_s_diary_read\"):\n\t\t\tGameState.mark_s_diary_read(\"s_diary_4\")\n\t\tvar mem: Dictionary = GameState.player_progress_knowledge.get(\"memories\", {}).duplicate()\n\t\tmem[\"deney\"] = true\n\t\tGameState.player_progress_knowledge[\"memories\"] = mem\n\t\tPuzzleManager.mark_solved(&\"memory_deney\")\n\t\tLorePointScript.record_evidence(\"memory_deney\", \"S.'nin Günlüğü IV — Yanlış Sayı\", \"1926. S. gözlem kayıtlarında yanlış bir sayı buldu; müdür onu susturup odayı kilitledi.\", \"notlar\")\n\t\tif first:\n\t\t\tvar cnt := int(GameState.call(\"get_s_diary_count\")) if GameState.has_method(\"get_s_diary_count\") else 1\n\t\t\tDialogueManager.say(\"Kayıt\", \"S.'nin Günlüğü %d/5.\" % cnt)\n\t\t\tawait DialogueManager.dialogue_finished\n\t\tSaveManager.save_game()\n\t_busy = false\n"
+
 [node name="ExperimentIntake" type="Node2D"]
 script = ExtResource("room")
 room_id = &"experiment_intake"
 region_id = &"experiment"
 room_width = 1280.0
 bg_region = "experiment"
-checkpoint = Vector2(120, 288)
-default_spawn = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "experiment_cells", "spawn": "from_circuit"}, {"x": 1240.0, "to": "experiment_circuit", "spawn": "from_cells", "req": "experiment_intake", "msg": "Terazinin iki kefesini de doldurmalıyım."}]
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
+doors = [{"x": 40.0, "to": "experiment_cells", "spawn": "from_circuit"}, {"x": 1240.0, "to": "experiment_circuit", "spawn": "from_cells", "req": "experiment_intake", "msg": "Teraziyi ağırlık taşıyla dengelemeliyim."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -38,50 +47,37 @@ position = Vector2(680, 288)
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Admission" type="Area2D" parent="Interactive"]
-position = Vector2(280, 288)
+position = Vector2(250, 288)
 script = ExtResource("relic")
 relic_id = "intake_file"
 dialogue_room = &"experiment_intake"
 dialogue_set = &"file"
-evidence_title = "Kabul Kaydı 1995"
-evidence_body = "1995 kabulü. Denek 14. Eşyalar: cep saati, yırtık fotoğraf, bir defter. Son hane: sekiz."
+evidence_title = "Kabul Terminali"
+evidence_body = "1995 kabulü. Denek 14: Noroi. Eşyalar: cep saati, yırtık fotoğraf, bir defter. Son hane: sekiz (8)."
+
+[node name="RelicArt" type="Sprite2D" parent="Interactive/Admission"]
+texture_filter = 0
+position = Vector2(0, -18)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("ledger_art")
 
 [node name="Coat" type="Area2D" parent="Interactive"]
 position = Vector2(440, 288)
-script = ExtResource("relic")
+script = SubResource("CoatCinematicScript")
 relic_id = "intake_coat"
-needs = "intake_file"
 dialogue_room = &"experiment_intake"
 dialogue_set = &"coat"
-locked_line = "Önce masadaki kabul kaydını okumalıyım."
-evidence_title = "Denek 14'ün Paltosu"
-evidence_body = "Askıdaki paltonun cebinde benim saatimin kayışı var. Denek 14 benim."
+evidence_title = "Askıdaki Palto"
+evidence_body = "Yırtık fotoğraftaki kayıp ses dışarıda yitirdiğim yakınıma aitti; X onu geri vereceğini vaat edince belgeyi imzaladım."
 
-[node name="ScaleSeal" type="StaticBody2D" parent="Interactive"]
-position = Vector2(650, 288)
-script = ExtResource("soul")
-puzzle_id = &"experiment_intake_seal"
-back_side = 1
-refusal_line = "Terazi mühürlü; Ruh Kesimi için Yasak Kanat'a gitmeliyim."
-
-[node name="CorpsePlate" type="Area2D" parent="Interactive"]
-position = Vector2(740, 300)
-script = ExtResource("plate")
-puzzle_id = &"experiment_intake_corpse"
-accept_stone = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CorpsePlate"]
-shape = SubResource("PlateShape")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/CorpsePlate"]
+[node name="RelicArt" type="Sprite2D" parent="Interactive/Coat"]
 texture_filter = 0
-position = Vector2(0, 4)
-texture = ExtResource("plate_art")
-centered = true
-modulate = Color(1, 0.62, 0.66, 1)
+position = Vector2(0, -22)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("photo_art")
 
 [node name="StonePlate" type="Area2D" parent="Interactive"]
-position = Vector2(880, 300)
+position = Vector2(790, 300)
 script = ExtResource("plate")
 puzzle_id = &"experiment_intake_stone"
 accept_stone = true
@@ -97,15 +93,16 @@ modulate = Color(1, 0.62, 0.66, 1)
 centered = true
 
 [node name="ScaleGate" type="StaticBody2D" parent="Interactive"]
-position = Vector2(1060, 268)
+position = Vector2(910, 268)
 collision_layer = 1
 collision_mask = 0
 script = ExtResource("gate")
 open_flag = &""
-puzzle_listen = &"experiment_intake_corpse"
-puzzle_listen_all = PackedStringArray("experiment_intake_corpse", "experiment_intake_stone")
+puzzle_listen = &"experiment_intake_stone"
+puzzle_listen_all = PackedStringArray("experiment_intake_stone")
 legacy_puzzle = &"experiment_intake"
 ignore_world_flag = true
+latch_on_live = true
 also_solve = PackedStringArray("experiment_intake")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ScaleGate"]
@@ -118,14 +115,25 @@ texture = ExtResource("gate_art")
 centered = true
 modulate = Color(0.48, 0.42, 0.46, 1)
 
+[node name="SDiary4" type="Area2D" parent="Interactive"]
+position = Vector2(1040, 288)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = SubResource("SDiary4Script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/SDiary4"]
+shape = SubResource("Interact")
+
 [node name="ScaleStone" type="CharacterBody2D" parent="."]
-position = Vector2(560, 288)
+position = Vector2(640, 288)
 collision_layer = 9
 collision_mask = 1
 floor_stop_on_slope = true
 script = ExtResource("stone")
-min_x = 480.0
-max_x = 748.0
+min_x = 560.0
+max_x = 840.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ScaleStone"]
 position = Vector2(0, -18)
@@ -138,44 +146,3 @@ centered = true
 position = Vector2(0, -18)
 scale = Vector2(0.375, 0.375)
 modulate = Color(0.9, 0.86, 0.92, 1)
-
-[node name="CounterStone" type="CharacterBody2D" parent="."]
-position = Vector2(980, 288)
-collision_layer = 9
-collision_mask = 1
-floor_stop_on_slope = true
-script = ExtResource("stone")
-min_x = 872.0
-max_x = 1000.0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CounterStone"]
-position = Vector2(0, -18)
-shape = SubResource("StoneBox")
-
-[node name="Sprite2D" type="Sprite2D" parent="CounterStone"]
-texture_filter = 0
-texture = ExtResource("stone_art")
-centered = true
-position = Vector2(0, -18)
-scale = Vector2(0.375, 0.375)
-modulate = Color(0.84, 0.9, 0.96, 1)
-
-[node name="IntakeLedger" type="Area2D" parent="Interactive"]
-position = Vector2(1130, 288)
-script = ExtResource("lore_story")
-lore_id = &"intake_ledger"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.5
-dialogue_room = &"experiment_intake"
-dialogue_set = &"intake_ledger"
-repeat_line = "Noroi|On üç satır çizik. On dördüncüsü hâlâ açık."
-
-[node name="IntakeSlip" type="Area2D" parent="Interactive"]
-position = Vector2(160, 288)
-script = ExtResource("lore_story")
-lore_id = &"intake_slip"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.5
-dialogue_room = &"experiment_intake"
-dialogue_set = &"intake_slip"
-repeat_line = "Noroi|Arka yüzde iki el. Biri diğerinin cebine bir şey bırakıyor."

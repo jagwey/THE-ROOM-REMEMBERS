@@ -61,20 +61,17 @@ func _ready() -> void:
 			_add_parchment_frame(spr)
 		spr.modulate = base_mod
 		if texture_path.ends_with("memory_echo.png"):
-			## Karanlık odalarda okunur olsun: toplamsal yumuşak hale.
+			## Opsiyonel anı kaydı: kör edici toplamsal hale yerine küçük, sakin lila-gümüş parıltı.
 			var halo := Sprite2D.new()
 			halo.texture = spr.texture
 			halo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			halo.position = spr.position
-			halo.scale = spr.scale * 1.7
-			halo.modulate = Color(0.8, 0.65, 1.0, 1.0)
-			var mat := CanvasItemMaterial.new()
-			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-			halo.material = mat
+			halo.scale = spr.scale * 1.12
+			halo.modulate = Color(0.75, 0.72, 0.85, 0.22)
 			add_child(halo)
 			var htw := halo.create_tween().set_loops()
-			htw.tween_property(halo, "modulate:a", 0.55, 1.2).set_trans(Tween.TRANS_SINE)
-			htw.tween_property(halo, "modulate:a", 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+			htw.tween_property(halo, "modulate:a", 0.12, 1.4).set_trans(Tween.TRANS_SINE)
+			htw.tween_property(halo, "modulate:a", 0.26, 1.4).set_trans(Tween.TRANS_SINE)
 		add_child(spr)
 		if not _done():
 			var peak := Color(minf(base_mod.r * 1.08, 1.0), minf(base_mod.g * 1.06, 1.0), minf(base_mod.b * 1.08, 1.0), 1.0)
@@ -95,8 +92,49 @@ func _add_parchment_frame(spr: Sprite2D) -> void:
 	fr.scale = Vector2.ONE * (spr.texture.get_width() * spr.scale.x / 56.0 * 1.1)
 	add_child(fr)
 	var tw := fr.create_tween().set_loops()
-	tw.tween_property(fr, "modulate:a", 0.7, 1.1).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(fr, "modulate:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fr, "modulate:a", 0.42, 1.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fr, "modulate:a", 0.65, 1.2).set_trans(Tween.TRANS_SINE)
+
+
+func get_glow_kind() -> StringName:
+	return &"normal" if solve_puzzle != &"" else &"memory"
+
+
+func get_interact_label() -> String:
+	var raw_title := evidence_title.strip_edges()
+	if not raw_title.is_empty():
+		var et := format_text(raw_title).strip_edges()
+		if not et.is_empty():
+			return et if et.length() <= 24 else et.substr(0, 23).strip_edges() + "…"
+	var tp := texture_path.get_file().get_basename()
+	match tp:
+		"memory_echo":
+			return "Anı Kaydı"
+		"red_flower", "flowers":
+			return "Kırmızı Çiçek"
+		"books", "bookshelf":
+			return "Eski Günlük"
+		"mirror":
+			return "Ayna"
+		"mirror_shards":
+			return "Ayna Kırığı"
+		"candles":
+			return "Mumlar"
+		"candlestick":
+			return "Şamdan"
+		"key":
+			return "Anahtar"
+		"seal":
+			return "Mühür"
+		"curse":
+			return "Lanet İzi"
+		"body_echo":
+			return "Anı İzi"
+		"core_crystal":
+			return "Çekirdek Kristali"
+		"photograph":
+			return "Eski Fotoğraf"
+	return "Eski Kayıt"
 
 
 func _done() -> bool:

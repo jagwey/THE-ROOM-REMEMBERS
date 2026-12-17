@@ -144,14 +144,14 @@ func _run() -> void:
 	check(player.collision_mask == 17, "Room transition during dash preserves mask 17 in new room", "mask=%d" % player.collision_mask)
 
 	# 1.9 Physical curse barrier walkback challenge
-	# In mirrors_shrine (v1.18) curse barriers sit at x 420/520/620; test the last one
-	player.global_position = Vector2(590, 288)
+	# In mirrors_shrine (Paket B) curse barriers sit at x 540/640/740; test the last one
+	player.global_position = Vector2(708, 288)
 	player._facing = 1.0
 	player._dash_cd = 0.0
 	player._on_dash()
 	await create_timer(0.4).timeout
 	dm.clear()
-	check(player.global_position.x > 632.0, "Shadow dash traversed curse barrier to right side", "x=%.1f" % player.global_position.x)
+	check(player.global_position.x > 752.0, "Shadow dash traversed curse barrier to right side", "x=%.1f" % player.global_position.x)
 	check(player.collision_mask == 17, "After passing barrier, collision_mask is 17", "mask=%d" % player.collision_mask)
 
 	# Now face left and attempt to walk back through the barrier without dashing
@@ -161,7 +161,7 @@ func _run() -> void:
 		player.velocity.x = -175.0
 		player.move_and_slide()
 		await process_frame
-	check(player.global_position.x > 620.0, "Curse barrier blocks normal walkback (mask 17 prevents barrier bypass)", "x=%.1f" % player.global_position.x)
+	check(player.global_position.x > 740.0, "Curse barrier blocks normal walkback (mask 17 prevents barrier bypass)", "x=%.1f" % player.global_position.x)
 
 
 	print("\n==================================================")
@@ -406,23 +406,20 @@ func receive_hazard_hit(_from_x):
 	test_corpse.queue_free()
 
 	# 3.2 Corpse pit raycast prevents sliding off ledge into pit
-	await _enter(&"decay_catacombs", Vector2(340, 288), dm)
+	# Paket B: decay_catacombs emekli; aktif odada zemin ışınının boşluk bulduğu bir yükseklikte sentetik kenar.
+	await _enter(&"awakening", Vector2(200, 288), dm)
 	var pit_corpse: Node2D = corpse_res.instantiate()
 	current_scene.add_child(pit_corpse)
-	pit_corpse.global_position = Vector2(340, 288)
 	pit_corpse.set("usable_for_puzzle", true)
 	pit_corpse.set("_echo_done", true)
 	dm.clear()
-
-	# In decay_catacombs, second floor gap exists between x=766 and x=1030.
-	# Corpse starts at x=756 (past the thorn at 725). Push step is 60. Target would be x=816 (inside the pit gap!).
-	# Downward raycast at the target x=816 finds no floor on layer 1, halting corpse with "…Uçurumun kenarında durdu."
-	pit_corpse.global_position = Vector2(756, 288)
+	pit_corpse.global_position = Vector2(400, 200)
 	pit_corpse.call("_push", 1.0)
+	var pit_x: float = pit_corpse.global_position.x
 	await create_timer(0.05).timeout
 	dm.advance()
 	check(dm.is_open and dm.get("_full_line").contains("Uçurumun kenarında durdu"), "Corpse push at ledge edge detects pit: 'Uçurumun kenarında durdu'")
-	check(pit_corpse.global_position.x == 756.0, "Corpse did not move off edge into pit (x=%.1f)" % pit_corpse.global_position.x)
+	check(absf(pit_x - 400.0) < 0.5, "Corpse did not move off edge into pit (x=%.1f)" % pit_x)
 	dm.clear()
 	pit_corpse.queue_free()
 
@@ -515,31 +512,24 @@ func receive_hazard_hit(_from_x):
 				switches_suspended = false
 	check(switches_suspended, "EchoAltar switches in passive room have collision layers/masks set to 0")
 
-	# 4.3 Passive room GateBlocker opening persistence across room transitions
-	await _enter(&"decay_catacombs", Vector2(120, 288), dm)
-	var catacomb_root: Node = rm._rooms[&"decay_catacombs"].root
-	var bone_gate: StaticBody2D = null
-	for n in catacomb_root.find_children("*", "StaticBody2D", true, false):
-		if n.name == "BoneGate":
-			bone_gate = n; break
-	check(bone_gate != null, "Found BoneGate in decay_catacombs")
+	# 4.3 Passive room GateBlocker opening persistence across room transitions (Paket B: decay_weight PathGate)
+	await _enter(&"decay_weight", Vector2(120, 288), dm)
+	var bone_gate: StaticBody2D = rm._rooms[&"decay_weight"].root.get_node_or_null("Interactive/PathGate")
+	check(bone_gate != null, "Found PathGate in decay_weight")
 	if bone_gate:
-		check(bone_gate.collision_layer == 1, "BoneGate initially closed with collision_layer=1")
-		# Solve the puzzle opening the gate
-		pm.mark_solved(&"decay_catacomb_seal")
-		check(bone_gate.collision_layer == 0, "BoneGate opens with collision_layer=0 on puzzle solve")
-
-		# Now leave decay_catacombs to another room so it becomes passive
+		check(bone_gate.collision_layer == 1, "PathGate initially closed with collision_layer=1")
+		pm.mark_solved(&"decay_weight_latch")
+		pm.mark_solved(&"decay_weight_corpse")
+		await process_frame
+		check(bone_gate.collision_layer == 0, "PathGate opens with collision_layer=0 on puzzle solve")
 		rm.enter_room(&"awakening", &"default")
 		await create_timer(0.2).timeout
 		dm.clear()
-		check(bone_gate.collision_layer == 0, "BoneGate retains collision_layer=0 while in passive room")
-
-		# Re-enter decay_catacombs: verify collision_layer does NOT reactivate to 1
-		rm.enter_room(&"decay_catacombs", &"default")
+		check(bone_gate.collision_layer == 0, "PathGate retains collision_layer=0 while in passive room")
+		rm.enter_room(&"decay_weight", &"default")
 		await create_timer(0.2).timeout
 		dm.clear()
-		check(bone_gate.collision_layer == 0, "BoneGate collision_layer REMAINS 0 after re-entering room (did not reactivate)", "layer=%d" % bone_gate.collision_layer)
+		check(bone_gate.collision_layer == 0, "PathGate collision_layer REMAINS 0 after re-entering room (did not reactivate)", "layer=%d" % bone_gate.collision_layer)
 
 	# 4.4 Passive room CrackedWall broken persistence across room transitions
 	await _enter(&"decay_shilda_wall", Vector2(300, 288), dm)

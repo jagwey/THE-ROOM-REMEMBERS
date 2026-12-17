@@ -3,21 +3,16 @@
   "sets": {
     "clock_1927": [
       {"s": "Noroi", "t": "Bu saat 1927'de durmuş. Akrep üçte kalmış."},
-      {"s": "Noroi", "t": "Cebimdeki saat burada altıya kaymış; bugünün saati altı."},
-      {"s": "@shilda", "t": "O gece bir ses kayboldu. Saatler onu bekliyor."},
-      {"s": "Noroi", "t": "Neden bu kadar eminsin?"},
-      {"s": "@shilda", "t": "Camın altındaki toz o geceden beri kalkmadı; ben de o tozu hiç silmedim."},
+      {"s": "Noroi", "t": "Cebimdeki saat burada 03:14'e kilitli — ibresi altıda duruyor."},
+      {"s": "@shilda", "t": "O gece bir ses kayboldu. Saatler hâlâ o dakikayı bekliyor."},
       {"s": "Noroi", "t": "Yanındaki saat başka bir yılı gösteriyor."},
-      {"s": "@shilda", "t": "Ona da bak, ama ne anlattığını henüz sorma."}
+      {"s": "@shilda", "t": "Ona da bak; üç kadran 1927, 1995 ve 03:14 sırasını bekler."}
     ],
     "clock_1995": [
       {"s": "Noroi", "t": "Bu saat 1995'te durmuş, akrebi dokuzda kalmış."},
       {"s": "Noroi", "t": "1995… Bu yıl bana tanıdık geliyor ama çıkaramıyorum."},
       {"s": "@shilda", "t": "Saatler kendi kendine durmaz. O gün biri durdurdu."},
-      {"s": "Noroi", "t": "Kim?"},
-      {"s": "@shilda", "t": "Kayıtları tutan biri; adını kimse sormadı, o da kimseye söylemedi."},
-      {"s": "Noroi", "t": "Kadranların camı çatlak; içinde akrebin tıkırtısı hâlâ yankılanıyor."},
-      {"s": "@shilda", "t": "Üç kadranın altında üç zaman yazıyor. Hangisi önce yaşandıysa o önce gelir."}
+      {"s": "Noroi", "t": "Kadranlar hazır: 1927 için üç, 1995 için dokuz, 03:14 için altı."}
     ],
     "clock_pendulum": [
       {"s": "Noroi", "t": "Sarkaç tek yöne sarkıp kalmış, kararmış pirinci buz gibi. Geri dönemiyor."},

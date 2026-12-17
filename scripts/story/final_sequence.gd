@@ -65,7 +65,8 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	_was_seen = final_seen()
 	last_run = {"flag_order": [], "stages": [], "end_label": false, "part_label": false, "credits": false,
 		"title_requested": false, "x_seen": false, "human": false, "domains": 0,
-		"variant": String(EndingManager.final_variant())}
+		"variant": String(EndingManager.final_variant()),
+		"explicit_choice": EndingManager.explicit_final_choice() != null}
 	_scene = tree.current_scene
 	_player = tree.get_first_node_in_group("player") as Node2D
 	_keeper = tree.get_first_node_in_group("keeper") as Node2D
@@ -154,14 +155,16 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	_finish()
 
 
-## Parçalanmış Ruhlar hükmü: hepsi toplandıysa serbest, değilse kalanlar odalarda dolaşır.
+## Parçalanmış Ruhlar hükmü (isteğe bağlı yan iş): suçlama yok; toplananlar özgür, kalanlar için kapı aralık.
 func _souls_verdict() -> void:
 	last_run["souls_all"] = SoulManager.all_collected()
 	last_run["souls_collected"] = SoulManager.collected_count()
 	if SoulManager.all_collected():
 		await _say([["Shilda", "Hepsini getirdin. Senden önce gelenler artık gidebilir."]])
+	elif SoulManager.collected_count() > 0:
+		await _say([["Shilda", "Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak."]])
 	else:
-		await _say([["Shilda", "Hepsini getirmedin. Kalanlar bu odalarda sonsuza dek dolaşacak."]])
+		await _say([["Shilda", "Odalar seni hatırlıyor, ruhlar da öyle. Onlar için kapı aralık kalacak."]])
 
 
 # --- Aşamalar ---------------------------------------------------------------------------

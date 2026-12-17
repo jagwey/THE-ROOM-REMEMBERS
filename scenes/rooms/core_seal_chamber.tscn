@@ -5,12 +5,8 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/front.png" id="3"]
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/story/story_beat.gd" id="6"]
-
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -24,34 +20,72 @@ size = Vector2(44, 96)
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
 
+[sub_resource type="GDScript" id="AutoSealBeatScript"]
+script/source = "extends \"res://scripts/story/story_beat.gd\"
+
+
+func _ready() -> void:
+	super._ready()
+	if not PuzzleManager.puzzle_solved.is_connected(_on_bond_solved):
+		PuzzleManager.puzzle_solved.connect(_on_bond_solved)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(PuzzleManager) and PuzzleManager.puzzle_solved.is_connected(_on_bond_solved):
+		PuzzleManager.puzzle_solved.disconnect(_on_bond_solved)
+
+
+func _on_bond_solved(id: StringName) -> void:
+	if id != &\"core_seal_bond_3\":
+		return
+	if PuzzleManager.is_solved(&\"core_seal\"):
+		return
+	if RoomManager.get_active_room_id() != &\"core_seal_chamber\":
+		return
+	call_deferred(\"_auto_trigger\")
+
+
+func _auto_trigger() -> void:
+	if PuzzleManager.is_solved(&\"core_seal\") or _busy:
+		return
+	if DialogueManager.is_open:
+		await DialogueManager.dialogue_finished
+	if not is_inside_tree() or PuzzleManager.is_solved(&\"core_seal\") or RoomManager.get_active_room_id() != &\"core_seal_chamber\":
+		return
+	await on_interact(null)
+"
+
 [node name="CoreSealChamber" type="Node2D"]
 script = ExtResource("4")
 room_id = &"core_seal_chamber"
 region_id = &"core"
 bounds = Rect2(0, 0, 960, 360)
-checkpoint = Vector2(200, 288)
+checkpoint = Vector2(150, 288)
 checkpoint_room = &"core_seal_chamber"
 atmosphere_bg = "res://assets/backgrounds/core"
 
 [node name="Spawns" type="Node2D" parent="."]
 
+[node name="from_core_threshold" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
+
 [node name="from_core_ascent" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_core_memory_vault" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(865, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(590, 288)
+position = Vector2(780, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_threshold" type="Marker2D" parent="Spawns"]
-position = Vector2(80, 288)
+position = Vector2(150, 288)
 
 [node name="from_chamber" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(865, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 repeat_size = Vector2(640, 0)
@@ -92,7 +126,7 @@ collision_mask = 0
 monitoring = false
 monitorable = true
 script = ExtResource("5")
-target_room_id = &"core_ascent"
+target_room_id = &"core_threshold"
 target_spawn_id = &"from_core_seal_chamber"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BackThresh"]
@@ -108,18 +142,18 @@ script = ExtResource("5")
 target_room_id = &"core_memory_vault"
 target_spawn_id = &"from_core_seal_chamber"
 required_puzzle = &"core_seal"
-locked_message = "Mühür henüz açılmadı. Önce bağları kesip kayda dokunmalıyım."
+locked_message = "Mühür henüz açılmadı. Önce üç bağı Ruh Kesimi ile kesmeliyim."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardVault"]
 shape = SubResource("Hit")
 
 [node name="SealBeat" type="Area2D" parent="Interactive"]
-position = Vector2(780, 268)
+position = Vector2(640, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
 monitorable = true
-script = ExtResource("6")
+script = SubResource("AutoSealBeatScript")
 beat_id = &"core_seal_chamber"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/SealBeat"]
@@ -309,23 +343,15 @@ centered = false
 polygon = PackedVector2Array(0, 320, 960, 320, 960, 360, 0, 360)
 color = Color(0.08, 0.06, 0.1, 1)
 
-[node name="seal_core_seal_chamber" type="Marker2D" parent="Spawns"]
-position = Vector2(160, 288)
-
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(160, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"core_seal_chamber"
-
 [node name="Bond1" type="StaticBody2D" parent="Interactive"]
-position = Vector2(300, 288)
+position = Vector2(220, 288)
 script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_1"
 blocking = false
 wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
 
 [node name="Bond2" type="StaticBody2D" parent="Interactive"]
-position = Vector2(470, 288)
+position = Vector2(360, 288)
 script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_2"
 blocking = false
@@ -333,20 +359,9 @@ requires = &"core_seal_bond_1"
 wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
 
 [node name="Bond3" type="StaticBody2D" parent="Interactive"]
-position = Vector2(640, 288)
+position = Vector2(500, 288)
 script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_3"
 blocking = false
 requires = &"core_seal_bond_2"
 wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
-
-[node name="CoreShardLog" type="Area2D" parent="Interactive"]
-position = Vector2(385, 288)
-script = ExtResource("lore")
-lore_id = &"core_seal_shard_log"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.45
-lines = PackedStringArray("Kayıt|Çekirdekten bir parça eksik. Örnek dışarıda.", "Noroi|Bir parça eksik; göğsümdeki o sıcaklık yeniden arttı.")
-evidence_title = "Eksik Çekirdek Parçası"
-evidence_body = "Kayıtta Çekirdekten bir parçanın eksik olduğu yazıyor. Örnek dışarıda."
-evidence_section = "izler"

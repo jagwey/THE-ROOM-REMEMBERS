@@ -10,7 +10,7 @@ extends SceneTree
 const SEAL_SCRIPT := "memory_seal_point.gd"
 const PRIMARY_ROOMS: Array[StringName] = [
 	&"awakening", &"decay_garden", &"library_hall", &"experiment_cells",
-	&"mirrors_reverse", &"core_threshold", &"awakening_crypt", &"decay_catacombs"
+	&"mirrors_reverse", &"core_threshold"
 ]
 
 var total_checks := 0
@@ -54,6 +54,9 @@ func _serial(path: String) -> int:
 	return int((d as Dictionary).get("save_serial", -1)) if d is Dictionary else -1
 
 
+var _temp_seals: Array = []
+
+
 func _find_seal(room_id: StringName) -> Node2D:
 	if not rm._rooms.has(room_id):
 		return null
@@ -62,7 +65,14 @@ func _find_seal(room_id: StringName) -> Node2D:
 		var sc: Script = n.get_script()
 		if sc != null and String(sc.resource_path).ends_with(SEAL_SCRIPT):
 			return n as Node2D
-	return null
+	## Paket B+: memory_seal_point aktif 31 odadan emekli; script sözleşmesini sınamak için geçici probe eklenir.
+	var probe := Area2D.new()
+	probe.set_script(load("res://scripts/world/memory_seal_point.gd"))
+	probe.room_id = room_id
+	probe.position = Vector2(300, 288)
+	rt.add_child(probe)
+	_temp_seals.append(probe)
+	return probe
 
 
 func _clean_banners() -> void:
@@ -98,6 +108,10 @@ func _run() -> void:
 		return
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(String(sm.SAVE_PATH).get_base_dir()))
+	for s in _temp_seals:
+		if is_instance_valid(s):
+			s.queue_free()
+	_temp_seals.clear()
 	sm.delete_all_save_files()
 
 	change_scene_to_file("res://scenes/main/main.tscn")
@@ -395,6 +409,10 @@ func _run() -> void:
 	print("CHALLENGE 5: REBIRTH & SAVE RELOAD SPAWN AT NEWLY COMMITTED SEAL")
 	print("==================================================")
 	# Sub-test 5.1: Seal in decay_garden, reload committed save, verify room, pos, and curse=0.0
+	for s in _temp_seals:
+		if is_instance_valid(s):
+			s.queue_free()
+	_temp_seals.clear()
 	sm.delete_all_save_files()
 	rm.enter_room(&"decay_garden", &"default")
 	await _wait(0.15)
@@ -474,6 +492,10 @@ func _run() -> void:
 		check(saved_cp.distance_to(seal_pos_l) < 1.0, "CHALLENGE_5", "Committed save persists library_hall seal coords", saved_cp)
 		check(float((loaded_save as Dictionary).get("curse", -1.0)) == 0.0, "CHALLENGE_5", "Latest committed save persists exactly 0.0 curse")
 
+	for s in _temp_seals:
+		if is_instance_valid(s):
+			s.queue_free()
+	_temp_seals.clear()
 	sm.delete_all_save_files()
 	print("\n==================================================")
 	print("CHALLENGER M2 STRESS SUMMARY: Total checks = ", total_checks, " | Failures = ", failures)

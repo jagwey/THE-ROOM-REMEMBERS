@@ -36,6 +36,52 @@ func _ready() -> void:
 		add_child(cs)
 
 
+func get_glow_kind() -> StringName:
+	return &"normal" if solve_puzzle != &"" else &"memory"
+
+
+func get_interact_label() -> String:
+	var raw_title := evidence_title.strip_edges()
+	if not raw_title.is_empty():
+		var et := LorePointScript.format_text(raw_title).strip_edges()
+		if not et.is_empty():
+			return et if et.length() <= 24 else et.substr(0, 23).strip_edges() + "…"
+	var key := (relic_id + " " + String(name)).to_lower()
+	if "clock" in key or "watch" in key or "saat" in key:
+		return "Durmuş Saat"
+	if "mirror" in key or "ayna" in key:
+		return "Ayna İzi"
+	if "wall" in key or "duvar" in key:
+		return "Duvar Yazısı"
+	if "flower" in key or "cicek" in key or "bloom" in key:
+		return "Kırmızı Çiçek"
+	if "bed" in key or "yatak" in key:
+		return "Eski Yatak"
+	if "book" in key or "page" in key or "shelf" in key or "scroll" in key or "ledger" in key:
+		return "Eski Kayıt"
+	if "desk" in key or "table" in key or "masa" in key:
+		return "Çalışma Masası"
+	if "cell" in key or "hucre" in key:
+		return "Hücre Kaydı"
+	if "witness" in key or "tanik" in key:
+		return "Tanık İzi"
+	if "seal" in key or "muhur" in key:
+		return "Mühür İzi"
+	if "corpse" in key or "body" in key or "beden" in key:
+		return "Beden İzi"
+	if "step" in key or "stair" in key or "basamak" in key:
+		return "Taş Basamak"
+	if "key" in key or "anahtar" in key:
+		return "Eski Anahtar"
+	if "date" in key or "tarih" in key or "1927" in key or "1995" in key:
+		return "Kazınmış Tarih"
+	if "photo" in key or "foto" in key:
+		return "Eski Fotoğraf"
+	if "note" in key or "record" in key or "kayit" in key:
+		return "Anı Kaydı"
+	return "Anı İzi"
+
+
 func on_interact(_by: Node) -> void:
 	if _busy:
 		return

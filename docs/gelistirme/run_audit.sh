@@ -73,7 +73,8 @@ failed=0
         fi
         if [[ $name == start_flow_audit ]]; then export TORIMON_FORCE_TITLE=1; fi
         rc=0
-        XDG_DATA_HOME="$data/$name" godot "${args[@]}" >"$log" 2>&1 || rc=$?
+        XDG_DATA_HOME="$data/$name" timeout 90 godot "${args[@]}" >"$log" 2>&1 || rc=$?
+        if (( rc == 124 )); then echo "FAIL timeout 90s (rc=124)" >>"$log"; fi
         unset TORIMON_FORCE_TITLE TORIMON_SMOKE
         status=PASS
         if (( rc != 0 )) || grep -Eq "$failure" "$log"; then

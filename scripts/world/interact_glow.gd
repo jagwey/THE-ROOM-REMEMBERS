@@ -1,39 +1,58 @@
 extends Sprite2D
-## Etkileşilebilir nesnelerin arkasında nabız gibi atan hale. Renk türe göre:
-## normal = krem, hafıza = lila/mavi, lanetli = kırmızı. Yalnız oyuncunun GERÇEK etkileşim hedefi
-## (en yakın, menzil içi) parlar ve üstünde kısa isim etiketi çıkar. Bulmacası çözülmüş nesne söner.
+## Etkileşilebilir nesnelerin arkasında nabız gibi atan hale. İki kademeli görsel öncelik:
+## 1) Zorunlu bulmaca / yetenek / anahtar: sıcak altın-bronz (#E8C690) veya tehlike (#D95B6E);
+##    hafıza mührü: sakin taş tonu (#B8B2BA).
+## 2) İsteğe bağlı hikâye / kayıt / ses izi: küçük, sakin, düşük opaklıklı lila-gümüş parıltı.
 ## RoomManager tüm `on_interact` düğümlerine otomatik ekler. Tek ortak sistem: nesneler isterse
 ## `get_glow_kind()` / `get_interact_label()` / `can_interact()` sağlar; yoksa betik adından çıkarılır.
 
 const NODE_NAME := "InteractGlow"
 const LABEL_NAME := "InteractNameLabel"
 const HINT_LABEL_GAP := 4.0
+const BOTTOM_HUD_MARGIN := 56.0
+const OPTIONAL_SCALE_MULT := 0.42
+const OPTIONAL_MAX_ALPHA := 0.35
 const COLORS := {
-	&"normal": Color("#D4B4A6"), # = Palette.ROSE_BRONZE (const-context; explicitly migrated from GOLD)
-	&"memory": Color("#9EB0C9"), # = Palette.SPECTRAL_SLATE (const-context)
-	&"cursed": Color("#D95B6E"), # = Palette.CRIMSON_BRIGHT (const-context)
+	&"normal": Color("#E8C690"), # zorunlu bulmaca / yetenek / anahtar: sıcak altın-bronz
+	&"memory": Color("#9EB0C9"), # isteğe bağlı hikâye / kayıt / ses izi: sakin lila-gümüş
+	&"cursed": Color("#D95B6E"), # YALNIZCA tehlikeli blood_thorn / core_crystal / kilitli kapı
+	&"seal": Color("#B8B2BA"), # hafıza mührü: sakin taş tonu
 }
+const OPTIONAL_LORE_SCRIPTS := [
+	"lore_point.gd", "nook_record.gd", "evidence_card.gd", "story_beat.gd",
+	"trace_marker.gd", "echo_point.gd", "echo_interactable.gd",
+	"flower_inspect.gd", "decay_flower_evidence.gd", "awakening_seal_echo_recall.gd",
+]
+const MANDATORY_PUZZLE_SCRIPTS := [
+	"echo_altar.gd", "echo_switch.gd", "ability_pickup.gd", "code_seal_base.gd",
+	"core_crystal.gd", "blood_thorn.gd", "sequence_step.gd", "weight_stone.gd",
+	"dial_puzzle.gd", "reset_lever.gd", "vine_puzzle_lever.gd", "vine_interact.gd",
+]
 const KIND_BY_SCRIPT := {
-	"echo_altar.gd": &"memory", "echo_interactable.gd": &"memory", "echo_point.gd": &"memory",
-	"echo_switch.gd": &"memory", "trace_marker.gd": &"memory", "awakening_seal_echo_recall.gd": &"memory",
-	"lore_point.gd": &"memory", "evidence_card.gd": &"memory",
+	"echo_altar.gd": &"normal", "echo_switch.gd": &"normal", "ability_pickup.gd": &"normal",
+	"code_seal_base.gd": &"normal", "weight_stone.gd": &"normal", "dial_puzzle.gd": &"normal",
+	"reset_lever.gd": &"normal", "vine_puzzle_lever.gd": &"normal", "vine_interact.gd": &"normal",
+	"memory_seal_point.gd": &"seal",
+	"echo_interactable.gd": &"memory", "echo_point.gd": &"memory",
+	"trace_marker.gd": &"memory", "awakening_seal_echo_recall.gd": &"memory",
+	"lore_point.gd": &"memory", "nook_record.gd": &"memory", "evidence_card.gd": &"memory",
 	"story_beat.gd": &"memory", "pocket_watch_inspect.gd": &"memory",
-	"blood_thorn.gd": &"cursed", "code_seal_base.gd": &"cursed", "core_crystal.gd": &"cursed",
-"flower_inspect.gd": &"cursed", "decay_flower_evidence.gd": &"cursed",
+	"flower_inspect.gd": &"memory", "decay_flower_evidence.gd": &"memory",
+	"blood_thorn.gd": &"cursed", "core_crystal.gd": &"cursed",
 }
 const LABEL_BY_SCRIPT := {
 	"decay_flower_evidence.gd": "Kırmızı Çiçek", "flower_inspect.gd": "Kırmızı Çiçek",
 	"pocket_watch_inspect.gd": "Cep Saati", "trace_marker.gd": "Anı İzi",
-	"echo_point.gd": "Yankı", "echo_interactable.gd": "Yankı", "awakening_seal_echo_recall.gd": "Yankı Nişi",
-	"echo_altar.gd": "Yankı Sunağı", "echo_switch.gd": "Yankı Anahtarı", "code_seal_base.gd": "Mühür",
-	"blood_thorn.gd": "Kan Dikeni", "core_crystal.gd": "Çekirdek Kristali", 
-	"reset_lever.gd": "Kol",
+	"echo_point.gd": "Ses İzi", "echo_interactable.gd": "Ses İzi", "awakening_seal_echo_recall.gd": "Ses İzi",
+	"echo_altar.gd": "Yankı Sunağı", "echo_switch.gd": "Yankı Kolu", "code_seal_base.gd": "Mühür",
+	"blood_thorn.gd": "Kan Dikeni", "core_crystal.gd": "Çekirdek Kristali",
+	"reset_lever.gd": "Taşı Sıfırla",
 	"vine_puzzle_lever.gd": "Kol", "vine_interact.gd": "Sarmaşık",
 	"story_beat.gd": "Anı", "keeper_controller.gd": "Shilda", "cracked_mirror.gd": "Çatlak Ayna",
 	"shilda_garden_trust.gd": "Shilda", "evidence_card.gd": "Kayıt", "ability_pickup.gd": "Sunak",
 }
 const LORE_LABEL_BY_TEXTURE := {
-	"photograph": "Eski Fotoğraf", "memory_echo": "Anı Yankısı", "red_flower": "Kırmızı Çiçek", "flowers": "Kırmızı Çiçek",
+	"photograph": "Eski Fotoğraf", "memory_echo": "Anı Kaydı", "red_flower": "Kırmızı Çiçek", "flowers": "Kırmızı Çiçek",
 	"books": "Eski Günlük", "bookshelf": "Eski Günlük", "mirror": "Ayna", "mirror_shards": "Ayna Kırığı",
 	"candles": "Mumlar", "candlestick": "Şamdan", "key": "Anahtar", "seal": "Mühür", "curse": "Lanet İzi",
 	"body_echo": "Anı İzi", "core_crystal": "Çekirdek Kristali",
@@ -52,6 +71,8 @@ var _is_target: bool = false
 var _in_range: bool = false
 var _near: float = 0.0
 var _subtle_prop: bool = false
+var _optional_lore: bool = false
+var _mandatory_puzzle: bool = false
 var _emph: float = 0.0
 var _emph_sprite: CanvasItem = null
 var _emph_base: Color = Color.WHITE
@@ -105,13 +126,50 @@ static func _script_file(n: Node) -> String:
 	return String(scr.resource_path).get_file() if scr else ""
 
 
-## Etkileşim türü: &"normal" | &"memory" | &"cursed".
+## Etkileşim türü: &"normal" | &"memory" | &"cursed" | &"seal".
 static func kind_for(n: Node) -> StringName:
 	if n == null:
 		return &"normal"
+	var f := _script_file(n)
+	if f == "sequence_step.gd":
+		var par := n.get_parent()
+		if par != null and _script_file(par) == "memory_shrine.gd":
+			return &"memory"
+		return &"normal"
 	if n.has_method("get_glow_kind"):
 		return n.get_glow_kind()
-	return KIND_BY_SCRIPT.get(_script_file(n), &"normal")
+	return KIND_BY_SCRIPT.get(f, &"normal")
+
+
+static func is_optional_lore(n: Node) -> bool:
+	if n == null:
+		return false
+	var f := _script_file(n)
+	if f in OPTIONAL_LORE_SCRIPTS:
+		if f == "lore_point.gd":
+			var sp: Variant = n.get("solve_puzzle")
+			if sp is StringName and sp != &"":
+				return false
+		return true
+	if f == "sequence_step.gd":
+		var par := n.get_parent()
+		return par != null and _script_file(par) == "memory_shrine.gd"
+	if f == "ordered_relic.gd":
+		var sp: Variant = n.get("solve_puzzle")
+		return not (sp is StringName and sp != &"")
+	return false
+
+
+static func is_mandatory_puzzle(n: Node) -> bool:
+	if n == null or is_optional_lore(n):
+		return false
+	var f := _script_file(n)
+	if f in MANDATORY_PUZZLE_SCRIPTS:
+		return true
+	if f == "ordered_relic.gd":
+		var sp: Variant = n.get("solve_puzzle")
+		return sp is StringName and sp != &""
+	return false
 
 
 ## Kısa isim etiketi ("Eski Günlük", "Kırmızı Çiçek", "Anı İzi", "Mühürlü Kapı"...).
@@ -122,12 +180,14 @@ static func label_for(n: Node) -> String:
 		var il := String(n.get_interact_label())
 		return GameState.keeper_speaker_name() if il == "???" or il == "Shilda" else il
 	var f := _script_file(n)
-	if f == "lore_point.gd":
+	if f == "lore_point.gd" or f == "nook_record.gd":
+		var et := String(n.get("evidence_title")).strip_edges()
+		if not et.is_empty():
+			return et if et.length() <= 24 else et.substr(0, 23).strip_edges() + "…"
 		var tp := String(n.get("texture_path")).get_file().get_basename()
 		if LORE_LABEL_BY_TEXTURE.has(tp):
 			return LORE_LABEL_BY_TEXTURE[tp]
-		var et := String(n.get("evidence_title"))
-		return et if not et.is_empty() and et.length() <= 18 else "Eski Kayıt"
+		return "Eski Kayıt"
 	if f in ["evidence_card.gd", "ability_pickup.gd"]:
 		var t := String(n.get("title"))
 		if not t.is_empty():
@@ -145,11 +205,15 @@ static func _friendly_label(node_name: String) -> String:
 		return "Geçidi kullan"
 	if "seal" in n:
 		return "Mührü incele"
+	if "altar" in n:
+		return "Yankı Sunağı"
 	if "echo" in n:
-		return "Yankıyı dinle"
+		return "Ses İzi"
 	if "stone" in n:
 		return "Ağırlığı it"
-	if "lever" in n or "reset" in n:
+	if "reset" in n:
+		return "Taşı Sıfırla"
+	if "lever" in n:
 		return "Kolu çek"
 	if "plate" in n:
 		return "Plakaya bas"
@@ -162,15 +226,15 @@ static func _friendly_label(node_name: String) -> String:
 	if "shrine" in n:
 		return "Anıya dokun"
 	if "record" in n or "nook" in n:
-		return "Kaydı dinle"
+		return "Anı Kaydı"
 	if "thorn" in n:
-		return "Dikeni incele"
+		return "Kan Dikeni"
 	if "corpse" in n or "body" in n:
 		return "Bedeni incele"
 	if "scroll" in n or "page" in n or "book" in n:
 		return "Sayfayı oku"
 	if "flower" in n:
-		return "Çiçeği incele"
+		return "Kırmızı Çiçek"
 	return "İncele"
 
 
@@ -179,9 +243,14 @@ func _ready() -> void:
 	add_to_group(&"interact_glow")
 	texture = load("res://assets/props/halo.png")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	material = mat
+	var par := get_parent()
+	_subtle_prop = _script_file(par) in ["valve.gd", "page_pickup.gd"]
+	_optional_lore = is_optional_lore(par)
+	_mandatory_puzzle = is_mandatory_puzzle(par)
+	if not _optional_lore:
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = mat
 	## Nesnenin ARKASINDA ama arka planın ÖNÜNDE (z -1 ParallaxFar'ın arkasına düşüp görünmüyordu).
 	show_behind_parent = true
 	z_index = 0
@@ -191,8 +260,6 @@ func _ready() -> void:
 	var big := 1.0
 	var top := -40.0
 	var label_gap := 20.0
-	var par := get_parent()
-	_subtle_prop = _script_file(par) in ["valve.gd", "page_pickup.gd"]
 	var anim: AnimatedSprite2D = null
 	for c in par.get_children():
 		if c is AnimatedSprite2D and (c as AnimatedSprite2D).sprite_frames:
@@ -225,7 +292,9 @@ func _ready() -> void:
 		label_gap = 46.0
 	position = anchor
 	_base_scale = Vector2.ONE * 1.1 * big
-	if _subtle_prop:
+	if _optional_lore:
+		_base_scale *= OPTIONAL_SCALE_MULT
+	elif _subtle_prop:
 		_base_scale *= 0.66
 	scale = _base_scale
 	_color = COLORS.get(kind_for(get_parent()), COLORS[&"normal"])
@@ -365,13 +434,26 @@ func _process(delta: float) -> void:
 	_boost = move_toward(_boost, 1.0 if _is_target else 0.0, delta * 5.0)
 	_update_emphasis(delta, (_is_target or _in_range) and not spent)
 	var pulse := 0.5 + 0.5 * sin(_phase)
-	var a := (0.26 + 0.18 * pulse) * (0.35 if spent else 1.0)
-	if _subtle_prop:
-		a *= 0.22
 	_near = move_toward(_near, 1.0 if _in_range else 0.0, delta * 4.0)
-	a += _boost * 0.4 + _near * 0.16
-	self_modulate = Color(_color, clampf(a, 0.0, 0.9) if _is_target or _in_range else 0.0)
-	scale = _base_scale * (1.0 + 0.06 * pulse + 0.18 * _boost)
+	var final_a := 0.0
+	if _optional_lore:
+		## İsteğe bağlı hikâye/notlar: kör edici hale yok; yakına gelince sakin lila-gümüş (alpha <= 0.35).
+		var base_opt := (0.06 + 0.04 * pulse) if not spent else 0.0
+		var prox_opt := _near * 0.14 + _boost * (0.20 + 0.06 * pulse)
+		final_a = clampf(base_opt + prox_opt, 0.0, OPTIONAL_MAX_ALPHA)
+		if not _is_target and not _in_range and spent:
+			final_a = 0.0
+	else:
+		var a := (0.26 + 0.18 * pulse) * (0.35 if spent else 1.0)
+		if _subtle_prop:
+			a *= 0.22
+		if _is_target or _in_range:
+			final_a = clampf(a + _boost * 0.4 + _near * 0.16, 0.0, 0.9)
+		elif _mandatory_puzzle and not spent:
+			## Zorunlu bulmaca / yetenek / tehlike: odaya girince tek bakışta seçilir.
+			final_a = clampf(0.22 + 0.12 * pulse, 0.0, 0.38)
+	self_modulate = Color(_color, final_a)
+	scale = _base_scale * (1.0 + 0.06 * pulse + (0.10 if _optional_lore else 0.18) * _boost)
 	if _label:
 		_label.visible = _boost > 0.01
 		_label.modulate.a = _boost
@@ -396,7 +478,7 @@ func _fit_name_label() -> void:
 	if view.size.x > 8.0:
 		var margin := 6.0
 		desired.x = clampf(desired.x, view.position.x + margin, maxf(view.position.x + margin, view.end.x - margin - w))
-		desired.y = clampf(desired.y, view.position.y + margin, maxf(view.position.y + margin, view.end.y - margin - _label.size.y))
+		desired.y = clampf(desired.y, view.position.y + margin, maxf(view.position.y + margin, view.end.y - BOTTOM_HUD_MARGIN - _label.size.y))
 	if is_instance_valid(_hint_label) and _hint_label.is_visible_in_tree():
 		## Kamera üst sınırı, ismi görünür ipucunun içine itmemeli.
 		var label_height := _label.get_global_rect().size.y

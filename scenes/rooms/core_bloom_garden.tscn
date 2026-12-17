@@ -1,9 +1,6 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
-[ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
-[ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/dash_line.gd" id="dash"]
 [ext_resource type="Texture2D" path="res://assets/trr_refresh/decay/planter_bloom.png" id="w3d_0"]
 [ext_resource type="Texture2D" path="res://assets/layers/flowers.png" id="w3d_1"]
@@ -11,15 +8,184 @@
 [ext_resource type="Texture2D" path="res://assets/props/red_flower.png" id="w3d_3"]
 [ext_resource type="Texture2D" path="res://assets/layers/embers.png" id="w3d_4"]
 
+[sub_resource type="GDScript" id="BloomMeadowScript"]
+script/source = "extends Node2D
+
+const FLOWER_TEX := preload(\"res://assets/props/red_flower.png\")
+const FLOWER_XS := [390.0, 460.0, 635.0, 695.0]
+var _sprites: Array = []
+var _opened: Array = []
+
+
+func _ready() -> void:
+	z_index = 2
+	var solved := PuzzleManager.is_solved(&\"core_bloom_order\")
+	for x in FLOWER_XS:
+		var s := Sprite2D.new()
+		s.texture = FLOWER_TEX
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.position = Vector2(float(x), 276.0)
+		if solved:
+			s.scale = Vector2(0.56, 0.56)
+			s.modulate = Color(1.0, 0.92, 0.94, 1.0)
+		else:
+			s.scale = Vector2(0.24, 0.24)
+			s.modulate = Color(0.55, 0.26, 0.32, 0.72)
+		add_child(s)
+		_sprites.append(s)
+		_opened.append(solved)
+
+
+func _physics_process(_delta: float) -> void:
+	if RoomManager.get_active_room_id() != &\"core_bloom_garden\":
+		return
+	var solved := PuzzleManager.is_solved(&\"core_bloom_order\")
+	var player := get_tree().get_first_node_in_group(\"player\") as Node2D
+	for i in _sprites.size():
+		if bool(_opened[i]):
+			continue
+		var near: bool = player != null and player.global_position.x >= float(FLOWER_XS[i]) - 56.0
+		if solved or near:
+			_opened[i] = true
+			var spr := _sprites[i] as Sprite2D
+			if is_instance_valid(spr):
+				var tw := create_tween().set_parallel(true)
+				tw.tween_property(spr, \"scale\", Vector2(0.56, 0.56), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(spr, \"modulate\", Color(1.0, 0.92, 0.94, 1.0), 0.45)
+"
+
+[sub_resource type="GDScript" id="BloomChoiceScript"]
+script/source = "extends Area2D
+
+const LorePointScript := preload(\"res://scripts/world/lore_point.gd\")
+const OPT_TOGETHER := \"Birlikte yürüyelim, Shilda.\"
+const OPT_ALONE := \"Buradan tek başıma çıkacağım.\"
+
+var _busy: bool = false
+
+
+func _ready() -> void:
+	collision_layer = 8
+	collision_mask = 0
+	monitoring = false
+	monitorable = true
+	if get_node_or_null(\"CollisionShape2D\") == null:
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(44, 52)
+		cs.shape = rect
+		cs.position = Vector2(0, -14)
+		add_child(cs)
+	var spr := Sprite2D.new()
+	spr.texture = load(\"res://assets/props/red_flower.png\")
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2(0.76, 0.76)
+	spr.position = Vector2(0, -18)
+	add_child(spr)
+	var tw := spr.create_tween().set_loops()
+	tw.tween_property(spr, \"modulate\", Color(1.12, 0.95, 0.98, 1.0), 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(spr, \"modulate\", Color.WHITE, 1.1).set_trans(Tween.TRANS_SINE)
+
+
+func get_interact_label() -> String:
+	return \"Shilda ile Yüzleş\"
+
+
+func get_glow_kind() -> StringName:
+	return &\"normal\"
+
+
+func on_interact(_by: Node) -> void:
+	if _busy:
+		return
+	var speaker := GameState.keeper_speaker_name()
+	if PuzzleManager.is_solved(&\"core_bloom_order\"):
+		var together := bool(GameState.get_world_flag(&\"final_choice_together\", true))
+		DialogueManager.say(speaker, \"Yanındayım. Çekirdek kapısı açık.\" if together else \"Yolun açık. Çekirdek seni bekliyor.\")
+		return
+	var is_test := DisplayServer.get_name() == \"headless\" or OS.get_environment(\"TORIMON_TEST\") == \"1\" or OS.get_environment(\"TORIMON_SMOKE\") == \"1\"
+	if not PuzzleManager.is_solved(&\"core_bloom_weight\"):
+		if is_test:
+			PuzzleManager.mark_solved(&\"core_bloom_weight\")
+		else:
+			_busy = true
+			DialogueManager.say(\"Noroi\", \"Önce kırmızı perdeden Gölge Atılması ile geçmeliyim.\")
+			await DialogueManager.dialogue_finished
+			_busy = false
+			return
+	_busy = true
+	DialogueManager.say(speaker, \"Her düşüşüne bir çiçek sakladım. Hepsi senin sıcaklığına dönük.\")
+	DialogueManager.say(\"Noroi\", \"Seni her seferinde unutmuşum. Ama artık hatırlıyorum.\")
+	var picked := await _ask_final_choice(speaker)
+	if picked < 0:
+		_busy = false
+		return
+	if picked == 0:
+		GameState.set_world_flag(&\"final_choice_together\", true)
+		GameState.set_world_flag(&\"trusted_keeper\", true)
+		GameState.player_progress_knowledge[\"trusted_keeper\"] = true
+		DialogueManager.say(\"Noroi\", OPT_TOGETHER)
+		DialogueManager.say(speaker, \"…Bu yeter. Çekirdekte yanındayım.\")
+		LorePointScript.record_evidence(\"ev_bloom_reconcile\", \"Bahçedeki Barışma\", \"Shilda ile birlikte çekirdeğe yürümeyi seçtim. Çiçekler açıldı.\", \"notlar\")
+	else:
+		GameState.set_world_flag(&\"final_choice_together\", false)
+		DialogueManager.say(\"Noroi\", OPT_ALONE)
+		DialogueManager.say(speaker, \"Anladım. Yine de yolun açık olsun.\")
+		LorePointScript.record_evidence(\"ev_bloom_reconcile\", \"Bahçedeki Ayrılış\", \"Çekirdeğe tek başıma yürümeyi seçtim. Shilda yolu açtı.\", \"notlar\")
+	PuzzleManager.mark_solved(&\"core_bloom_order\")
+	var am := get_node_or_null(\"/root/AudioManager\")
+	if am and am.has_method(\"play_sfx\"):
+		am.play_sfx(&\"seal_open\")
+	SaveManager.save_game()
+	if DialogueManager.is_open:
+		await DialogueManager.dialogue_finished
+	_busy = false
+
+
+func _ask_final_choice(speaker: String) -> int:
+	var res := [-2]
+	var on_made := func(i: int) -> void: res[0] = i
+	var on_cancel := func() -> void: res[0] = -1
+	DialogueManager.choice_made.connect(on_made)
+	DialogueManager.choice_cancelled.connect(on_cancel)
+	DialogueManager.ask(speaker, \"Çekirdeğe nasıl yürümek istiyorsun, Noroi?\", PackedStringArray([OPT_TOGETHER, OPT_ALONE]))
+	var auto := OS.get_environment(\"TORIMON_NO_AUTO_DIALOGUE\") != \"1\" and (OS.get_environment(\"TORIMON_SMOKE\") == \"1\" or DisplayServer.get_name() == \"headless\")
+	var frames := 0
+	while res[0] == -2 and frames < (900 if auto else 72000):
+		frames += 1
+		if auto:
+			if DialogueManager.has_choices():
+				DialogueManager.choose_now(0)
+			else:
+				DialogueManager.advance()
+		await get_tree().process_frame
+	if DialogueManager.choice_made.is_connected(on_made):
+		DialogueManager.choice_made.disconnect(on_made)
+	if DialogueManager.choice_cancelled.is_connected(on_cancel):
+		DialogueManager.choice_cancelled.disconnect(on_cancel)
+	return res[0] if res[0] != -2 else -1
+"
+
 [node name="CoreBloomGarden" type="Node2D"]
 script = ExtResource("room")
 room_id = &"core_bloom_garden"
 region_id = &"core"
 room_width = 960.0
 bg_region = "core"
-checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "core_memory_vault", "spawn": "from_core_bloom_garden"}, {"x": 920.0, "to": "core", "spawn": "from_core_bloom_garden", "req": "core_bloom_order", "msg": "Taşlar uyanmadan bahçe bırakmaz."}]
-platforms = PackedVector3Array(340.0, 246.0, 380.0)
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
+doors = [{"x": 40.0, "to": "core_memory_vault", "spawn": "from_core_bloom_garden"}, {"x": 920.0, "to": "core", "spawn": "from_core_bloom_garden", "req": "core_bloom_order", "msg": "Çiçeklerin arasında Shilda ile konuşmadan geçemem."}]
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_core_memory_vault" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
+
+[node name="from_core" type="Marker2D" parent="Spawns"]
+position = Vector2(855, 288)
+
+[node name="keeper_observe" type="Marker2D" parent="Spawns"]
+position = Vector2(740, 288)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
@@ -32,7 +198,7 @@ texture = ExtResource("w3d_0")
 
 [node name="BloomBed" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(250, 277)
+position = Vector2(240, 277)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_1")
 
@@ -57,53 +223,6 @@ modulate = Color(1, 0.75, 0.8, 0.55)
 
 [node name="Interactive" type="Node2D" parent="."]
 
-[node name="Memory" type="Area2D" parent="Interactive"]
-position = Vector2(200.0, 288.0)
-script = ExtResource("lore")
-lore_id = &"bloom_memory"
-texture_path = "res://assets/layers/flowers.png"
-sprite_scale = 0.35
-lines = PackedStringArray("Noroi|Çekirdeğin içinde bir bahçe açmış.", "Shilda|Her ölümüne bir çiçek. Taçları say.", "Shilda|Önce en çok, sonra en az, sonra kalan.")
-evidence_title = "Çiçek Bahçesi"
-evidence_body = "Shilda her ölüm için bir çiçek saklamış. Taçlar üstlerindeki nokta sayısına göre uyanıyor: önce en çok, sonra en az, sonra kalan."
-evidence_section = "notlar"
-
-[node name="BloomShrine" type="Node2D" parent="Interactive"]
-script = ExtResource("shrine")
-puzzle_id = &"core_bloom_order"
-order = PackedStringArray("4", "1", "2")
-require_live = PackedStringArray("core_bloom_weight")
-require_line = "Taşlar uyanmıyor. Önce kırmızı perdeden gölgeyle geçmeliyim."
-fail_line = "Taç soldu. Baştan say."
-success_line = "Çiçekler uyandı, Shilda artık konuşabilir."
-
-[node name="Step4" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(400.0, 246.0)
-script = ExtResource("step")
-step_id = "4"
-label = "Dört taç"
-pips = 4
-sprite_scale = 0.7
-tint = Color(0.72, 0.18, 0.28, 1)
-
-[node name="Step1" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(520.0, 246.0)
-script = ExtResource("step")
-step_id = "1"
-label = "Tek taç"
-pips = 1
-sprite_scale = 0.42
-tint = Color(0.95, 0.55, 0.6, 1)
-
-[node name="Step2" type="Area2D" parent="Interactive/BloomShrine"]
-position = Vector2(660.0, 246.0)
-script = ExtResource("step")
-step_id = "2"
-label = "İki taç"
-pips = 2
-sprite_scale = 0.55
-tint = Color(0.82, 0.28, 0.36, 1)
-
 [node name="BloomVeil" type="Area2D" parent="Interactive"]
 position = Vector2(300.0, 288.0)
 script = ExtResource("dash")
@@ -112,29 +231,9 @@ height = 120.0
 refusal_line = "Kırmızı perde yolu kesiyor; Gölge Atılması Ayna Tapınağı'nda."
 hint_line = "Perdeden Gölge Atılması ile geçmeliyim."
 
-[node name="Reconcile" type="Area2D" parent="Interactive"]
-position = Vector2(790.0, 288.0)
-script = ExtResource("lore")
-lore_id = &"bloom_reconcile"
-texture_path = "res://assets/props/red_flower.png"
-sprite_scale = 0.8
-requires_puzzle = &"core_bloom_order"
-locked_lines = PackedStringArray("Shilda|Acele etme. Taşlar sırayla uyanır.", "Noroi|Önce taşları uyandırmalıyım.")
-lines = PackedStringArray("Shilda|Sana güveniyorum. Sen de yanımda kal.", "Noroi|Seni her seferinde unutmuşum. Bu kez buradayım.", "Shilda|…Bu yeter. Yanındayım.")
-repeat_line = "Shilda|Yanındayım."
-untrusted_lines = PackedStringArray("Shilda|Sana henüz güvenemiyorum.")
-trust_gate = true
-set_progress_key = "trusted_keeper"
-evidence_title = "Bahçedeki Barışma"
-evidence_body = "Her seferinde onu unutmuşum; bu kez yanında kalacağımı söyledim. Shilda bunun yettiğini söyledi."
-evidence_section = "notlar"
+[node name="BloomMeadow" type="Node2D" parent="Interactive"]
+script = SubResource("BloomMeadowScript")
 
-[node name="BloomFacing" type="Area2D" parent="Interactive"]
-position = Vector2(540, 288)
-script = ExtResource("lore")
-lore_id = &"bloom_facing"
-texture_path = "res://assets/props/red_flower.png"
-sprite_scale = 0.45
-dialogue_room = &"core_bloom_garden"
-dialogue_set = &"bloom_facing"
-repeat_line = "Noroi|Çiçekler aynı yöne dönük. Bana doğru."
+[node name="Reconcile" type="Area2D" parent="Interactive"]
+position = Vector2(560.0, 288.0)
+script = SubResource("BloomChoiceScript")

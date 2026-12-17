@@ -1,8 +1,7 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
-[ext_resource type="Script" path="res://scripts/world/npc_actor.gd" id="npc"]
 [ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
@@ -18,13 +17,20 @@ room_id = &"core_memory_vault"
 region_id = &"core"
 room_width = 960.0
 bg_region = "core"
-checkpoint = Vector2(120, 288)
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
 doors = [{"x": 40.0, "to": "core_seal_chamber", "spawn": "from_core_memory_vault"}, {"x": 920.0, "to": "core_bloom_garden", "spawn": "from_core_memory_vault", "req": "core_vault_order", "msg": "Kasa açılmadan geçemem."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
+[node name="from_core_seal_chamber" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
+
+[node name="from_core_bloom_garden" type="Marker2D" parent="Spawns"]
+position = Vector2(868, 288)
+
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(220, 288)
+position = Vector2(840, 288)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
@@ -43,7 +49,7 @@ texture = ExtResource("w3d_1")
 
 [node name="VaultCrystal" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(430, 258)
+position = Vector2(440, 258)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_2")
 modulate = Color(1, 0.85, 0.9, 0.8)
@@ -63,25 +69,19 @@ flip_h = true
 
 [node name="Interactive" type="Node2D" parent="."]
 
-[node name="VaultEcho" type="Area2D" parent="Interactive"]
-position = Vector2(240, 288.0)
-script = ExtResource("npc")
-npc_id = &"vault_voice"
-idle_anim = "echo_idle"
-walk_anim = "echo_walk"
-ghostly = true
-dialogue_sets = PackedStringArray("Ses|Duyan var mı? Ben de buraya girdim, benden öncekiler gibi.;;Ses|Tarihleri sen topladın. Önce kuruluş, sonra gelişin, ardından kapanış.", "Ses|Sayısız anı burada. Hiçbiri geri verilmedi.;;Ses|Kurucu, kapıyı kendi seçimiyle dışarıdan kilitleyip mühürledi.;;Ses|Shilda'yı dinle. Hatırlayan hâlâ o.")
-
 [node name="VaultShrine" type="Node2D" parent="Interactive"]
 script = ExtResource("shrine")
 puzzle_id = &"core_vault_order"
 order = PackedStringArray("1927", "1995", "son")
 fail_line = "Kasa susuyor. Sıra yanlış."
 penalize_wrong = false
-success_line = "Kasa ışıldadı, içindeki ses artık duyuluyor."
+success_line = "Denek 14 dosyası açık. Kapanış koşulu belirtilmemiş — kapanışı ben yazacağım."
+evidence_id = "ev_last_record_35a"
+evidence_title = "Son Kayıt"
+evidence_body = "Denek 14 dosyası açık. Kapanış koşulu: belirtilmemiş."
 
 [node name="Year1927" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(360.0, 288.0)
+position = Vector2(280.0, 288.0)
 script = ExtResource("step")
 step_id = "1927"
 label = "1927"
@@ -90,7 +90,7 @@ sprite_scale = 0.28
 tint = Color(0.55, 0.65, 0.85, 1)
 
 [node name="Year1995" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(500.0, 288.0)
+position = Vector2(440.0, 288.0)
 script = ExtResource("step")
 step_id = "1995"
 label = "1995"
@@ -99,7 +99,7 @@ sprite_scale = 0.34
 tint = Color(0.72, 0.78, 1, 1)
 
 [node name="YearSon" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(640.0, 288.0)
+position = Vector2(600.0, 288.0)
 script = ExtResource("step")
 step_id = "son"
 label = "Son kayıt"
@@ -108,32 +108,22 @@ sprite_scale = 0.42
 tint = Color(0.9, 0.35, 0.42, 1)
 
 [node name="Vault" type="Area2D" parent="Interactive"]
-position = Vector2(780.0, 288.0)
+position = Vector2(760.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"memory_vault"
 texture_path = "res://assets/layers/core_crystal.png"
 sprite_scale = 0.4
 requires_puzzle = &"core_vault_order"
-locked_lines = PackedStringArray("Noroi|Kasa kapalı. Önce sütunları uyandırmalıyım.")
-lines = PackedStringArray("Kayıt|Denek 14, kabul gecesi. Kapı dışarıdan kapandı.", "Kayıt|Genç bir erkek. Uyanmadı, yatağa yatırıldı, eşyaları sayıldı.", "Kayıt|Ruhu emilmedi. Çekirdek bunu kaydetti ve sustu.", "Kayıt|Shilda ona bir çiçek bıraktı. Kimse emretmedi.", "Noroi|O gece beni unutmayan tek kişi Shilda'ydı.")
+locked_lines = PackedStringArray("Noroi|Kasa kapalı. Önce üç tarih sütununu sırayla uyandırmalıyım.")
+lines = PackedStringArray("Kayıt|Denek 14 dosyası açık. Kapanış koşulu: belirtilmemiş.", "Kayıt|Denek 14, kabul gecesi. Kapı dışarıdan kapandı.", "Kayıt|Ruhu emilmedi. Çekirdek bunu kaydetti ve sustu.", "Kayıt|Shilda ona bir çiçek bıraktı. Kimse emretmedi.", "Noroi|O gece beni unutmayan tek kişi Shilda'ydı. Kapanışı ben yazacağım.")
 evidence_title = "Hafıza Kasası"
-evidence_body = "Çekirdek yuttuğu anıları burada saklıyor. Denek 14 kabul gecesinde uyanmadı; kapı dışarıdan kapandı. Shilda ona bir çiçek bıraktı."
+evidence_body = "Çekirdek yuttuğu anıları burada saklıyor. Denek 14 dosyası açık; kabul gecesinde uyanmadı, kapı dışarıdan kapandı. Shilda ona bir çiçek bıraktı."
 evidence_section = "izler"
 set_progress_key = "truth_seen"
 focus_zoom = true
 
-[node name="VaultDust" type="Area2D" parent="Interactive"]
-position = Vector2(710, 288)
-script = ExtResource("lore")
-lore_id = &"vault_dust"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.45
-dialogue_room = &"core_memory_vault"
-dialogue_set = &"vault_dust"
-repeat_line = "Noroi|Demirde iki el izi. Biri küçük, biri büyük."
-
 [node name="RoomTouch" type="Node2D" parent="."]
-position = Vector2(400,170)
+position = Vector2(400, 170)
 script = ExtResource("touch")
 motes_color = Color(1, 0.85, 0.45, 0.7)
 motes_area = Vector2(500, 120)
@@ -145,4 +135,4 @@ enter_pitch = 0.5
 script = ExtResource("polish")
 kind = &"vault_glints"
 anchor = Vector2(0, 262)
-xs = PackedFloat32Array(360, 500, 640)
+xs = PackedFloat32Array(280, 440, 600)

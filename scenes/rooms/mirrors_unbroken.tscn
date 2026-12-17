@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/mirrors/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/mirrors/mid.png" id="2"]
@@ -6,14 +6,15 @@
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/story/story_beat.gd" id="6"]
-
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
 [ext_resource type="Script" path="res://scripts/world/echo_altar.gd" id="altar"]
-[ext_resource type="Script" path="res://scripts/world/path_mimic.gd" id="mimic"]
+[ext_resource type="Script" path="res://scripts/world/pressure_plate.gd" id="plate"]
+[ext_resource type="Texture2D" path="res://assets/props/pressure_plate.png" id="plate_tex"]
+[ext_resource type="Texture2D" path="res://assets/layers/mirror.png" id="mirror_tex"]
 [ext_resource type="Script" path="res://scripts/world/unbroken_confrontation.gd" id="confront"]
 
-[sub_resource type="RectangleShape2D" id="PlatShape"]
-size = Vector2(140, 12)
+[sub_resource type="RectangleShape2D" id="PlateShape"]
+size = Vector2(48, 22)
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -32,32 +33,32 @@ script = ExtResource("4")
 room_id = &"mirrors_unbroken"
 region_id = &"mirrors"
 bounds = Rect2(0, 0, 960, 360)
-checkpoint = Vector2(200, 288)
+checkpoint = Vector2(150, 288)
 checkpoint_room = &"mirrors_unbroken"
 atmosphere_bg = "res://assets/backgrounds/mirrors"
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_mirrors_gallery" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_mirrors_labyrinth" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(600, 288)
+position = Vector2(590, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_dual" type="Marker2D" parent="Spawns"]
-position = Vector2(80, 288)
+position = Vector2(150, 288)
 
 [node name="from_threshold" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="from_unbroken" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 repeat_size = Vector2(640, 0)
@@ -114,13 +115,53 @@ script = ExtResource("5")
 target_room_id = &"mirrors_labyrinth"
 target_spawn_id = &"from_mirrors_unbroken"
 required_puzzle = &"mirrors_unbroken"
-locked_message = "Önce yankımla yansımanın yolunu yürümeliyim, sonra Shilda ile yüzleşmeliyim."
+locked_message = "Önce yankı plakasına basıp Shilda ile yüzleşmeliyim."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardLabyrinth"]
 shape = SubResource("Hit")
 
+[node name="EchoAltar" type="Area2D" parent="Interactive"]
+position = Vector2(260, 288)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("altar")
+puzzle_id = &"mirrors_unbroken_mimic"
+intro_text = "Sunağa dokun, yankı plakasına yürü. Yankın plakaya basınca kırılmayan ayna açılır."
+solved_text = "Yankı plakayı tuttu. Kırılmayan Ayna'da Shilda seni bekliyor."
+switch_kinds = PackedStringArray()
+switch_positions = PackedVector2Array()
+live_only = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/EchoAltar"]
+shape = SubResource("Interact")
+
+[node name="Sprite2D" type="Sprite2D" parent="Interactive/EchoAltar"]
+texture_filter = 0
+centered = true
+
+[node name="EchoPlate" type="Area2D" parent="Interactive"]
+position = Vector2(430, 288)
+collision_layer = 0
+collision_mask = 65
+script = ExtResource("plate")
+puzzle_id = &"mirrors_unbroken_mimic"
+accept_player = false
+accept_stone = false
+latch_on_press = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/EchoPlate"]
+shape = SubResource("PlateShape")
+
+[node name="Sprite2D" type="Sprite2D" parent="Interactive/EchoPlate"]
+texture_filter = 0
+position = Vector2(0, 2)
+texture = ExtResource("plate_tex")
+modulate = Color(0.76, 0.86, 1, 1)
+
 [node name="UnbrokenBeat" type="Area2D" parent="Interactive"]
-position = Vector2(780, 268)
+position = Vector2(750, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -133,53 +174,12 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/UnbrokenBeat"]
 texture_filter = 0
+scale = Vector2(0.38, 0.38)
+texture = ExtResource("mirror_tex")
 centered = true
-
-[node name="EchoAltar" type="Area2D" parent="Interactive"]
-position = Vector2(160, 268)
-collision_layer = 8
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("altar")
-puzzle_id = &"mirrors_unbroken_echo"
-intro_text = "Yansımanın yolunu yankınla yürü."
-solved_text = "Yankı yansımanın izini buldu."
-switch_kinds = PackedStringArray()
-switch_positions = PackedVector2Array()
-live_only = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/EchoAltar"]
-shape = SubResource("Interact")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/EchoAltar"]
-texture_filter = 0
-centered = true
-
-[node name="PathMimic" type="Node2D" parent="Interactive"]
-script = ExtResource("mimic")
-puzzle_id = &"mirrors_unbroken_mimic"
-checkpoints = PackedVector2Array(340, 288, 520, 246, 700, 288)
-echo_only = true
 
 [node name="Reflection" type="Node2D" parent="Interactive"]
 script = ExtResource("confront")
-
-[node name="Platform" type="StaticBody2D" parent="."]
-position = Vector2(530, 252)
-collision_layer = 1
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform"]
-shape = SubResource("PlatShape")
-one_way_collision = true
-
-[node name="Sprite2D" type="Sprite2D" parent="Platform"]
-texture_filter = 0
-modulate = Color(0.55, 0.6, 0.75, 0.9)
-texture_repeat = 2
-texture = ExtResource("walk_tile")
-region_enabled = true
-region_rect = Rect2(0, 0, 140, 12)
 
 [node name="Corpse" type="Node2D" parent="." groups=["corpses_root"]]
 

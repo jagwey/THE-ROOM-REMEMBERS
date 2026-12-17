@@ -185,9 +185,7 @@ func on_interact(by: Node) -> void:
 	if not _armed:
 		_armed = true
 		if DialogueData.death_count() <= 0:
-			## R0: ilk ölümden önce ölümsüzlük/beden ipucu yok (CANON §3.4.1).
-			DialogueManager.say("Noroi", "Kırmızı dikenler soğuk ama nabız gibi atıyor. Dokunmak tehlikeli.")
-			DialogueManager.say("Noroi", "Bir daha uzanırsam elim dikene değecek.")
+			DialogueManager.say("Noroi", "Kırmızı diken soğuk atıyor. Bir kez daha dokunursan bedenin burada kalır.")
 		else:
 			DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
 			DialogueManager.say("Noroi", body_line)

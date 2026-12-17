@@ -1,23 +1,43 @@
 extends Node2D
-## Kırılmayan Ayna: yansıma üç noktalı yolu yürür; Noroi'nin yankısı aynı yolu izlemelidir.
-## Yol taklidi (path_mimic) çözülünce yansıma görünmez.
+## Kırılmayan Ayna: görünür yansıma sunaktan yankı plakasına yürür; Noroi'nin yankısı
+## plakaya bastığında `mirrors_unbroken_mimic` çözülür ve Shilda yüzleşmesi açılır.
 
 const SHADE := preload("res://scripts/world/trace_shade.gd")
 const START := Vector2(260, 288)
-const PATH := [Vector2(340, 288), Vector2(520, 246), Vector2(700, 288)]
+const PATH := [Vector2(345, 288), Vector2(430, 288)]
 const MIMIC_ID := &"mirrors_unbroken_mimic"
 
 var _shade: Node2D = null
+var _guide_line: Line2D = null
 
 
 func _ready() -> void:
 	add_to_group("unbroken_reflection")
-	PuzzleManager.puzzle_solved.connect(_on_solved)
+	if not PuzzleManager.puzzle_solved.is_connected(_on_solved):
+		PuzzleManager.puzzle_solved.connect(_on_solved)
+	_build_guide()
 	sync_from_state()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(PuzzleManager) and PuzzleManager.puzzle_solved.is_connected(_on_solved):
+		PuzzleManager.puzzle_solved.disconnect(_on_solved)
+
+
+func _build_guide() -> void:
+	_guide_line = Line2D.new()
+	_guide_line.name = "EchoGuideLine"
+	_guide_line.width = 2.0
+	_guide_line.default_color = Color(0.75, 0.86, 1.0, 0.45)
+	_guide_line.points = PackedVector2Array([Vector2(260, 294), Vector2(430, 294)])
+	_guide_line.z_index = 2
+	add_child(_guide_line)
 
 
 func sync_from_state() -> void:
 	var solved := PuzzleManager.is_solved(MIMIC_ID) or PuzzleManager.is_solved(&"mirrors_unbroken")
+	if _guide_line != null:
+		_guide_line.visible = not solved
 	if is_instance_valid(_shade) and (solved or SaveManager.applying_save):
 		remove_child(_shade)
 		_shade.queue_free()
@@ -30,6 +50,14 @@ func _on_solved(id: StringName) -> void:
 	if id != MIMIC_ID and id != &"mirrors_unbroken":
 		return
 	sync_from_state()
+	if id == MIMIC_ID and not PuzzleManager.is_solved(&"mirrors_unbroken") \
+			and RoomManager.get_active_room_id() == &"mirrors_unbroken":
+		var am := get_node_or_null("/root/AudioManager")
+		if am and am.has_method("play_sfx"):
+			am.play_sfx(&"seal_open")
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("queue_toast"):
+			hud.call("queue_toast", "Yankı plakayı tuttu — Kırılmayan Ayna'da Shilda ile yüzleş.", 3.5)
 
 
 func _spawn() -> void:
@@ -43,7 +71,7 @@ func _spawn() -> void:
 	spr.texture = load("res://assets/props/memory_echo.png")
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.scale = Vector2(0.6, 0.6)
-	spr.modulate = Color(0.7, 0.85, 1.0, 0.6)
+	spr.modulate = Color(0.75, 0.88, 1.0, 0.72)
 	s.add_child(spr)
 	s.z_index = 3
 	add_child(s)

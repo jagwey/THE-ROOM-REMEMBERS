@@ -7,7 +7,7 @@
     <img src="https://img.shields.io/github/v/release/jagwey/THE-ROOM-REMEMBERS-release?style=for-the-badge&label=Son%20S%C3%BCr%C3%BCm&color=9e2a3b&logo=android&logoColor=white" alt="Son Android Sürümü" />
   </a>
   <img src="https://img.shields.io/badge/Godot_4.7-Pixel_Art-3a2847?style=for-the-badge&logo=godotengine&logoColor=e8dad7" alt="Godot 4.7" />
-  <img src="https://img.shields.io/badge/6_B%C3%B6lge_%C2%B7_47_Oda-B%C3%B6l%C3%BCm_I-521d29?style=for-the-badge" alt="6 Bölge 47 Oda" />
+  <img src="https://img.shields.io/badge/6_B%C3%B6lge_%C2%B7_31_Oda-B%C3%B6l%C3%BCm_I-521d29?style=for-the-badge" alt="6 Bölge 31 Oda" />
   <img src="https://img.shields.io/badge/Platform-Android_%26_PC-24362d?style=for-the-badge" alt="Android & PC" />
   <img src="https://img.shields.io/badge/%C3%87evrimd%C4%B1%C5%9F%C4%B1-Reklams%C4%B1z-2c2436?style=for-the-badge" alt="Çevrimdışı ve Reklamsız" />
 </p>
@@ -40,7 +40,7 @@
 
 **THE ROOM REMEMBERS**, ölüp geride bıraktığın bedenlerle bulmaca çözdüğün 2D bir aksiyon-gizem oyunu.
 
-Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukta asılı devasa bir tesiste bulursun. **Altı farklı bölge** ve **47 bağlantılı oda** boyunca geçmişinin parçalarını toplar, kilitli mühürleri açar ve karanlık koridorlarda seni sessizce izleyen figürün niyetini çözmeye çalışırsın.
+Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukta asılı devasa bir tesiste bulursun. **Altı farklı bölge** ve sadeleştirilmiş **31 bağlantılı oda** boyunca geçmişinin parçalarını toplar, kilitli mühürleri açar, önemli dönüm noktalarında **kısa gotik anime ara sahneleriyle** hatıraları birleştirir ve karanlık koridorlarda seni sessizce izleyen figürün niyetini çözmeye çalışırsın.
 
 ---
 
@@ -160,7 +160,7 @@ Android'de ilk açılışta **Sabit Joystick**, **Yüzen Joystick** veya **Yön 
 | **Hareket** | `A / D` veya `← / →` | Joystick veya Yön Tuşları |
 | **Zıpla** | `W`, `Space` veya `↑` | **Zıpla** butonu *(isteğe bağlı joystick yukarı)* |
 | **Kılıç Kombosu** | `Z` veya `J` | **Kılıç** butonuna dokun |
-| **Atılma (Dash)** | `X` veya `K` | Ekranda hızlıca **kaydır** |
+| **Atılma (Dash)** | `X` veya `K` | **Atıl** butonuna dokun *(açıldıktan sonra)* veya hızlıca **kaydır** |
 | **Etkileş / Konuş** | `E` veya `F` | Nesneye / kişiye **dokun** ya da alttaki **el simgeli hedef çipine** dokun |
 | **Özel Yetenek** | `Q` veya `C` | **Kılıç** butonunu **basılı tut** |
 | **Günlük, Harita & Menü** | `I`, `Tab` veya `Esc` | Sağ Üst **Kitap** ikonu / Geri tuşu |

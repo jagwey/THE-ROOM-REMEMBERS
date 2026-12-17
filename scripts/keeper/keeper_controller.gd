@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const LorePointScript := preload("res://scripts/world/lore_point.gd")
+const SealBanner := preload("res://scripts/ui/seal_banner.gd")
 ## Bekçi — senaryolu koruyucu. Klasik düşman değil. Erken oyunda öldürmez.
 
 enum Mode { OBSERVE, WARN, INTERVENE, MOURNING, INTIMACY, COMBAT }
@@ -43,12 +44,10 @@ const ROOM_PRESENCE := {
 	"awakening_vigil": {"mode": "present", "pos": Vector2(640, 280)},
 	"decay_greenhouse": {"mode": "silhouette", "pos": Vector2(980, 280)},
 	"library_clockroom": {"mode": "silhouette", "pos": Vector2(640, 280)},
-	"library_reading_cell": {"mode": "hidden", "pos": Vector2(720, 280)},
 	"experiment_intake": {"mode": "silhouette", "pos": Vector2(980, 280)},
 	"mirrors_labyrinth": {"mode": "present", "pos": Vector2(160, 280)},
 	"mirrors_gallery": {"mode": "present", "pos": Vector2(900, 280)},
 	"mirrors_1927": {"mode": "silhouette", "pos": Vector2(760, 280)},
-	"core_ascent": {"mode": "present", "pos": Vector2(980, 280)},
 	"awakening_passage": {"mode": "silhouette", "pos": Vector2(1150, 280)},
 	"awakening_balcony": {"mode": "silhouette", "pos": Vector2(820, 280)},
 	"decay_garden": {"mode": "present", "pos": Vector2(700, 280)},
@@ -57,7 +56,6 @@ const ROOM_PRESENCE := {
 	"library_forbidden_wing": {"mode": "silhouette", "pos": Vector2(140, 280)},
 	"experiment_authority": {"mode": "silhouette", "pos": Vector2(820, 280)},
 	"experiment_quarantine": {"mode": "silhouette", "pos": Vector2(860, 280)},
-	"experiment_observation": {"mode": "hidden", "pos": Vector2(860, 280)},
 	"mirrors_unbroken": {"mode": "present", "pos": Vector2(700, 280)},
 	"mirrors_shrine": {"mode": "silhouette", "pos": Vector2(820, 280)},
 	"core_threshold": {"mode": "present", "pos": Vector2(760, 280)},
@@ -735,6 +733,13 @@ func on_interact(_by: Node) -> void:
 		await _await_dialogue_or_smoke()
 		return
 	var active_room := String(RoomManager.get_active_room_id())
+	## Bahçe (Dalga 2A): Shilda'nın kendisine dokunmak da güven konuşmasını açar; kapı orada açılır.
+	if active_room == "decay_garden":
+		var garden_root := RoomManager.get_active_room_root()
+		var trust_node := garden_root.get_node_or_null("Interactive/ShildaGarden") if garden_root else null
+		if trust_node and trust_node.has_method("on_interact"):
+			await trust_node.on_interact(_by)
+			return
 	if active_room == "awakening":
 		_queue_stage_talk(active_room)
 		await _await_dialogue_or_smoke()
@@ -861,9 +866,13 @@ func _vigil_try_finish() -> void:
 	LorePointScript.record_evidence("ev_vigil_meeting", "Nöbet", "Nöbet odasında bir gölge yolu gösterdi ve gitti. Adını söylemedi.", "izler")
 	GameState.player_progress_knowledge["vigil_parted"] = true
 	GameState.player_progress_knowledge["seen_keeper"] = true
+	SaveManager.save_game()
+	## CS01 — Uyanış yarığı: Shilda ile ilk karşılaşma ve iz çözülünce bir kez oynar.
+	await load("res://scripts/ui/cinematic_overlay.gd").play_once(get_tree(), "cs01_awakening_rift")
+	if not is_inside_tree():
+		return
 	if not play_disappear():
 		place_for_room(&"awakening_vigil")
-	SaveManager.save_game()
 
 
 ## Seçimli soru; seçilen indeksi döndürür, iptalde -1. Headless/smoke'ta advance() ile seçenek 0 seçilir.
@@ -951,8 +960,10 @@ func receive_player_strike() -> void:
 	if _strikes == 2:
 		DialogueManager.say(GameState.keeper_speaker_name(), "Lütfen. Ben düşmanın değilim.")
 		await _await_dialogue_or_smoke()
+		var was_trusted := bool(GameState.player_progress_knowledge.get("trusted_keeper", false))
 		GameState.player_progress_knowledge["trusted_keeper"] = false
 		GameState.player_progress_knowledge["keeper_hurt"] = true
+		_warn_trust_lost(was_trusted)
 		return
 	if _strikes >= STRIKES_TO_BAD:
 		if not in_core:
@@ -960,9 +971,11 @@ func receive_player_strike() -> void:
 			DialogueManager.say(GameState.keeper_speaker_name(), "…Yeter.")
 			DialogueManager.say(GameState.keeper_speaker_name(), "Geri çekiliyorum. Konuşmak istersen buradayım.")
 			await _await_dialogue_or_smoke()
+			var was_trusted_bad := bool(GameState.player_progress_knowledge.get("trusted_keeper", false))
 			GameState.player_progress_knowledge["trusted_keeper"] = false
 			GameState.player_progress_knowledge["keeper_hurt"] = true
 			GameState.player_progress_knowledge["keeper_withdrew"] = true
+			_warn_trust_lost(was_trusted_bad)
 			set_mode(Mode.MOURNING)
 			modulate = Color(0.45, 0.4, 0.48, 0.75)
 			_strikes = 0 ## onarım için sıfırla
@@ -1294,6 +1307,19 @@ func _spawn_defensive_shield() -> void:
 	tw.tween_property(shield, "modulate:a", 0.0, 0.35)
 	tw.chain().tween_callback(shield.queue_free)
 	_sfx(&"sword_hit")
+
+
+## Güven kaybı asla sessiz olmaz: kırmızı parlama + kart + tek satır uyarı (Dalga 2A).
+func _warn_trust_lost(was_trusted: bool) -> void:
+	_flash(FLASH_TELEGRAPH)
+	var cam := get_tree().get_first_node_in_group("follow_camera")
+	if cam and cam.has_method("add_trauma"):
+		cam.add_trauma(0.35)
+	SealBanner.show_banner("GÜVEN KIRILDI", "%s artık sana güvenmiyor." % GameState.keeper_speaker_name())
+	if was_trusted:
+		DialogueManager.say("Noroi", "Kılıcım ona ikinci kez değdi. Bana duyduğu güven kırıldı.")
+	else:
+		DialogueManager.say("Noroi", "Kılıcım ona ikinci kez değdi. Aramızdaki güven artık kurulamayacak kadar zedelendi.")
 
 
 func _flash(c: Color) -> void:

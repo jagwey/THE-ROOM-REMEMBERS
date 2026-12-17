@@ -1,4 +1,4 @@
-[gd_scene load_steps=56 format=3 uid="uid://torimon_main"]
+[gd_scene load_steps=40 format=3 uid="uid://torimon_main"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/awakening.tscn" id="2"]
@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/curse_vfx.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/core.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/awakening_passage.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/awakening_seal.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/decay_vines.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/decay_weight.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/decay_garden.tscn" id="15"]
@@ -21,7 +20,6 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/experiment_circuit.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/experiment_authority.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_reverse.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_dual.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_unbroken.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/core_threshold.tscn" id="25"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/core_seal_chamber.tscn" id="26"]
@@ -30,32 +28,18 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/core_memory_vault.tscn" id="x_core_memory_vault"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/core_bloom_garden.tscn" id="x_core_bloom_garden"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/awakening_balcony.tscn" id="x_awakening_balcony"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/awakening_crypt.tscn" id="x_awakening_crypt"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/decay_catacombs.tscn" id="x_decay_catacombs"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/decay_shilda_wall.tscn" id="x_decay_shilda_wall"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/library_upper_stacks.tscn" id="x_library_upper_stacks"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/library_forbidden_wing.tscn" id="x_library_forbidden_wing"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/experiment_quarantine.tscn" id="x_experiment_quarantine"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/experiment_core_conduit.tscn" id="x_experiment_core_conduit"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_labyrinth.tscn" id="x_mirrors_labyrinth"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_shrine.tscn" id="x_mirrors_shrine"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/awakening_vigil.tscn" id="x_awakening_vigil"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/core_last_record.tscn" id="x_core_last_record"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/awakening_s_room.tscn" id="x_awakening_s_room"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_inverse_hall.tscn" id="x_mirrors_inverse_hall"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/experiment_twin_lab.tscn" id="x_experiment_twin_lab"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/library_archive_vault.tscn" id="x_library_archive_vault"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/decay_rootworks.tscn" id="x_decay_rootworks"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/awakening_bellroom.tscn" id="x_awakening_bellroom"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/decay_greenhouse.tscn" id="x_decay_greenhouse"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/decay_cistern.tscn" id="x_decay_cistern"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/library_clockroom.tscn" id="x_library_clockroom"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/library_reading_cell.tscn" id="x_library_reading_cell"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/experiment_intake.tscn" id="x_experiment_intake"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/experiment_observation.tscn" id="x_experiment_observation"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_gallery.tscn" id="x_mirrors_gallery"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/mirrors_1927.tscn" id="x_mirrors_1927"]
-[ext_resource type="PackedScene" path="res://scenes/rooms/core_ascent.tscn" id="x_core_ascent"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -65,10 +49,6 @@ script = ExtResource("1")
 [node name="Awakening" parent="World" instance=ExtResource("2")]
 
 [node name="AwakeningPassage" parent="World" instance=ExtResource("11")]
-visible = false
-process_mode = 4
-
-[node name="AwakeningSeal" parent="World" instance=ExtResource("12")]
 visible = false
 process_mode = 4
 
@@ -112,10 +92,6 @@ process_mode = 4
 visible = false
 process_mode = 4
 
-[node name="MirrorsDual" parent="World" instance=ExtResource("23")]
-visible = false
-process_mode = 4
-
 [node name="MirrorsUnbroken" parent="World" instance=ExtResource("24")]
 visible = false
 process_mode = 4
@@ -144,19 +120,7 @@ process_mode = 4
 visible = false
 process_mode = 4
 
-[node name="AwakeningCrypt" parent="World" instance=ExtResource("x_awakening_crypt")]
-visible = false
-process_mode = 4
-
-[node name="DecayCatacombs" parent="World" instance=ExtResource("x_decay_catacombs")]
-visible = false
-process_mode = 4
-
 [node name="DecayShildaWall" parent="World" instance=ExtResource("x_decay_shilda_wall")]
-visible = false
-process_mode = 4
-
-[node name="LibraryUpperStacks" parent="World" instance=ExtResource("x_library_upper_stacks")]
 visible = false
 process_mode = 4
 
@@ -165,10 +129,6 @@ visible = false
 process_mode = 4
 
 [node name="ExperimentQuarantine" parent="World" instance=ExtResource("x_experiment_quarantine")]
-visible = false
-process_mode = 4
-
-[node name="ExperimentCoreConduit" parent="World" instance=ExtResource("x_experiment_core_conduit")]
 visible = false
 process_mode = 4
 
@@ -184,30 +144,6 @@ process_mode = 4
 visible = false
 process_mode = 4
 
-[node name="AwakeningBellroom" parent="World" instance=ExtResource("x_awakening_bellroom")]
-visible = false
-process_mode = 4
-
-[node name="DecayRootworks" parent="World" instance=ExtResource("x_decay_rootworks")]
-visible = false
-process_mode = 4
-
-[node name="LibraryArchiveVault" parent="World" instance=ExtResource("x_library_archive_vault")]
-visible = false
-process_mode = 4
-
-[node name="ExperimentTwinLab" parent="World" instance=ExtResource("x_experiment_twin_lab")]
-visible = false
-process_mode = 4
-
-[node name="MirrorsInverseHall" parent="World" instance=ExtResource("x_mirrors_inverse_hall")]
-visible = false
-process_mode = 4
-
-[node name="CoreLastRecord" parent="World" instance=ExtResource("x_core_last_record")]
-visible = false
-process_mode = 4
-
 [node name="AwakeningSRoom" parent="World" instance=ExtResource("x_awakening_s_room")]
 visible = false
 process_mode = 4
@@ -216,23 +152,11 @@ process_mode = 4
 visible = false
 process_mode = 4
 
-[node name="DecayCistern" parent="World" instance=ExtResource("x_decay_cistern")]
-visible = false
-process_mode = 4
-
 [node name="LibraryClockroom" parent="World" instance=ExtResource("x_library_clockroom")]
 visible = false
 process_mode = 4
 
-[node name="LibraryReadingCell" parent="World" instance=ExtResource("x_library_reading_cell")]
-visible = false
-process_mode = 4
-
 [node name="ExperimentIntake" parent="World" instance=ExtResource("x_experiment_intake")]
-visible = false
-process_mode = 4
-
-[node name="ExperimentObservation" parent="World" instance=ExtResource("x_experiment_observation")]
 visible = false
 process_mode = 4
 
@@ -241,10 +165,6 @@ visible = false
 process_mode = 4
 
 [node name="Mirrors1927" parent="World" instance=ExtResource("x_mirrors_1927")]
-visible = false
-process_mode = 4
-
-[node name="CoreAscent" parent="World" instance=ExtResource("x_core_ascent")]
 visible = false
 process_mode = 4
 

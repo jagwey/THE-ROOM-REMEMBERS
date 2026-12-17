@@ -47,14 +47,14 @@ func get_interact_label() -> String:
 
 
 func get_glow_kind() -> StringName:
-	return &"cursed"
+	return &"seal"
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	_glow = maxf(0.0, _glow - delta * 0.8)
 	var pulse := 0.5 + 0.5 * sin(_t * 2.0)
-	_pedestal.modulate = Color(1.0 + 0.28 * pulse + _glow, 1.0 + _glow * 0.6, 1.0 + _glow * 0.7)
+	_pedestal.modulate = Color(1.0 + 0.12 * pulse + _glow * 0.55, 1.0 + 0.12 * pulse + _glow * 0.55, 1.0 + 0.15 * pulse + _glow * 0.65)
 
 
 func _is_danger() -> bool:

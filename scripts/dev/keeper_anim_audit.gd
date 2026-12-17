@@ -110,6 +110,12 @@ func _run() -> void:
 	dm.clear()
 	gs.player_progress_knowledge["vigil_talk_done"] = true
 	root.get_node("PuzzleManager").mark_solved(&"awakening_vigil_trace")
+	## CS01 sinematiği (play_once) ayrılıştan önce oynar; bitmesini bekle.
+	var t0 := Time.get_ticks_msec()
+	while sprite.animation != &"disappear" and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
+		if dm.is_open:
+			dm.clear()
 	check(sprite.animation == &"disappear" and keeper.visible and not keeper.can_interact(), "vigil departure plays on stage and disables interaction")
 	check(keeper.presence == "hidden" and keeper.collision_layer == 0, "departure clears gameplay presence and collision immediately")
 	keeper._face_idle()

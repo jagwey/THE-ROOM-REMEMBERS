@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3 uid="uid://torimon_awakening_passage"]
+[gd_scene load_steps=26 format=3 uid="uid://torimon_awakening_passage"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/mid.png" id="2"]
@@ -11,7 +11,6 @@
 [ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Texture2D" path="res://assets/layers/rubble.png" id="9"]
 [ext_resource type="Texture2D" path="res://assets/layers/vines.png" id="10"]
 [ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="11"]
@@ -60,10 +59,10 @@ atmosphere_bg = "res://assets/backgrounds/decay"
 [node name="default" type="Marker2D" parent="Spawns"]
 position = Vector2(80, 288)
 
-[node name="from_awakening" type="Marker2D" parent="Spawns"]
+[node name="from_awakening_balcony" type="Marker2D" parent="Spawns"]
 position = Vector2(80, 288)
 
-[node name="from_seal" type="Marker2D" parent="Spawns"]
+[node name="from_awakening_vigil" type="Marker2D" parent="Spawns"]
 position = Vector2(1410, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
@@ -182,8 +181,8 @@ collision_mask = 0
 monitoring = false
 monitorable = true
 script = ExtResource("5")
-target_room_id = &"awakening"
-target_spawn_id = &"from_passage"
+target_room_id = &"awakening_balcony"
+target_spawn_id = &"from_awakening_passage"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ExitToAwakening"]
 shape = SubResource("TransitionHit")
@@ -195,15 +194,15 @@ collision_mask = 0
 monitoring = false
 monitorable = true
 script = ExtResource("gated")
-target_room_id = &"awakening_seal"
-target_spawn_id = &"from_passage"
+target_room_id = &"awakening_vigil"
+target_spawn_id = &"from_awakening_passage"
 required_puzzle = &"awakening_passage_rings"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ExitToSeal"]
 shape = SubResource("TransitionHit")
 
 [node name="RiftEchoStone" type="Area2D" parent="Interactive"]
-position = Vector2(420, 272)
+position = Vector2(220, 272)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -214,15 +213,6 @@ echo_id = &"awakening_rift_echo"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/RiftEchoStone"]
 shape = SubResource("TransitionHit")
 
-[node name="RingSign" type="Area2D" parent="Interactive"]
-position = Vector2(340, 288)
-script = ExtResource("lore")
-lore_id = &"passage_ring_sign"
-texture_path = "res://assets/props/curse.png"
-sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Üç halka, üç çentik sayısı. Yankı taşı sırayı fısıldıyor.", "Noroi|Önce halkalarla kilidi açıp sonra bedenimi basamağa bırakmalıyım.")
-repeat_line = "Noroi|Önce yankı, sonra halkalar. Sonra basamak."
-
 [node name="RingShrine" type="Node2D" parent="Interactive"]
 script = ExtResource("shrine")
 puzzle_id = &"awakening_passage_rings"
@@ -231,7 +221,7 @@ fail_line = "Halkalar tutmadı. Yankının sırasını baştan denemeliyim."
 success_line = "Halkalar yerine oturdu. Geçidin kilidi çözüldü."
 
 [node name="Ring4" type="Area2D" parent="Interactive/RingShrine"]
-position = Vector2(500, 288)
+position = Vector2(380, 288)
 script = ExtResource("step")
 step_id = "4"
 label = "Halka: dört çentik"
@@ -240,7 +230,7 @@ sprite_scale = 0.5
 pips = 4
 
 [node name="Ring1" type="Area2D" parent="Interactive/RingShrine"]
-position = Vector2(575, 288)
+position = Vector2(520, 288)
 script = ExtResource("step")
 step_id = "1"
 label = "Halka: bir çentik"
@@ -249,7 +239,7 @@ sprite_scale = 0.5
 pips = 1
 
 [node name="Ring3" type="Area2D" parent="Interactive/RingShrine"]
-position = Vector2(650, 288)
+position = Vector2(660, 288)
 script = ExtResource("step")
 step_id = "3"
 label = "Halka: üç çentik"

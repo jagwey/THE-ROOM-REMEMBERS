@@ -513,6 +513,7 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 	GameState.hearts = clampi(_int_of(data.get("hearts", GameState.max_hearts), GameState.max_hearts), 1, GameState.max_hearts)
 	GameState.hearts_changed.emit(GameState.hearts, GameState.max_hearts)
 	_restore_curse(data)
+	_migrate_retired_rooms()
 	_migrate_soul_slash_for_late_rooms()
 	_migrate_shelf_order_for_late_rooms()
 	_migrate_side_room_puzzles_for_late_rooms()
@@ -526,6 +527,39 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 		CorpseManager.rebuild_world_corpses()
 	GameState.knowledge_changed.emit(&"world")
 	return true
+
+
+## Paket B göçü (47 → 36 oda): emekli oda id'leri sessizce yerine geçen odaya yönlenir
+## (RoomManager.RETIRED_ROOM_FALLBACK). Konum/checkpoint, oda kurulunca yeni odanın varsayılanına çekilir.
+## Idempotent: emekli id kalmayınca hiçbir şey değiştirmez.
+func _migrate_retired_rooms() -> void:
+	var life := GameState.character_current_life_knowledge
+	var moved := false
+	for key in ["room", "checkpoint_room"]:
+		var rid := StringName(str(life.get(key, "")))
+		if rid != &"" and RoomManager.is_retired_room(rid):
+			life[key] = RoomManager.resolve_room_id(rid)
+			moved = true
+	if moved:
+		life["spawn_id"] = &"default"
+		life["retired_room_migrated"] = true
+	var resume: Variant = life.get("resume", null)
+	if resume is Dictionary and RoomManager.is_retired_room(str((resume as Dictionary).get("room", ""))):
+		life.erase("resume")
+	var visited: Variant = GameState.player_progress_knowledge.get("rooms_visited", null)
+	if visited is Array:
+		var out: Array = []
+		for v in visited:
+			var r := String(RoomManager.resolve_room_id(StringName(String(v))))
+			if not out.has(r):
+				out.append(r)
+		GameState.player_progress_knowledge["rooms_visited"] = out
+	var seals: Array[StringName] = []
+	for id in GameState.discovered_seals:
+		var r := RoomManager.resolve_room_id(id)
+		if not seals.has(r):
+			seals.append(r)
+	GameState.discovered_seals = seals
 
 
 ## Faz 3 göçü: Ruh Kesimi artık deney hücrelerinden önce verilir. Eski kayıt library_forbidden_wing'den
@@ -549,7 +583,7 @@ func _migrate_shelf_order_for_late_rooms() -> void:
 	var life := GameState.character_current_life_knowledge
 	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
 	var idx := RoomManager.progress_depth(room_id)
-	if idx > RoomManager.progress_depth("library_upper_stacks"):
+	if idx > RoomManager.progress_depth("library_page"):
 		(puzzles as Dictionary)["library_shelf_order"] = true
 
 
@@ -658,7 +692,7 @@ func _deserialize_progress(raw: Variant) -> Dictionary:
 	if typeof(raw) == TYPE_DICTIONARY:
 		for k in (raw as Dictionary).keys():
 			base[k] = raw[k]
-	for key in ["rooms_visited", "journal_notes", "echoes_seen", "endings_seen", "lore_seen"]:
+	for key in ["rooms_visited", "journal_notes", "echoes_seen", "endings_seen", "lore_seen", "s_diary_pages"]:
 		_coerce_container(base, key, true)
 	for key in ["memory_codes", "memory_code_life", "shilda_trust", "partial_puzzles"]:
 		_coerce_container(base, key, false)
@@ -771,7 +805,7 @@ func _restore_curse(data: Dictionary) -> void:
 	var life := GameState.character_current_life_knowledge
 	var value := _float_of(data.get("curse", life.get("curse", 0.0)))
 	var shown: Variant = life.get("curse_visible", GameState.player_progress_knowledge.get("curse_indicator_seen", false))
-	CurseManager.visible_meter = (shown is bool and shown) or value >= CurseManager.BAND_FIRST_SIGNS
+	CurseManager.visible_meter = (shown is bool and shown) or value > 0.0
 	CurseManager.restore_curse(value)
 	sync_curse_feedback()
 

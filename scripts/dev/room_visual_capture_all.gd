@@ -1,5 +1,5 @@
 extends SceneTree
-## 47 odanın tamamı: ekran görüntüsü — görüntülü (headless DEĞİL). TORIMON_TEST=1 ile çalıştır (qa kaydı).
+## Paket B+ 31 odanın tamamı: ekran görüntüsü — görüntülü (headless DEĞİL). TORIMON_TEST=1 ile çalıştır (qa kaydı).
 ## TORIMON_TEST=1 godot --path . -s res://scripts/dev/room_visual_capture_all.gd -- <çıktı_klasörü> [oda1,oda2]
 
 
@@ -21,7 +21,10 @@ func _run() -> void:
 	var dm := root.get_node("DialogueManager")
 	var gate := root.get_node("UiGate")
 	var rooms: Node = root.get_node("RoomManager")
+	if rooms.ROOM_ORDER.size() != 31:
+		push_error("room_visual_capture_all: Paket B+ 31 oda bekleniyor, ROOM_ORDER=%d" % rooms.ROOM_ORDER.size())
 	var idx := 0
+	var shots := 0
 	for id in rooms.ROOM_ORDER:
 		idx += 1
 		if not only.is_empty() and not only.has(String(id)):
@@ -36,4 +39,6 @@ func _run() -> void:
 		var path := out_abs.path_join("%02d_%s.png" % [idx, String(id)])
 		img.save_png(path)
 		print("SHOT ", path, " ", img.get_size())
+		shots += 1
+	print("CAPTURE DONE shots=%d / rooms=%d" % [shots, rooms.ROOM_ORDER.size()])
 	quit()

@@ -12,6 +12,10 @@ signal story_flag_changed(id: StringName, value: bool)
 const MAX_HEARTS := 3
 const DEFAULT_CHECKPOINT := Vector2(120, 280)
 const SEAL_CODE := "725"
+## S.'nin günlüğü: toplam sayfa sayısı (S.'nin Odası / zaman çizelgesi).
+const S_DIARY_TOTAL := 5
+## Eski kayıt göçü: bu hafıza bulmacaları çözülmüşse ilgili günlük sayfası okunmuş sayılır.
+const S_DIARY_LEGACY_PUZZLES := ["memory_uyanis", "memory_decay", "memory_kutuphane", "memory_deney", "memory_aynalar"]
 
 ## Oyuncu meta bilgisi (ölümler arası kalır).
 var player_progress_knowledge: Dictionary = {
@@ -464,3 +468,85 @@ func add_vigil_trust(delta: int) -> void:
 
 func get_vigil_trust() -> int:
 	return int(player_progress_knowledge.get("vigil_trust", 0))
+
+
+## Yetenek açık mı (ör. &"ability_shadow_dash", &"ability_soul_slash").
+func has_ability(id: StringName) -> bool:
+	return bool(player_progress_knowledge.get(String(id), false))
+
+
+# --- S.'nin günlüğü --------------------------------------------------------------
+
+## Okunan sayfa id'leri (String). Eski kayıtlar: çözülmüş memory_* bulmacaları sessizce sayfaya çevrilir.
+func _s_diary_pages() -> Array:
+	var pages: Variant = player_progress_knowledge.get("s_diary_pages", null)
+	if not pages is Array:
+		pages = []
+		player_progress_knowledge["s_diary_pages"] = pages
+	var arr: Array = pages
+	if not bool(player_progress_knowledge.get("s_diary_migrated", false)):
+		player_progress_knowledge["s_diary_migrated"] = true
+		var solved: Dictionary = world_memory_state.get("puzzles", {})
+		for pid in S_DIARY_LEGACY_PUZZLES:
+			if bool(solved.get(pid, false)) and not arr.has(pid):
+				arr.append(pid)
+	return arr
+
+
+func mark_s_diary_read(page_id: String) -> void:
+	if page_id == "":
+		return
+	var arr := _s_diary_pages()
+	if arr.has(page_id):
+		return
+	arr.append(page_id)
+	knowledge_changed.emit(&"progress")
+
+
+func get_s_diary_count() -> int:
+	return mini(_s_diary_pages().size(), S_DIARY_TOTAL)
+
+
+# --- Zaman çizelgesi (günlük) ------------------------------------------------------
+
+func _visited(room_id: String) -> bool:
+	return (player_progress_knowledge.get("rooms_visited", []) as Array).has(room_id)
+
+
+## Dört dönem: {year, title, body, unlocked}. Kilitli girişlerin gövdesi UI'da gizlenebilir.
+func get_timeline_entries() -> Array:
+	var diary := get_s_diary_count()
+	var visited: int = (player_progress_knowledge.get("rooms_visited", []) as Array).size()
+	var deaths := int(player_progress_knowledge.get("deaths", 0))
+	var total_rooms: int = RoomManager.PROGRESS_ORDER.size()
+	var now_body := "%d/%d odayı gördün. %d kez öldün; oda hepsini hatırlıyor." % [mini(visited, total_rooms), total_rooms, deaths]
+	if diary > 0:
+		now_body += " S.'nin günlüğünden %d/%d sayfa okudun." % [diary, S_DIARY_TOTAL]
+	if has_story_flag(&"game_completed"):
+		now_body += " Mühür kırıldı; kapılar açık."
+	return [
+		{
+			"year": "1921",
+			"title": "Araştırma Başlangıcı",
+			"body": "Tesis kuruldu. Genç bir araştırmacı, S., ilk notlarını tuttu: hafıza bir odaya kaydedilebilir mi?",
+			"unlocked": diary > 0 or has_story_flag(&"shilda_past_discovered") or _visited("library_reading_cell"),
+		},
+		{
+			"year": "1927",
+			"title": "17 Haziran, 03:14 — Mühür Gecesi",
+			"body": "Saatler aynı dakikada durdu. Mühür kapandı; içeridekiler o geceyi sonsuza dek yaşamaya başladı.",
+			"unlocked": bool(player_progress_knowledge.get("pocket_watch_seen", false)) or _visited("library_clockroom") or _visited("mirrors_1927"),
+		},
+		{
+			"year": "1995",
+			"title": "Denek 14: Noroi",
+			"body": "Yeni bir denek kayda geçti. Göğsüne bir kıymık yerleştirildi; ölüm onu her seferinde geri getirecekti.",
+			"unlocked": _visited("experiment_cells") or _visited("experiment_intake") or has_story_flag(&"dimension_origin_discovered"),
+		},
+		{
+			"year": "BUGÜN · 03:14",
+			"title": "Oda Hatırlıyor",
+			"body": now_body,
+			"unlocked": true,
+		},
+	]

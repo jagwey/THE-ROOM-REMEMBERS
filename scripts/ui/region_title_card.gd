@@ -20,12 +20,13 @@ static func region_name(region_id: String) -> String:
 
 ## Bölge ve mühür aynı şeridi paylaşır. Kapı kapalıyken sıra ve süre korunur.
 const TitleCardStyle := preload("res://scripts/ui/title_card_style.gd")
-const WIDTH := 440.0
-const HEIGHT := 48.0
-const MAX_CARD_HEIGHT := 64.0
-const FADE_IN := 0.28
-const HOLD := 2.15
-const FADE_OUT := 0.42
+const WIDTH := 380.0
+const HEIGHT := 42.0
+const MAX_CARD_HEIGHT := 58.0
+const REGION_TOP := 46.0
+const FADE_IN := 0.22
+const HOLD := 1.66
+const FADE_OUT := 0.32
 static var instance: CanvasLayer
 
 var _container: Control
@@ -87,12 +88,18 @@ func _remove_region() -> void:
 		_elapsed = 0.0
 	_queue.erase(_container)
 	_container.hide()
+	_container.position.y = -HEIGHT
 	_region = ""
 
 
 func display_card(region_id: String) -> void:
 	if not REGION_CARDS.has(region_id) or _region == region_id:
 		return
+	var announced: Array = GameState.player_progress_knowledge.get("regions_announced", [])
+	if announced.has(region_id):
+		return
+	announced.append(region_id)
+	GameState.player_progress_knowledge["regions_announced"] = announced
 	_remove_region()
 	_region = region_id
 	_title_label.text = REGION_CARDS[region_id]["title"]
@@ -145,11 +152,15 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_hud):
 		_hud = get_tree().get_first_node_in_group("hud") as CanvasLayer
 	var rect := get_viewport().get_visible_rect()
-	var top := 96.0
-	if _hud and _hud.has_method("notification_top"):
+	var card := _queue[0]
+	var top := REGION_TOP
+	if card == _container:
+		if _hud and _hud.safe_area != null:
+			rect = _hud.safe_area.get_global_rect()
+		top = maxf(REGION_TOP, _hud.notification_top()) if (_hud and _hud.has_method("notification_top")) else REGION_TOP
+	elif _hud and _hud.has_method("notification_top"):
 		rect = _hud.safe_area.get_global_rect()
 		top = _hud.notification_top()
-	var card := _queue[0]
 	if _elapsed == 0.0 and card == _container:
 		AudioManager.stinger(&"discovery")
 	_elapsed += delta

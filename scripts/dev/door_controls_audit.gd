@@ -103,18 +103,18 @@ func _run() -> void:
 		hud = get_first_node_in_group("hud")
 	check(hud != null, "HUD present")
 
-	## 1) Kritik kullanıcı yolu: balkon → ODA 03 mahzen
+	## 1) Kritik kullanıcı yolu (Paket B): balkon → Ses Geçidi
 	pm.mark_solved(&"awakening_balcony_crossed")
-	await _travel_and_assert(rm, gate, hud, player, &"awakening_balcony", &"awakening_crypt", &"from_awakening_balcony")
+	await _travel_and_assert(rm, gate, hud, player, &"awakening_balcony", &"awakening_passage", &"from_awakening_balcony")
 
 	## 2) Bölgeler arası birkaç kapı (gerçek hedef id'leri)
 	var routes: Array = [
-		[&"awakening", &"awakening_passage"],
-		[&"awakening_passage", &"awakening_seal"],
 		[&"awakening", &"awakening_balcony"],
-		[&"decay_vines", &"decay_catacombs"],
+		[&"awakening_passage", &"awakening_vigil"],
+		[&"awakening_vigil", &"decay_vines"],
+		[&"decay_vines", &"decay_weight"],
 		[&"decay_greenhouse", &"decay_shilda_wall"],
-		[&"library_page", &"library_upper_stacks"],
+		[&"library_page", &"library_forbidden_wing"],
 		[&"experiment_authority", &"experiment_quarantine"],
 		[&"mirrors_unbroken", &"mirrors_labyrinth"],
 		[&"core_seal_chamber", &"core_memory_vault"],
@@ -133,12 +133,12 @@ func _run() -> void:
 		await _travel_and_assert(rm, gate, hud, player, from_id, to_id)
 
 	## 3) enter_room doğrudan (kapısız) sonrası da HUD sağlam
-	rm.enter_room(&"awakening_crypt", &"default", false)
+	rm.enter_room(&"awakening_s_room", &"default", false)
 	await create_timer(0.2).timeout
 	root.get_node("DialogueManager").clear()
 	gate.set_story(false)
 	load("res://scripts/world/room_transition.gd").reset_transition_lock()
-	_assert_controls_free(gate, hud, "direct enter awakening_crypt")
+	_assert_controls_free(gate, hud, "direct enter awakening_s_room")
 
 	print("DOOR_CTRL rooms_checked=", ",".join(checked_rooms))
 	print("DOOR_CTRL_AUDIT failures=", failures)

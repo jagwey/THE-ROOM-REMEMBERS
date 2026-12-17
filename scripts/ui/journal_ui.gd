@@ -28,8 +28,9 @@ var _reading_section: String = "gunluk"
 var _menu_content: Control
 var _entries: Array = []
 var _selected_index: int = -1
-## İzler sekmesinde listenin başındaki sayaç satırı (düğme değil) -> düğme indeksleri bu kadar kayar.
 var _list_offset: int = 0
+var _hint_next_btn: Button
+var _hint_override_by_room: Dictionary = {}
 
 ## Ceset dönüşümü iz türlerinin Türkçe adları; bilinmeyen tür "İz".
 const TRACE_KIND_TR := {"flower": "Çiçek İzi", "silhouette": "Silüet İzi", "stain": "Leke İzi"}
@@ -71,9 +72,21 @@ func _ready() -> void:
 		tab.add_theme_color_override("font_disabled_color", Palette.IVORY)
 	map_view.visible = false
 	tab_menu.hide()
+	## 3 sade sekme: Günlük · Harita · Menü (Notlar ve İzler düğümleri gizli tutulur, silinmez).
+	tab_notlar.visible = false
+	tab_izler.visible = false
+	_hint_next_btn = Button.new()
+	_hint_next_btn.name = "NextHintBtn"
+	_hint_next_btn.text = "Sonraki İpucu"
+	_hint_next_btn.custom_minimum_size = Vector2(0, 28.0)
+	_hint_next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	GothicModalPanel.style_button(_hint_next_btn, UiTheme.HINT)
+	_hint_next_btn.pressed.connect(_on_reveal_next_hint)
+	_hint_next_btn.hide()
+	right_page.add_child(_hint_next_btn)
 	tab_gunluk.pressed.connect(func(): _show_section("gunluk"))
-	tab_notlar.pressed.connect(func(): _show_section("notlar"))
-	tab_izler.pressed.connect(func(): _show_section("izler"))
+	tab_notlar.pressed.connect(func(): _show_section("gunluk"))
+	tab_izler.pressed.connect(func(): _show_section("gunluk"))
 	tab_harita.pressed.connect(func(): _show_section("harita"))
 	tab_menu.pressed.connect(show_menu_page)
 	btn_close.pressed.connect(close_journal)
@@ -163,6 +176,8 @@ func toggle_journal() -> void:
 
 
 func _show_section(section: String) -> void:
+	if section in ["notlar", "izler"]:
+		section = "gunluk"
 	_section = section
 	var is_menu := section == "menu"
 	if _menu_content:
@@ -175,7 +190,8 @@ func _show_section(section: String) -> void:
 		return
 	_reading_section = section
 	if section != "harita":
-		GameState.journal_mark_seen(section) ## sekme açıldı: "yeni" rozeti söner
+		for sec in ["gunluk", "notlar", "izler"]:
+			GameState.journal_mark_seen(sec) ## birleşik sekme açıldı: "yeni" rozeti söner
 	_highlight_tabs()
 	var is_map := section == "harita"
 	map_view.visible = is_map
@@ -184,37 +200,183 @@ func _show_section(section: String) -> void:
 	if is_map:
 		map_view.refresh()
 		return
-	var label := "Günlük"
-	match section:
-		"notlar":
-			label = "Notlar"
-		"izler":
-			label = "İzler"
-		_:
-			label = "Günlük"
-	list_title.text = label
+	list_title.text = "Günlük"
 	list_title.add_theme_font_size_override("font_size", UiTheme.SPEAKER)
-	_entries = EchoManager.get_notes_for_section(section)
-	if section == "gunluk":
-		var hint: Dictionary = PuzzleManager.journal_hint_for_active_room()
-		if not hint.is_empty():
-			_entries = _entries.duplicate()
-			_entries.push_front(hint)
-	if section == "izler":
-		_entries = _entries.duplicate()
-		_append_world_traces(_entries)
+	_entries = _build_unified_entries()
 	_rebuild_list()
-	if section == "izler":
-		_add_stats_row()
 	scroll.size_flags_vertical = Control.SIZE_FILL if _entries.is_empty() else Control.SIZE_EXPAND_FILL
 	if _entries.is_empty():
 		detail_title.text = ""
 		detail_body.text = ""
+		if _hint_next_btn:
+			_hint_next_btn.hide()
 		empty_label.visible = true
-		empty_label.text = "Sayfa boş.\nHenüz bir yankı yok."
+		empty_label.text = "Sayfa boş.\nHenüz bir kayıt yok."
 		return
 	empty_label.visible = false
 	_on_entry_selected(0)
+
+
+func _build_unified_entries() -> Array:
+	var out: Array = []
+	out.append(_build_room_hint_entry())
+	out.append(_build_timeline_entry())
+	## Birleşik Günlük: gunluk + notlar + izler tek listede, keşif sırasıyla.
+	var _init_guard := EchoManager.get_notes_for_section("gunluk")
+	var _unused := _init_guard.size()
+	var seen_ids: Dictionary = {}
+	var raw_notes: Variant = GameState.player_progress_knowledge.get("journal_notes", [])
+	if raw_notes is Array:
+		for n in raw_notes:
+			if not (n is Dictionary):
+				continue
+			var sec := String(n.get("section", "gunluk"))
+			if sec not in ["gunluk", "notlar", "izler", ""]:
+				continue
+			var eid := String(n.get("evidence_id", ""))
+			if eid != "":
+				if seen_ids.has(eid):
+					continue
+				seen_ids[eid] = true
+			out.append(n)
+	_append_world_traces(out)
+	return out
+
+
+func _active_room_puzzle_id(room_id: StringName) -> StringName:
+	var room := String(room_id)
+	var legacy_map: Variant = PuzzleManager.get("LEGACY_ROOM_DONE")
+	if legacy_map is Dictionary:
+		for legacy in legacy_map.get(room, []):
+			if PuzzleManager.is_solved(StringName(String(legacy))):
+				return &""
+	var room_map: Variant = PuzzleManager.get("ROOM_PUZZLES")
+	if room_map is Dictionary:
+		for candidate in room_map.get(room, []):
+			var pid := StringName(String(candidate))
+			if not PuzzleManager.is_solved(pid):
+				return pid
+	return &""
+
+
+func _hint_text_for_tier(pid: StringName, tier: int) -> String:
+	var h: Dictionary = PuzzleManager.get_hints(pid)
+	match clampi(tier, 1, 3):
+		1:
+			return String(h.get("goal", ""))
+		2:
+			return String(h.get("orientation", ""))
+		_:
+			return String(h.get("explicit", ""))
+
+
+func _build_room_hint_entry() -> Dictionary:
+	var room_id := RoomManager.get_active_room_id()
+	var room_key := String(room_id)
+	var pid := _active_room_puzzle_id(room_id)
+	if pid == &"":
+		return {
+			"kind": "room_hint",
+			"title": "Bu Oda · İpucu",
+			"body": "Bu odadaki düzenekler tamamlandı. İlerleyebilir ya da Harita sekmesinden başka bir odaya geçebilirsin.",
+			"tier": 3,
+			"has_puzzle": false,
+		}
+	var tier := 1
+	if PuzzleManager.has_method("get_hint_tier_for_room"):
+		tier = clampi(int(PuzzleManager.call("get_hint_tier_for_room", room_id)), 1, 3)
+	else:
+		var visits: Variant = GameState.player_progress_knowledge.get("hint_visits", {})
+		if visits is Dictionary:
+			tier = clampi(int((visits as Dictionary).get(room_key, 1)), 1, 3)
+	var body := ""
+	if _hint_override_by_room.has(room_key):
+		var ov: Dictionary = _hint_override_by_room[room_key]
+		if int(ov.get("tier", 0)) >= tier and String(ov.get("body", "")) != "":
+			tier = clampi(int(ov.get("tier", tier)), 1, 3)
+			body = String(ov.get("body", ""))
+	if body == "":
+		body = _hint_text_for_tier(pid, tier)
+	var tier_label := "Çözüm (3/3)" if tier >= 3 else "Kademe %d/3" % tier
+	return {
+		"kind": "room_hint",
+		"title": "Bu Oda · İpucu",
+		"body": "[b]%s[/b]\n%s" % [tier_label, body],
+		"tier": tier,
+		"has_puzzle": true,
+	}
+
+
+func _on_reveal_next_hint() -> void:
+	AudioManager.play_sfx(&"ui_click", -6.0)
+	var room_id := RoomManager.get_active_room_id()
+	var room_key := String(room_id)
+	var pid := _active_room_puzzle_id(room_id)
+	if pid == &"":
+		return
+	var next_tier := 2
+	var next_body := ""
+	if PuzzleManager.has_method("reveal_next_hint_tier"):
+		var res: Variant = PuzzleManager.call("reveal_next_hint_tier", room_id)
+		if res is Dictionary and not (res as Dictionary).is_empty():
+			var d := res as Dictionary
+			next_tier = clampi(int(d.get("tier", next_tier)), 1, 3)
+			next_body = String(d.get("body", d.get("text", d.get("hint", ""))))
+	else:
+		var visits: Dictionary = GameState.player_progress_knowledge.get("hint_visits", {})
+		var cur := clampi(int(visits.get(room_key, 1)), 1, 3)
+		next_tier = mini(cur + 1, 3)
+		visits[room_key] = next_tier
+		GameState.player_progress_knowledge["hint_visits"] = visits
+		next_body = _hint_text_for_tier(pid, next_tier)
+	if next_body == "":
+		next_body = _hint_text_for_tier(pid, next_tier)
+	_hint_override_by_room[room_key] = {"tier": next_tier, "body": next_body}
+	if not _entries.is_empty():
+		_entries[0] = _build_room_hint_entry()
+		_on_entry_selected(0)
+
+
+func _build_timeline_entry() -> Dictionary:
+	var blocks := PackedStringArray()
+	if GameState.has_method("get_timeline_entries"):
+		var raw: Variant = GameState.call("get_timeline_entries")
+		if raw is Array:
+			for item in raw:
+				if item is Dictionary:
+					var d := item as Dictionary
+					var yr := String(d.get("year", d.get("era", d.get("date", "")))).strip_edges()
+					var ttl := String(d.get("title", "")).strip_edges()
+					var txt := String(d.get("body", d.get("text", d.get("summary", d.get("desc", ""))))).strip_edges()
+					var unlocked := bool(d.get("unlocked", d.get("discovered", true)))
+					var head := yr
+					if ttl != "":
+						head = ("%s · %s" % [yr, ttl]) if yr != "" else ttl
+					if not unlocked:
+						blocks.append("[b]%s[/b]\n%s" % [head if head != "" else "???", txt if txt != "" else "Henüz açılmadı."])
+					elif head != "" and txt != "":
+						blocks.append("[b]%s[/b]\n%s" % [head, txt])
+					elif head != "":
+						blocks.append("[b]%s[/b]" % head)
+					elif txt != "":
+						blocks.append(txt)
+				elif item is String and not String(item).strip_edges().is_empty():
+					blocks.append(String(item).strip_edges())
+	if blocks.is_empty():
+		var ev: Dictionary = GameState.player_progress_knowledge.get("evidence", {})
+		var s1921 := "Ekim 1921. S. tesiste yardımcı olarak göreve başladı." if MemoryShrineScript.has_memory("uyanis") else "İlk kayıtlar hâlâ karanlıkta."
+		var s1927 := "Aynalı galeride yansıma koptu; boyut kırıldı." if (MemoryShrineScript.has_memory("aynalar") or PuzzleManager.is_solved(&"mirrors_1927_walk") or GameState.has_story_flag(&"dimension_origin_discovered")) else "Durmuş saatlerin ve kırık aynaların yılı."
+		var s1995 := "Saat dokuzda durdu; arşiv kayıtları mühürlendi." if (ev.has("ev_clock_1995") or PuzzleManager.is_solved(&"library_clockroom")) else "Saatlerde işaretli ama izi henüz tam değil."
+		var stoday := "Noroi bu odada uyandı. Oda her ölümü hatırlıyor."
+		blocks.append("[b]1921[/b]\n" + s1921)
+		blocks.append("[b]1927[/b]\n" + s1927)
+		blocks.append("[b]1995[/b]\n" + s1995)
+		blocks.append("[b]BUGÜN[/b]\n" + stoday)
+	return {
+		"kind": "timeline",
+		"title": "Zaman Çizelgesi",
+		"body": "\n\n".join(blocks),
+	}
 
 
 ## Girdiler sarmalı (autowrap) düğmeler: uzun başlıklar kesilmez, liste kaydırılır.
@@ -279,6 +441,20 @@ func _on_entry_selected(index: int) -> void:
 	detail_title.text = raw_title
 	detail_body.text = raw_body
 	scroll.scroll_vertical = 0
+	if _hint_next_btn != null:
+		var is_hint := String(n.get("kind", "")) == "room_hint" and bool(n.get("has_puzzle", false))
+		_hint_next_btn.visible = is_hint
+		if is_hint:
+			var tier := clampi(int(n.get("tier", 1)), 1, 3)
+			if tier <= 1:
+				_hint_next_btn.text = "Sonraki İpucu (1/3 → 2/3)"
+				_hint_next_btn.disabled = false
+			elif tier == 2:
+				_hint_next_btn.text = "Sonraki İpucu (2/3 → Çözüm)"
+				_hint_next_btn.disabled = false
+			else:
+				_hint_next_btn.text = "Çözüm Açıldı (3/3)"
+				_hint_next_btn.disabled = true
 
 
 func _tab_base_text(id: String) -> String:
@@ -294,7 +470,9 @@ func _highlight_tabs() -> void:
 	for pair in [[tab_gunluk, "gunluk"], [tab_notlar, "notlar"], [tab_izler, "izler"], [tab_harita, "harita"], [tab_menu, "menu"]]:
 		var btn: Button = pair[0]
 		var id: String = pair[1]
-		if id not in ["harita", "menu"]:
+		if id == "gunluk":
+			btn.text = "Günlük" + (" •" if _section != "gunluk" and GameState.journal_any_unseen() else "")
+		elif id not in ["harita", "menu"]:
 			btn.text = _tab_base_text(id) + (" •" if id != _section and GameState.journal_unseen(id) > 0 else "")
 		btn.disabled = id == _section
 

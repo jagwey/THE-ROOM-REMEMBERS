@@ -1,9 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/memory_shrine.gd" id="mem_shrine"]
-[ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="mem_step"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
-[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Script" path="res://scripts/world/ordered_relic.gd" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/dial_puzzle.gd" id="dial"]
 [ext_resource type="Texture2D" path="res://assets/trr_refresh/library/clock_1927.png" id="clock_1927"]
@@ -15,46 +12,25 @@ room_id = &"library_clockroom"
 region_id = &"library"
 room_width = 1280.0
 bg_region = "library"
-checkpoint = Vector2(120, 288)
-default_spawn = Vector2(120, 288)
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
 doors = [{"x": 40.0, "to": "library_witness", "spawn": "from_page"}, {"x": 1240.0, "to": "library_page", "spawn": "from_witness", "req": "library_clockroom", "msg": "Kadranlar doğru saati göstermeli."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(640, 288)
+position = Vector2(600, 288)
 
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Clock1927" type="Area2D" parent="Interactive"]
-position = Vector2(200, 288)
+position = Vector2(250, 288)
 script = ExtResource("relic")
 relic_id = "clock_1927"
 dialogue_room = &"library_clockroom"
 dialogue_set = &"clock_1927"
 evidence_title = "1927 Saati"
-evidence_body = "İlk saatin akrebi üçte durmuş (1927). Cep saatim bu odada altıyı gösteriyor (bugün). Kadran sırası: 1927, 1995, bugün."
-
-[node name="Clock1995" type="Area2D" parent="Interactive"]
-position = Vector2(400, 288)
-script = ExtResource("relic")
-relic_id = "clock_1995"
-needs = "clock_1927"
-dialogue_room = &"library_clockroom"
-dialogue_set = &"clock_1995"
-locked_line = "Önce 1927 saatini dinlemeliyim."
-evidence_title = "1995 Saati"
-evidence_body = "İkinci saatin akrebi dokuzda durmuş (1995). Kadranlar sırayla üç, dokuz, altı."
-
-[node name="ClockDials" type="Node2D" parent="Interactive"]
-position = Vector2(860, 280)
-script = ExtResource("dial")
-puzzle_id = &"library_clock_dials"
-spacing = 150.0
-targets = PackedInt32Array(3, 9, 6)
-labels = PackedStringArray("1927", "1995", "BUGÜN")
-also_solve = PackedStringArray("library_clockroom")
-solved_line = "Kadranlar yerine oturdu. Sayfa kapısı açıldı."
+evidence_body = "İlk saatin akrebi üçte durmuş (1927 → 3). Cep saatim 03:14'te altıyı gösteriyor (03:14 → 6)."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1927"]
 texture_filter = 1
@@ -62,59 +38,27 @@ position = Vector2(0, -37)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("clock_1927")
 
+[node name="Clock1995" type="Area2D" parent="Interactive"]
+position = Vector2(440, 288)
+script = ExtResource("relic")
+relic_id = "clock_1995"
+dialogue_room = &"library_clockroom"
+dialogue_set = &"clock_1995"
+evidence_title = "1995 Saati"
+evidence_body = "İkinci saatin akrebi dokuzda durmuş (1995 → 9). Kadranlar sırayla: 1927 (3), 1995 (9), 03:14 (6)."
+
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1995"]
 texture_filter = 1
 position = Vector2(0, -37)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("clock_1995")
 
-[node name="ClockPendulum" type="Area2D" parent="Interactive"]
-position = Vector2(620, 288)
-script = ExtResource("lore_story")
-lore_id = &"clockroom_pendulum"
-texture_path = "res://assets/props/pocket_watch.png"
-sprite_scale = 0.45
-dialogue_room = &"library_clockroom"
-dialogue_set = &"clock_pendulum"
-repeat_line = "Noroi|Sarkaç tek yöne sarkık. Geri dönemiyor."
-
-[node name="ClockPhoto" type="Area2D" parent="Interactive"]
-position = Vector2(1060, 288)
-script = ExtResource("lore_story")
-lore_id = &"clockroom_photo"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.45
-dialogue_room = &"library_clockroom"
-dialogue_set = &"clock_photo"
-repeat_line = "Noroi|Yüzleri silinmiş bir sıra. Yalnızca defteri tutan elin izi kalmış."
-
-[node name="MemoryFragments" type="Node2D" parent="Interactive"]
-script = ExtResource("mem_shrine")
-memory_id = "kutuphane"
-
-[node name="Step_a" type="Area2D" parent="Interactive/MemoryFragments"]
-position = Vector2(550, 288)
-script = ExtResource("mem_step")
-step_id = "a"
-label = "Kırık Anı Parçası"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.4
-tint = Color(0.85, 0.7, 0.95, 1)
-
-[node name="Step_b" type="Area2D" parent="Interactive/MemoryFragments"]
-position = Vector2(505, 288)
-script = ExtResource("mem_step")
-step_id = "b"
-label = "Kırık Anı Parçası"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.4
-tint = Color(0.85, 0.7, 0.95, 1)
-
-[node name="Step_c" type="Area2D" parent="Interactive/MemoryFragments"]
-position = Vector2(460, 288)
-script = ExtResource("mem_step")
-step_id = "c"
-label = "Kırık Anı Parçası"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.4
-tint = Color(0.85, 0.7, 0.95, 1)
+[node name="ClockDials" type="Node2D" parent="Interactive"]
+position = Vector2(870, 280)
+script = ExtResource("dial")
+puzzle_id = &"library_clock_dials"
+spacing = 175.0
+targets = PackedInt32Array(3, 9, 6)
+labels = PackedStringArray("1927", "1995", "03:14")
+also_solve = PackedStringArray("library_clockroom")
+solved_line = "Kadranlar yerine oturdu. Sayfa kapısı açıldı."

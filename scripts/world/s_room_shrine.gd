@@ -1,8 +1,24 @@
-extends "res://scripts/world/sequence_shrine.gd"
-## S.'nin Odası son rafı: beş Kırık Anı sayfası yıl sırasıyla çevrilir.
-## Çözüm: epilog kaydı (günlük) + Shilda/Noroi "Ortak amaç" konuşması (bir kez) + kalıcı bayrak.
+extends Area2D
+## S.'nin Odası günlük rafı (Dalga 2A sadeleştirme): kilit, sıra bulmacası, canlı-şartı yok.
+## Bir kez dokun → S.'nin 1921–1927 defteri yıl sırasıyla okunur; epilog kaydı + Shilda/Noroi
+## "Ortak amaç" konuşması (bir kez) + kalıcı bayrak.
+
+const LorePointScript := preload("res://scripts/world/lore_point.gd")
 
 const FLAG := "s_room_epilogue"
+const PUZZLE_ID := &"awakening_s_room"
+const EVIDENCE_ID := "ev_s_room_epilogue"
+const EVIDENCE_TITLE := "S.'nin Defteri (1921–1927)"
+const EVIDENCE_BODY := "Defter Ekim 1921'de başlar, Haziran 1927'de yarım kalır. Mühür bağı, son satırın kurumadığı gece kuruldu."
+
+## Yıl sırasıyla tam günlük (oyuncu yalnız okur; sıralama bulmacası yok).
+const PAGES := [
+	"Ekim 1921. Görevli bir adı deftere yazdı: kayıt, anahtar, boş defter. Bugün çalışmaya başladım.",
+	"Bahar 1923. Seradaki çürüme benim notlarımda başladı. Sera kapatıldı; çiçeği ben buldum.",
+	"1924–1925. Yasak rafın anahtarını aldım. Eksik deney sayfaları saat odasındaydı.",
+	"1926. Gözlem kayıtlarında yanlış bir sayı buldum. Müdür onu kilit altına aldı.",
+	"Haziran 1927. Galerideki yansımam benden geç kaldı. Bu satırı bitiremeden saat durdu.",
+]
 
 const EXCHANGE := [
 	["Shilda", "İnsanken burası benim odamdı. Defterimi burada tutardım."],
@@ -19,14 +35,58 @@ const AFTER_END := [
 	["Noroi", "Kapılar hâlâ önümüzde."],
 ]
 
+var _busy: bool = false
+
 
 static func done() -> bool:
 	return bool(GameState.player_progress_knowledge.get(FLAG, false))
 
 
-func _add_evidence() -> void:
-	evidence_title = "S.'nin Defteri (1921–1927)"
-	super._add_evidence()
+func _ready() -> void:
+	collision_layer = 8
+	collision_mask = 0
+	monitoring = false
+	monitorable = true
+	if get_node_or_null("CollisionShape2D") == null:
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(48, 56)
+		cs.shape = rect
+		cs.position = Vector2(0, -20)
+		add_child(cs)
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/props/ledger.png")
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2(0.55, 0.55)
+	spr.position = Vector2(0, -18)
+	spr.modulate = Color(0.95, 0.85, 0.7, 1.0)
+	add_child(spr)
+
+
+func get_interact_label() -> String:
+	return "S.'nin Defteri (1921–1927)"
+
+
+func get_glow_kind() -> StringName:
+	return &"memory"
+
+
+func on_interact(_by: Node) -> void:
+	if _busy:
+		return
+	_busy = true
+	for page in PAGES:
+		DialogueManager.say("S.'nin Defteri", String(page))
+	var ok: bool = await DialogueManager.dialogue_finished
+	if ok and is_inside_tree():
+		_finish()
+	_busy = false
+
+
+func _finish() -> void:
+	LorePointScript.record_evidence(EVIDENCE_ID, EVIDENCE_TITLE, EVIDENCE_BODY, "notlar")
+	if not PuzzleManager.is_solved(PUZZLE_ID):
+		PuzzleManager.mark_solved(PUZZLE_ID)
 	if done():
 		return
 	GameState.player_progress_knowledge[FLAG] = true

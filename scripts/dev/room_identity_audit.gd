@@ -1,5 +1,5 @@
 extends SceneTree
-## v1.9 oda kimliği: sıralı sunaklar, yalan ayna, balkon boşluğu, karantina rafı, günlük ipucu.
+## v1.9 oda kimliği (Paket B+): kasa sunağı, Shilda çiçeği, yalan ayna, balkon boşluğu, karantina rafı, günlük ipucu.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/room_identity_audit.gd
 
 var failures := 0
@@ -44,21 +44,20 @@ func _run() -> void:
 	check(String(pm.get_current_hint(&"mirrors_labyrinth_crossed", 2)).contains("kırmızı"), "labyrinth hint names the lie")
 
 	await _enter(&"core_bloom_garden")
-	var bloom: Node = _room(&"core_bloom_garden").find_child("BloomShrine", true, false)
-	var reconcile: Node = _room(&"core_bloom_garden").find_child("Reconcile", true, false)
-	check(bloom != null and reconcile != null, "bloom shrine and flower exist")
-	if bloom:
-		bloom.press("1")
-		check(bloom.get_progress() == 0 and not pm.is_solved(&"core_bloom_order"), "wrong bloom stone resets")
-		bloom.press("4")
-		bloom.press("2")
-		check(bloom.get_progress() == 0 and not pm.is_solved(&"core_bloom_order"), "broken bloom chain resets")
-		pm.set_live(&"core_bloom_weight", true)  # v1.18: taşlar plakada beden ister
-		bloom.press("4")
-		bloom.press("1")
-		bloom.press("2")
-		check(pm.is_solved(&"core_bloom_order"), "4-1-2 wakes the garden")
-	check(String(reconcile.get("requires_puzzle")) == "core_bloom_order", "reconcile waits for the stones")
+	## Paket B: 4-1-2 taş sunağı (BloomShrine) emekli; bahçe Shilda ile kırmızı çiçekte yüzleşmeyle çözülür
+	## (Reconcile → core_bloom_order + final_choice_together). Perde (BloomVeil) Gölge Atılması ister.
+	var groom: Node = _room(&"core_bloom_garden")
+	var reconcile: Node = groom.find_child("Reconcile", true, false)
+	var veil: Node = groom.find_child("BloomVeil", true, false)
+	check(groom.find_child("BloomShrine", true, false) == null, "retired 4-1-2 bloom shrine absent")
+	check(reconcile != null and veil != null, "red flower (Reconcile) and veil exist")
+	if veil:
+		check(String(veil.get("puzzle_id")) == "core_bloom_weight", "veil guards core_bloom_weight")
+	var core_door_ok := false
+	for d in groom.find_children("*", "Area2D", true, false):
+		if d.is_in_group("room_door") and String(d.get("target_room_id")) == "core":
+			core_door_ok = String(d.get("required_puzzle")) == "core_bloom_order"
+	check(core_door_ok, "core door waits for Shilda's choice (core_bloom_order)")
 
 	await _enter(&"core_memory_vault")
 	var vault: Node = _room(&"core_memory_vault").find_child("Vault", true, false)
@@ -73,14 +72,8 @@ func _run() -> void:
 		check(pm.is_solved(&"core_vault_order"), "1927-1995-son opens the vault")
 	check(String(vault.get("requires_puzzle")) == "core_vault_order", "vault lore is gated")
 
-	await _enter(&"library_upper_stacks")
-	var shelf: Node = _room(&"library_upper_stacks").find_child("ShelfShrine", true, false)
-	check(shelf != null and shelf.get_node_or_null("ShelfBridge") == null, "shelf bridge is down until the books")
-	if shelf:
-		shelf.press("ses")
-		shelf.press("muhur")
-		shelf.press("cicek")
-		check(pm.is_solved(&"library_shelf_order") and shelf.get_node_or_null("ShelfBridge") != null, "ses-mühür-çiçek drops the plank")
+	## Paket B: library_upper_stacks (raf sırası) emekli — kayıtlı olmamalı (compat).
+	check(not root.get_node("RoomManager")._rooms.has(&"library_upper_stacks"), "retired shelf room not registered")
 
 	await _enter(&"mirrors_labyrinth")
 	var lab: Node = _room(&"mirrors_labyrinth")
@@ -96,7 +89,7 @@ func _run() -> void:
 
 	await _enter(&"awakening_balcony")
 	var gaps: PackedVector2Array = _room(&"awakening_balcony").get("floor_gaps")
-	check(gaps.size() >= 1 and gaps[0].y - gaps[0].x >= 48.0 and gaps[0].x > 600.0, "balcony floor is broken before the seal", gaps)
+	check(gaps.size() >= 1 and gaps[0].y - gaps[0].x >= 48.0 and gaps[0].x >= 560.0, "balcony floor is broken mid-room (Paket B gap 580..800)", gaps)
 
 	await _enter(&"experiment_quarantine")
 	var q: Node = _room(&"experiment_quarantine")

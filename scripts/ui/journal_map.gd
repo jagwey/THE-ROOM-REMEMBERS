@@ -1,7 +1,6 @@
 class_name JournalMap
 extends Control
 const NookRecordScript := preload("res://scripts/world/nook_record.gd")
-const EchoTrialScript := preload("res://scripts/world/echo_trial.gd")
 const MemoryShrineScript := preload("res://scripts/world/memory_shrine.gd")
 ## "Harita & Mühürler": 6 bölgenin şematik, prosedürel gotik haritası (parşömen üstü koyu mürekkep).
 ## Veri: GameState (rooms_visited, corpses, flags, evidence) + PuzzleManager. Her çizimde taze okunur.
@@ -18,12 +17,8 @@ const REGIONS: Array = [
 	{"id": "mirrors", "seal": &"mirrors_unbroken"},
 	{"id": "core", "seal": &"core_seal"},
 ]
-## Henüz sahnesi olmayabilecek gelecek odalar (yedek liste); asıl kaynak RoomManager.ROOM_TITLES_TR (40 oda).
-const FUTURE_ROOMS: PackedStringArray = [
-	"awakening_balcony", "awakening_crypt", "decay_catacombs", "decay_shilda_wall",
-	"library_upper_stacks", "library_forbidden_wing", "experiment_quarantine",
-	"experiment_core_conduit", "mirrors_labyrinth", "mirrors_shrine", "core_memory_vault", "core_bloom_garden",
-]
+## Emekli odalar çıkarıldı; oda listesi dinamik olarak RoomManager.PROGRESS_ORDER'dan kurulur.
+const FUTURE_ROOMS: PackedStringArray = []
 
 ## Kısayol bayrağı -> bağladığı iki bölge (bayrak adında iki bölge geçmiyorsa).
 const SHORTCUT_LINKS := {
@@ -102,32 +97,13 @@ func refresh() -> void:
 	queue_redraw()
 
 
-## RoomManager.PROGRESS_ORDER sırası + yedek listeler; bölge = ilk "_" öncesi.
+## Oda listesi dinamik olarak RoomManager.PROGRESS_ORDER sırasından kurulur; bölge = ilk "_" öncesi.
 func _collect_rooms() -> void:
 	_rooms_by_region.clear()
 	for r in REGIONS:
 		_rooms_by_region[r["id"]] = []
-	var ids: Array = []
 	for p in RoomManager.PROGRESS_ORDER:
-		ids.append(String(p))
-	var scr := load("res://scripts/main.gd") as GDScript
-	if scr:
-		var consts: Dictionary = scr.get_script_constant_map()
-		if consts.has("ROOM_DEFS"):
-			for k in (consts["ROOM_DEFS"] as Dictionary).keys():
-				if not ids.has(String(k)):
-					ids.append(String(k))
-	for f in RoomManager.ROOM_TITLES_TR.keys():
-		if not ids.has(String(f)):
-			ids.append(String(f))
-	for f in FUTURE_ROOMS:
-		if not ids.has(f):
-			ids.append(f)
-	for id in ids:
-		_add_room(id)
-	# Ziyaret edilmiş ama listede olmayan (ör. yeni eklenen) odalar da görünsün.
-	for v in GameState.player_progress_knowledge.get("rooms_visited", []):
-		_add_room(String(v))
+		_add_room(String(p))
 
 
 func _region_of(room_id: String) -> String:
@@ -223,30 +199,31 @@ func _wrap_words(s: String, size: int, max_w: float) -> PackedStringArray:
 	return lines
 
 
-func _draw_header(flags: Dictionary, ev_count: int, shortcuts: Array, page_w: float, right_x: float) -> float:
+func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_w: float, right_x: float) -> float:
 	var lw := page_w - 24.0
 	var shard1 := bool(flags.get("seal_shard_1", false))
 	var shard2 := bool(flags.get("seal_shard_2", false))
 	var hs := 13
-	var stats := "Kanıt %d    Kısayol %d" % [ev_count, shortcuts.size()]
-	var counters := "Kayıt %d/%d   Sınav %d/%d   Anı %d/%d" % [
-		NookRecordScript.count(), NookRecordScript.TOTAL, EchoTrialScript.count(),
-		EchoTrialScript.TOTAL, MemoryShrineScript.count(), MemoryShrineScript.TOTAL]
-	var cs := hs
-	while cs > 11 and _text_w(counters, cs) > lw:
-		cs -= 1
+	var diary_count := int(GameState.call("get_s_diary_count")) if GameState.has_method("get_s_diary_count") else MemoryShrineScript.count()
+	var row1_text := "Mühür %d/2 · Keşif %d/%d" % [int(shard1) + int(shard2), visited_count, total_rooms]
+	var row2_text := "S.'nin Günlüğü %d/%d" % [diary_count, MemoryShrineScript.TOTAL]
+	var s1 := hs
+	while s1 > 10 and 40.0 + _text_w(row1_text, s1) > lw:
+		s1 -= 1
+	var s2 := hs
+	while s2 > 10 and _text_w(row2_text, s2) > lw:
+		s2 -= 1
 	var title_size := 17
 	while title_size > 11 and _text_w("Harita & Mühürler", title_size, true) > lw:
 		title_size -= 1
-	var lh := maxf(_text_h(hs), 14.0) + 1.0
-	var row_y := _text_h(title_size, true) + 1.0
+	var lh := maxf(_text_h(hs), 14.0) + 2.0
+	var row_y := _text_h(title_size, true) + 2.0
 	_text(Vector2.ZERO, "Harita & Mühürler", title_size, INK, true, "hdr")
 	var cy_seal := row_y + lh * 0.5
 	_diamond(Vector2(7, cy_seal), 6.0, shard1, INK, "hdr")
 	_diamond(Vector2(25, cy_seal), 6.0, shard2, INK, "hdr")
-	_text(Vector2(40, row_y), "Mühür %d/2" % (int(shard1) + int(shard2)), hs, INK, false, "hdr")
-	_text(Vector2(0, row_y + lh), stats, hs, INK, false, "hdr")
-	_text(Vector2(0, row_y + lh * 2.0), counters, cs, GOLD, false, "hdr")
+	_text(Vector2(40, row_y + (lh - _text_h(s1)) * 0.5), row1_text, s1, INK, false, "hdr")
+	_text(Vector2(0, row_y + lh + (lh - _text_h(s2)) * 0.5), row2_text, s2, GOLD, false, "hdr")
 	var lx := right_x + 6.0
 	var th := _text_h(hs)
 	for i in 3:
@@ -274,7 +251,7 @@ func _draw_header(flags: Dictionary, ev_count: int, shortcuts: Array, page_w: fl
 	for line in _wrap_words(tip, 11, size.x - lx):
 		_text(Vector2(lx, ty), line, 11, GOLD, false, "hdr")
 		ty += _text_h(11)
-	return maxf(ty, row_y + lh * 3.0)
+	return maxf(ty, row_y + lh * 2.0)
 
 
 func _draw() -> void:
@@ -285,22 +262,21 @@ func _draw() -> void:
 		debug_rects.clear()
 		# Kitap görselindeki kurdele (2 kat ölçekte), harita alanının dışında.
 		_dbg("ribbon", "ribbon", Rect2(Vector2(512, 6) - position, Vector2(16, 68)))
-	# Yeni ziyaret edilen odalar listeye eklensin.
 	var visited: Array = GameState.player_progress_knowledge.get("rooms_visited", [])
-	for v in visited:
-		_add_room(String(v))
+	var total_rooms := 0
+	var visited_count := 0
+	for reg in REGIONS:
+		var rlist: Array = _rooms_by_region.get(String(reg["id"]), [])
+		total_rooms += rlist.size()
+		for rid in rlist:
+			if visited.has(rid):
+				visited_count += 1
 	var flags: Dictionary = GameState.world_memory_state.get("flags", {})
 	var corpses_by_room: Dictionary = {}
 	for c in GameState.world_memory_state.get("corpses", []):
 		if c is Dictionary:
 			var rid := String(c.get("room", ""))
 			corpses_by_room[rid] = int(corpses_by_room.get(rid, 0)) + 1
-	var evidence: Dictionary = GameState.player_progress_knowledge.get("evidence", {})
-	var ev_count := 0
-	for k in evidence:
-		var e: Variant = evidence[k]
-		if e is Dictionary and bool(e.get("discovered", true)):
-			ev_count += 1
 	var shortcuts: Array = []
 	for k in flags.keys():
 		if (String(k).contains("shortcut") or String(k).begins_with("shortcut_")) and bool(flags[k]):
@@ -315,7 +291,7 @@ func _draw() -> void:
 	var gap_spine := 26.0
 	var page_w := (size.x - gap_spine) * 0.5
 	var right_x := page_w + gap_spine
-	var hdr_bottom := _draw_header(flags, ev_count, shortcuts, page_w, right_x)
+	var hdr_bottom := _draw_header(flags, visited_count, total_rooms, page_w, right_x)
 
 	# --- Bölge ızgarası: sol sayfa 3, sağ sayfa 3 (kurdele ve cilt payı dışında) ---
 	var gy := hdr_bottom + 4.0

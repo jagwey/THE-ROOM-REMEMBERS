@@ -41,25 +41,13 @@ func _run() -> void:
 	dm.clear()
 	gate.set_story(false)
 
-	## Bahçe: ışık noktası sayısı = basılan çiçek sayısı; bulmaca durumu değişmez.
+	## Bahçe (Paket B): 7-2-x çiçek sunağı ve ışık noktası cilası emekli — oda cilası yok,
+	## bahçe kapısı ArchiveDoor eski kayıt için legacy decay_garden_bloom'u tanır (compat).
 	var p = await _enter(rm, "decay_garden")
-	check(p != null, "garden: polish node present")
-	var shrine: Node = p.get_node(p.source_path)
-	await create_timer(0.2).timeout
-	var vis := func() -> int:
-		var n := 0
-		for d in p._dots:
-			if d.visible:
-				n += 1
-		return n
-	check(vis.call() == 0, "garden: no dots before any flower")
-	shrine.press("7")
-	await create_timer(0.2).timeout
-	check(vis.call() == 1, "garden: 1 dot after first flower")
-	shrine.press("2")
-	await create_timer(0.2).timeout
-	check(vis.call() == 2, "garden: 2 dots after second flower")
-	check(not pm.is_solved(&"decay_garden_bloom"), "garden: dots do not solve the puzzle")
+	check(p == null, "garden: retired flower-dot polish absent")
+	var groot: Node = rm._rooms[&"decay_garden"]["root"]
+	var adoor: Node = groot.find_child("ArchiveDoor", true, false)
+	check(adoor != null and String(adoor.get("legacy_puzzle")) == "decay_garden_bloom", "garden: ArchiveDoor keeps legacy decay_garden_bloom for old saves")
 
 	## Sera: gölge saksıdan geçince toprak izi.
 	p = await _enter(rm, "decay_greenhouse")
@@ -69,19 +57,18 @@ func _run() -> void:
 	var shade := Node2D.new()
 	shade.add_to_group("greenhouse_shade")
 	p.get_parent().add_child(shade)
+	## Paket B: sera tek gerçek saksı (PotB @620); ThornA/C emekli.
 	shade.set_meta("kneeling", false)
-	shade.global_position = Vector2(460, 252)
-	await create_timer(0.2).timeout
-	check(p._marked.size() == 0, "greenhouse: walking over a wrong pot leaves no mark")
-	shade.set_meta("kneeling", true)
-	await create_timer(0.2).timeout
-	check(p._marked.size() == 1, "greenhouse: soil mark on the pot the shade passed")
-	shade.global_position = Vector2(300, 252)
-	await create_timer(0.2).timeout
-	check(p._marked.size() == 1, "greenhouse: no mark where the shade has not passed")
 	shade.global_position = Vector2(620, 252)
 	await create_timer(0.2).timeout
-	check(p._marked.size() == 2, "greenhouse: second pot marked")
+	check(p._marked.size() == 0, "greenhouse: walking over the pot without kneeling leaves no mark")
+	shade.set_meta("kneeling", true)
+	shade.global_position = Vector2(300, 252)
+	await create_timer(0.2).timeout
+	check(p._marked.size() == 0, "greenhouse: no mark where there is no pot")
+	shade.global_position = Vector2(620, 252)
+	await create_timer(0.2).timeout
+	check(p._marked.size() == 1, "greenhouse: soil mark on the pot the shade knelt at")
 	shade.queue_free()
 
 	## Galeri: sayaç + yüzler.

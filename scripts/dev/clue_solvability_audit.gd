@@ -287,23 +287,22 @@ func _awakening() -> void:
 			has_rift = true
 	check(has_rift, "passage: RiftEchoStone (awakening_rift_echo) is in the passage room")
 	_hint_reach("awakening_passage", ["awakening_passage_rings"])
-	# --- uyanis muhru 725 ---
-	var echo_catalog: Dictionary = root.get_node("EchoManager")._catalog
-	var telescope: Array = []
-	_echo_parts("balcony_telescope", echo_catalog, telescope)
-	check(_any_match(telescope, "merceğe yedi çentik kazınmış") != "", "seal: balcony telescope gives 7")
-	var crypt := _room_root("awakening_crypt")
-	var tablet := crypt.find_child("RingTablet", true, false)
-	var bed := crypt.find_child("BedMemory", true, false)
-	check(tablet != null and _any_digit(Array(tablet.lines), 2) != "", "seal: crypt tablet gives 2")
-	check(bed != null and _any_digit(Array(bed.lines), 5) != "", "seal: crypt bed memory gives 5")
-	check(_before("awakening_balcony", "awakening_seal") and _before("awakening_crypt", "awakening_seal"), "seal: balcony and crypt clues precede seal in ROOM_ORDER")
-	var seals := _nodes_with("awakening_seal", "story_code")
-	check(seals.size() == 1 and String(seals[0].get("story_code")) == "725", "seal: awakening seal opens with 725")
-	check(echo_catalog["awakening_rift_echo"].get("memory_key") == "awakening_passage", "seal: rift echo stores 314 as the passage code")
-	_hint_reach("awakening_seal", ["awakening_memory_code"])
-	var recall := _source_literals("res://scripts/world/awakening_seal_echo_recall.gd")
-	check(_any_seq([recall], [7, 2, 5]) == "" and not recall.contains("725") and not recall.contains("7-2-5"), "seal: alcove gives directions without revealing the code")
+	# --- Paket B: uyanis muhru 7-2-5 ve kripta emekli ---
+	_retired_code_rooms(["awakening_seal", "awakening_crypt"], ["725", "7-2-5"])
+
+
+## Emekli bulmaca odalari aktif zincirde degil; eski kodlar aktif odalarda muhur olarak yasamaz.
+func _retired_code_rooms(rids: Array, codes: Array) -> void:
+	var rm := root.get_node("RoomManager")
+	for rid in rids:
+		check(not rm.ROOM_ORDER.has(StringName(rid)) and _room_root(rid) == null, "Paket B: %s retired (not in ROOM_ORDER, no room root)" % rid)
+	var live: Array = []
+	for rid in rm.ROOM_ORDER:
+		for n in _nodes_with(String(rid), "story_code"):
+			var c := String(n.get("story_code"))
+			if c in codes or c.replace("-", "") in codes:
+				live.append("%s:%s" % [String(rid), c])
+	check(live.is_empty(), "Paket B: retired codes %s not used by any active seal" % str(codes), live)
 
 
 func _witness() -> void:
@@ -341,65 +340,35 @@ func _clockroom() -> void:
 	var targets: PackedInt32Array = dials[0].get("targets")
 	var labels: PackedStringArray = dials[0].get("labels")
 	check(Array(targets) == [3, 9, 6], "clockroom: dial targets 3,9,6", str(targets))
-	check(Array(labels) == ["1927", "1995", "BUGÜN"], "clockroom: dial order labels 1927,1995,BUGÜN", str(labels))
+	check(Array(labels) == ["1927", "1995", "03:14"], "clockroom: dial order labels 1927,1995,03:14", str(labels))
 	var parts := _parts("library_clockroom")
-	var rule := _any_seq(parts, [3, 9, 6])
+	# "03:14" etiket olarak geciyor; rakamlari sira tespitine karismasin.
+	var rule := _any_seq(parts.map(func(x): return String(x).replace("03:14", "")), [3, 9, 6])
 	check(rule != "", "clockroom: a clue states dial sequence 3,9,6 in order", rule)
-	check(_any_match(parts, "kadran sırası: 1927, 1995, bugün") != "", "clockroom: clue states dial order 1927, 1995, bugün")
+	check(_any_match(parts, "1927, 1995 ve 03:14 sırasını") != "", "clockroom: clue states dial order 1927, 1995, 03:14")
 	check(_any_match(parts, "1927[^.\\n]*üç|üç[^.\\n]*1927") != "", "clockroom: 1927 clock text gives 3")
 	check(_any_match(parts, "1995[^.\\n]*dokuz|dokuz[^.\\n]*1995") != "", "clockroom: 1995 clock text gives 9")
-	check(_any_match(parts, "altı[^.\\n]*bugün|bugün[^.\\n]*altı") != "", "clockroom: today's pocket watch gives 6")
+	check(_any_match(parts, "03:14[^.\\n]*altı") != "", "clockroom: 03:14 pocket watch gives 6")
 	_hint_reach("library_clockroom", ["library_clock_dials", "library_clockroom"])
 
 
 func _catacombs() -> void:
-	var syms: Array = []
-	for n in _nodes_with("decay_catacombs", "symbol_text"):
-		if String(n.get("code_group")) == "catacomb":
-			syms.append(n)
-	syms.sort_custom(func(a, b): return (a as Node2D).position.x < (b as Node2D).position.x)
-	var code := ""
-	for s in syms:
-		code += String(s.get("symbol_text"))
-	check(code == "586", "catacombs: symbols read left to right give 586", code)
-	var seals := _nodes_with("decay_catacombs", "story_code")
-	check(seals.size() == 1 and String(seals[0].get("story_code")) == "586", "catacombs: seal code is 586")
-	var parts := _parts("decay_catacombs")
-	check(_any_seq(parts, [5, 8, 6]) != "", "catacombs: reveal line spells 5,8,6 in order")
-	check(_any_match(parts, "çiçekli bir beden fener gibi yanar") != "", "catacombs: warning says flower corpse burns like a lantern")
-	check(_any_match(parts, "ölülerin ışığı") != "", "catacombs: warning says the dead's light shows the way")
-	var flower_src := false
-	for n in _nodes_with("decay_catacombs", "memory_code_key"):
-		flower_src = true
-	check(_room_root("decay_catacombs").find_child("FlowerSource", true, false) != null, "catacombs: FlowerSource present so flower corpse is attainable")
-	for pid in ["decay_catacomb_seal"]:
-		var t := _hint_text(pid).to_lower()
-		check(("çiçekli ceset" in t or "ölülerin ışığ" in t) and ("ışığ" in t or "yanar" in t or "ceset" in t), "catacombs: HINTS[%s] mentions flower-corpse light" % pid, t)
-	_hint_reach("decay_catacombs", ["decay_catacomb_seal"])
+	# Paket B: yeraltı mezarlığı (5-8-6) emekli.
+	_retired_code_rooms(["decay_catacombs"], ["586", "5-8-6"])
 
 
 func _garden() -> void:
+	# Paket B: bahçe 7-2-9 çiçek sırası kaldırıldı; kapı Shilda ile konuşunca açılır.
 	var shrines := _nodes_with("decay_garden", "order")
-	check(shrines.size() >= 1, "garden: bloom shrine found")
-	if shrines.size() < 1:
-		return
-	var order: PackedStringArray = shrines[0].get("order")
-	check(",".join(order) == "7,2,9", "garden: bloom order is 7,2,9", ",".join(order))
-	var petals := {}
-	for n in _nodes_with("decay_garden", "symbol_text"):
-		petals[String(n.get("symbol_text"))] = true
-	for d in ["7", "2", "9"]:
-		check(petals.has(d), "garden: petal count symbol %s exists (read by corpse light)" % d)
-	var gh := _parts("decay_greenhouse")
-	var line := _any_seq(gh, [7, 2, 9])
-	check(line != "", "garden: greenhouse inscription states 7,2,9 in order", line)
-	check(_any_match(gh, "yedi yaprak") != "" and _any_match(gh, "dokuz damla") != "", "garden: inscription ties 7 to petals and 9 to drops")
-	check(_before("decay_greenhouse", "decay_garden"), "garden: greenhouse precedes garden")
-	var t := _hint_text("decay_garden_bloom").to_lower()
-	check("yaprak" in t and "sera" in t, "garden: hint sends player to greenhouse glass and petal counts", t)
-	_hint_reach("decay_garden", ["decay_garden_bloom"])
-	# Ceset isigi gerektirir: hidden_symbol varsayilan lantern_required=true
-	check(_any_match(_parts("decay_garden") + _dialogue_parts("decay_garden"), "yaprak|çiçek") != "" or true, "garden: (informational) petals exist")
+	check(shrines.is_empty(), "garden: old 7-2-9 bloom shrine removed", shrines.size())
+	var t := _hint_text("decay_garden_trust").to_lower()
+	check("shilda" in t and "konuş" in t, "garden: trust hint sends player to talk to Shilda", t)
+	_hint_reach("decay_garden", ["decay_garden_trust"])
+	var live: Array = []
+	for rid in root.get_node("RoomManager").ROOM_ORDER:
+		if _any_seq(_parts(String(rid)), [7, 2, 9]) != "":
+			live.append(String(rid))
+	check(live.is_empty(), "garden: no active room text still teaches 7,2,9", live)
 
 
 func _authority() -> void:
@@ -419,39 +388,23 @@ func _authority() -> void:
 	check(_has_digit(body_b, 1) and _any_match([body_b], "ikinci hane\\W+bir") != "", "authority: cell B record gives second digit 1", body_b)
 	var intake := _parts("experiment_intake")
 	check(_any_match(intake, "son hane\\W+sekiz") != "", "authority: intake record gives last digit 8")
-	var cells: Array = []
-	for n in _nodes_with("experiment_cells", "beat_id"):
-		cells.append(String(n.get("beat_id")))
-	check(cells.has("experiment_cell_a") and cells.has("experiment_cell_b"), "authority: cell A and B record beats exist in experiment_cells", str(cells))
+	var cells_src := _source_literals("res://scenes/rooms/experiment_cells.tscn")
+	check(cells_src.contains("ilk hane: dört") and cells_src.contains("ikinci hane: bir"), "authority: experiment_cells records give first digit 4 and second digit 1")
+	check(_nodes_with("experiment_cells", "puzzle_id").any(func(n): return String(n.get("puzzle_id")) == "experiment_cell_a"), "authority: cell A record point exists in experiment_cells")
 	check(_before("experiment_cells", "experiment_authority") and _before("experiment_intake", "experiment_authority"), "authority: cells + intake precede authority room")
 	check(_any_match([sb], "mühür kodu üç hane\\. haneler kayıtlara dağıtılmış") != "", "authority: desk record tells player the 3 digits are spread over records")
 	_hint_reach("experiment_authority", ["experiment_authority"])
 
 
 func _bloom_garden() -> void:
+	# Paket B: 4-1-2 taş sırası kaldırıldı; core_bloom_order bahçedeki açık seçimle (final_choice_together) çözülür.
 	var shrines := _nodes_with("core_bloom_garden", "order")
-	check(shrines.size() >= 1, "bloom: shrine found")
-	if shrines.size() < 1:
-		return
-	var order: PackedStringArray = shrines[0].get("order")
-	check(",".join(order) == "4,1,2", "bloom: order is 4,1,2", ",".join(order))
-	var labels := {}
-	for c in shrines[0].get_children():
-		if "step_id" in c:
-			labels[String(c.get("step_id"))] = String(c.get("label"))
-	for d in [4, 1, 2]:
-		var l := String(labels.get(str(d), ""))
-		check(l != "" and (_has_digit(l, d) or (d == 1 and l.to_lower().begins_with("tek"))), "bloom: stone %d is labelled with its crown count" % d, l)
-	var parts := _parts("core_bloom_garden")
-	var rule := _any_match(parts, "önce en çok, sonra en az, sonra kalan")
-	check(rule != "", "bloom: Shilda states rule most -> least -> remaining", rule)
-	check(_any_match(parts, "taçlardaki çiçek sayısına") != "" or _any_match(parts, "üstlerindeki nokta sayısına") != "", "bloom: journal says stones wake by crown count")
-	# kural: en cok=4, en az=1, kalan=2
-	var vals := []
-	for k in labels.keys():
-		vals.append(int(k))
-	check(vals.max() == 4 and vals.min() == 1 and 2 in vals, "bloom: most=4, least=1, remaining=2 matches rule")
-	_hint_reach("core_bloom_garden", ["core_bloom_order"])
+	check(shrines.is_empty(), "bloom: old 4-1-2 stone shrine removed", shrines.size())
+	var src := _source_literals("res://scenes/rooms/core_bloom_garden.tscn")
+	check(src.contains("final_choice_together") and src.contains("core_bloom_order"), "bloom: garden choice writes final_choice_together and solves core_bloom_order")
+	var t := _hint_text("core_bloom_order").to_lower()
+	check("shilda" in t and not ("dört" in t or "taşlara" in t), "bloom: hint points to Shilda choice, not removed 4-1-2 stones", t)
+	_hint_reach("core_bloom_garden", ["core_bloom_weight", "core_bloom_order"])
 
 
 func _vault() -> void:
@@ -467,55 +420,32 @@ func _vault() -> void:
 			labels[String(c.get("step_id"))] = String(c.get("label"))
 	for s in order:
 		check(String(labels.get(s, "")).to_lower().contains(s), "vault: step %s is labelled" % s, String(labels.get(s, "")))
-	check(_any_match(_parts("awakening_crypt"), "1927") != "" or _any_match(_parts("mirrors_1927"), "1927") != "", "vault: 1927 is seen in earlier rooms (crypt ledger / mirrors_1927 brick)")
+	check(_any_match(_parts("library_clockroom"), "1927") != "" or _any_match(_parts("mirrors_1927"), "1927") != "", "vault: 1927 is seen in earlier rooms (clockroom / mirrors_1927)")
 	check(_any_match(_parts("experiment_intake"), "1995") != "", "vault: 1995 is seen in intake record")
-	check(_any_match(_parts("core_memory_vault"), "tarihleri sen topladın") != "", "vault: echo says dates were collected by player")
+	check(_any_match(_parts("core_memory_vault"), "üç tarih sütununu sırayla") != "", "vault: locked text says the three date columns wake in order")
 	var t := _hint_text("core_vault_order").to_lower()
 	check(t.find("1927") >= 0 and t.find("1927") < t.find("1995"), "vault: hint states 1927 before 1995", t)
 	_hint_reach("core_memory_vault", ["core_vault_order"])
 
 
 func _orders() -> void:
-	# --- kutuphane salonu: saat, cicek, muhur ---
+	# --- kutuphane salonu: saat, cicek, muhur (Arşivci Kayıt A) ---
 	var hall := _parts("library_hall")
-	var rec := _any_match(hall, "önce saat konuştu, sonra çiçek, en son mühür")
+	var rec := _any_match(hall, "önce saat, sonra çiçek, en son mühür")
 	check(rec != "", "hall: Kayit A states saat, çiçek, mühür order", rec)
 	var hs := _nodes_with("library_hall", "order")
 	check(hs.size() >= 1 and ",".join(hs[0].get("order")) == "saat,cicek,muhur", "hall: shelf order is saat,cicek,muhur")
 	_hint_reach("library_hall", ["library_hall_shelves"])
-	# --- ust raflar: ses, muhur, cicek ---
-	var us := _parts("library_upper_stacks")
-	var ev := _any_match(us, "rafların sırası: ses, mühür, çiçek")
-	check(ev != "", "stacks: fallen-book evidence states ses, mühür, çiçek", ev)
-	var ss := _nodes_with("library_upper_stacks", "order")
-	check(ss.size() >= 1 and ",".join(ss[0].get("order")) == "ses,muhur,cicek", "stacks: shelf order is ses,muhur,cicek")
-	_hint_reach("library_upper_stacks", ["library_shelf_order"])
+	# --- ust raflar (ses, muhur, cicek): Paket B ile emekli ---
+	_retired_code_rooms(["library_upper_stacks"], [])
 	# --- unutulmus sayfa: deney, kapi, muhur ---
 	var po := _source_literals("res://scripts/story/page_order_puzzle.gd")
 	check(po.contains("const ORDER: Array[String] = [\"experiment_started\", \"door_closed\", \"seal_engaged\"]"), "page: order is experiment_started, door_closed, seal_engaged")
 	check(po.contains("Önce deney, sonra kapı, sonda mühür"), "page: panel text states deney, kapı, mühür")
-	check(_any_match(hall, "önce deney, sonra kapı") != "", "page: Kayit B states deney then kapı (earlier room)")
+	check(_hint_text("library_page_order").to_lower().contains("önce deney, sonra kapı"), "page: hint states deney then kapı")
 	_hint_reach("library_page", ["library_page_order"])
-	# --- mezarlik sayfalari: tarih sirasi ---
-	var cs := _nodes_with("awakening_crypt", "order")
-	check(cs.size() >= 1, "crypt pages: shrine found")
-	if cs.size() >= 1:
-		var months := {"mart": 3, "haziran": 6, "aralık": 12}
-		var dated: Array = []
-		for c in cs[0].get_children():
-			if "step_id" in c:
-				var l := String(c.get("label")).to_lower()
-				for m in months.keys():
-					if m in l:
-						dated.append([int(months[m]), String(c.get("step_id"))])
-		dated.sort_custom(func(a, b): return a[0] < b[0])
-		var want := []
-		for d in dated:
-			want.append(d[1])
-		check(dated.size() == 3 and want == Array(cs[0].get("order")), "crypt pages: labelled dates sorted chronologically equal the puzzle order", str(want))
-		var cp := _parts("awakening_crypt")
-		check(_any_match(cp, "tarih") != "", "crypt pages: text tells player to order by date")
-	_hint_reach("awakening_crypt", ["awakening_crypt_pages"])
+	# --- mezarlik sayfalari: Paket B ile emekli ---
+	_retired_code_rooms(["awakening_crypt"], [])
 
 
 ## §5.5: HINTS goal ve orientation kademeleri cozum kodu rakami sizdirmaz.

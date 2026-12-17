@@ -205,14 +205,15 @@ func _check_text_regressions(texts: Dictionary) -> void:
 			gs.player_progress_knowledge.erase("deaths")
 		else:
 			gs.player_progress_knowledge["deaths"] = prev
-	for scene_path in ["res://scenes/rooms/awakening_crypt.tscn", "res://scenes/rooms/decay_shilda_wall.tscn"]:
-		check((texts.get(scene_path, "") as String).contains("{deaths}"), "BUG-003: %s {deaths} kullanir" % scene_path)
+	## Paket B: awakening_crypt emekli, shilda_wall olum-cicekleri kaldirildi; {deaths} artik mirrors_gallery camlarinda.
+	check(FileAccess.get_file_as_string("res://data/dialogue/mirrors_gallery.json").contains("{deaths}"), "BUG-003: mirrors_gallery {deaths} kullanir")
+	check(not FileAccess.file_exists("res://scenes/rooms/awakening_crypt.tscn") or not load("res://scripts/autoload/room_manager.gd").ROOM_ORDER.has("awakening_crypt"), "BUG-003: emekli awakening_crypt aktif degil")
 
 
 ## Phase 1 canon kararlari (spec §7). Etiketler `CANON <ad>`; sonraki gorevler bunlari kirmamali.
-## X'in "adi": oyunda yalnizca "X" harfidir (kurucu imza). Final'e (mirrors_1927 sonrasi) kadar metinde gecmez.
+## X'in "adi": oyunda yalnizca "X" harfidir (kurucu imza). Paket B: imza ilk kez experiment_intake'te (sahte vaat belgesi) acilir; oncesinde metinde gecmez.
 const X_NAME_RE := r"\bX\b"
-## Shilda'nin insan oldugunu acikca soyleyen ifadeler (experiment_observation oncesi yasak).
+## Shilda'nin insan oldugunu acikca soyleyen ifadeler (Paket B: experiment_authority oncesi yasak; experiment_observation emekli).
 const SHILDA_HUMAN_PHRASES: Array[String] = [
 	"insandı", "insan mıydın", "insan olarak", "bir zamanlar insan", "insan eli", "İnsan eli",
 ]
@@ -257,16 +258,16 @@ func _room_files(room_ids: Array[String]) -> Array[String]:
 func _check_canon_decisions(texts: Dictionary) -> void:
 	var game := _game_text(texts)
 	var order: PackedStringArray = load("res://scripts/autoload/room_manager.gd").ROOM_ORDER
-	var i1927 := order.find("mirrors_1927")
-	var iobs := order.find("experiment_observation")
+	var ix_reveal := order.find("experiment_intake")
+	var iobs := order.find("experiment_authority")
 	var ivigil := order.find("awakening_vigil")
-	check(i1927 > 0 and iobs > 0 and ivigil > 0, "CANON room order anchors found (%d/%d/%d)" % [ivigil, iobs, i1927])
-	var before_1927: Array[String] = []
+	check(ix_reveal > 0 and iobs > 0 and ivigil > 0, "CANON room order anchors found (%d/%d/%d)" % [ivigil, iobs, ix_reveal])
+	var before_x_reveal: Array[String] = []
 	var before_obs: Array[String] = []
 	var before_vigil: Array[String] = []
 	for i in order.size():
-		if i < i1927:
-			before_1927.append(order[i])
+		if i < ix_reveal:
+			before_x_reveal.append(order[i])
 		if i < iobs:
 			before_obs.append(order[i])
 		if i < ivigil:
@@ -276,10 +277,10 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 		"res://scripts/world/corpse.gd", "res://scripts/story/campaign_objectives.gd",
 	]
 
-	## X'in adi mirrors_1927 oncesinde gecmez.
+	## X'in adi experiment_intake oncesinde gecmez (Paket B).
 	var xre := RegEx.create_from_string(X_NAME_RE)
 	var x_hits: Array[String] = []
-	var x_files := _room_files(before_1927)
+	var x_files := _room_files(before_x_reveal)
 	x_files.append_array(sys_scripts)
 	for p in x_files:
 		for line in _text_lines(str(game.get(p, ""))):
@@ -287,7 +288,7 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 				x_hits.append("%s: %s" % [p.get_file(), line.strip_edges().left(80)])
 	check(x_hits.is_empty(), "CANON x_name_late %s" % str(x_hits))
 
-	## Shilda'nin insan oldugu experiment_observation oncesi acik soylenmez.
+	## Shilda'nin insan oldugu experiment_authority oncesi acik soylenmez.
 	var h_hits: Array[String] = []
 	var h_files := _room_files(before_obs)
 	h_files.append("res://scripts/story/campaign_objectives.gd")
@@ -311,11 +312,11 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 	check(hundreds.is_empty(), "CANON no_hundreds %s" % str(hundreds))
 	check(summer.is_empty(), "CANON night_1927 %s" % str(summer))
 
-	## Kasa: X'in tesisi kendi secimiyle iceriden kilitledigi (ironi) soylenir.
+	## Kasa (Paket B): Denek 14'un kapisinin disaridan kapatildigi kaydi soylenir.
 	var vault_src := str(game.get("res://scenes/rooms/core_memory_vault.tscn", ""))
 	var irony := false
 	for seg in vault_src.replace(";;", "\"").split("\""):
-		if seg.contains("kilit") and seg.contains("kendi"):
+		if (seg.contains("kilit") or seg.contains("kapan")) and (seg.contains("kendi") or seg.contains("dışarıdan")):
 			irony = true
 	check(irony, "CANON vault_irony")
 
@@ -328,7 +329,7 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 			for e in (parsed["sets"][set_name] as Array):
 				var tt := str(e.get("t", ""))
 				if tt.contains("çiçek") or tt.contains("Çiçek"):
-					if str(e.get("s", "")) == "@shilda" and tt.contains("benim"):
+					if str(e.get("s", "")) == "@shilda" and (tt.contains("benim") or tt.contains("ben koydum")):
 						flower_ok = true
 					if tt.contains("ben koymadım") or tt.contains("Sen getirdin"):
 						flower_bad = true
@@ -355,44 +356,17 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 			witness_ok = false
 	check(witness_ok, "CANON witness_order scene=%s register=%s texts=%s" % [str(scene_order), str(reg_order), str(text_orders)])
 
-	## Bahce ipucu ("dort, bir, iki") = bulmaca cozumu.
+	## Bahce (Paket B): 4-1-2 taslari kaldirildi; core_bloom_order Shilda ile final_choice_together karariyla cozulur.
 	var garden := str(texts.get("res://scenes/rooms/core_bloom_garden.tscn", ""))
-	var sol: Array[String] = []
-	var om := RegEx.create_from_string(r'puzzle_id = &"core_bloom_order"\s*\norder = PackedStringArray\(([^)]*)\)').search(garden)
-	if om != null:
-		for q in om.get_string(1).split(","):
-			sol.append(q.strip_edges().trim_prefix("\"").trim_suffix("\""))
-	## Cevap sahne metnine yazilmaz: taclarin pips'i ("en cok, en az, kalan") emri verir; acik ipucu yalniz puzzle_manager'da.
-	var pips: Dictionary = {}
-	for pm_ in RegEx.create_from_string(r'step_id = "(\d+)"[^\[]*?pips = (\d+)').search_all(garden):
-		pips[pm_.get_string(1)] = int(pm_.get_string(2))
-	var by_pips: Array[String] = []
-	var keys: Array = pips.keys()
-	keys.sort_custom(func(x, y): return pips[x] > pips[y])
-	if keys.size() == 3:
-		by_pips = [keys[0], keys[2], keys[1]]
 	var pm_src := str(game.get("res://scripts/autoload/puzzle_manager.gd", ""))
 	var blk_at := pm_src.find("&\"core_bloom_order\": {")
 	var blk_end := pm_src.find("},", blk_at)
 	var blk := pm_src.substr(blk_at, blk_end - blk_at) if blk_at >= 0 else ""
-	var exp_m := RegEx.create_from_string(r'"explicit":\s*"([^"]*)"').search(blk)
-	var exp_txt := exp_m.get_string(1) if exp_m != null else ""
-	var non_exp_txt := ""
-	for nm in RegEx.create_from_string(r'"(?:goal|orientation)":\s*"([^"]*)"').search_all(blk):
-		non_exp_txt += " " + nm.get_string(1)
-	var hint_re := RegEx.create_from_string(r"((?:dört|bir|iki|üç|beş)(?:, (?:dört|bir|iki|üç|beş))+)")
-	var hints: Array = []
-	for m in hint_re.search_all(exp_txt):
-		var nums: Array[String] = []
-		for wd in m.get_string(1).split(", "):
-			nums.append(NUM_WORDS[wd])
-		hints.append(nums)
-	var garden_ok := sol.size() == 3 and by_pips.size() == 3 and str(by_pips) == str(sol)
-	garden_ok = garden_ok and hints.size() >= 1 and hint_re.search(non_exp_txt) == null and not hint_re.search(garden)
-	for hnt in hints:
-		if str(hnt) != str(sol):
-			garden_ok = false
-	check(garden_ok, "CANON garden_hint solution=%s explicit_hints=%s" % [str(sol), str(hints)])
+	var old_re := RegEx.create_from_string(r"dört, bir, iki|4-1-2")
+	var garden_ok := garden.contains("final_choice_together") and garden.contains("core_bloom_order")
+	garden_ok = garden_ok and not garden.contains("order = PackedStringArray") and old_re.search(garden) == null
+	garden_ok = garden_ok and blk != "" and old_re.search(blk) == null and blk.to_lower().contains("shilda")
+	check(garden_ok, "CANON garden_hint (Paket B final_choice_together, 4-1-2 yok)")
 
 	## Nobet Odasi tanismasindan once "Shilda" adi govde metninde gecmez (sabit "Shilda|" konusmaci oneki calisma aninda cozulur).
 	var s_hits: Array[String] = []

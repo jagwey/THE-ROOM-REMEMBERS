@@ -75,7 +75,7 @@ func _run() -> void:
 	lp.set("texture_path", "res://assets/props/red_flower.png")
 	check(Glow.label_for(lp) == "Kırmızı Çiçek", "lore red flower label")
 	lp.free()
-	var ldoor_scene := (rm._rooms[&"awakening_seal"] as Dictionary)["root"] as Node
+	var ldoor_scene := (rm._rooms[&"awakening_passage"] as Dictionary)["root"] as Node ## Paket B: kilitli kapı geçit → nöbet (halkalar)
 	var ldoor: Node = null
 	for n in ldoor_scene.find_children("*", "Area2D", true, false):
 		if n.has_method("is_locked") and n.is_locked():

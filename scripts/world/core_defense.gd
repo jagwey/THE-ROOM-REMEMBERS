@@ -1,5 +1,6 @@
 extends Node2D
-## Çekirdek savunması — 3 dalga gölge kristale yürür; kristalin canı biterse dalgalar sıfırlanır.
+## Çekirdek savunması — 1 kısa, yoğun final dalgası kristale yürür; kristalin canı biterse dalga sıfırlanır.
+## Dalga bitince ikinci etkileşim istemeden BÖLÜM I SONU kesintisiz başlar.
 ## Oyuncu ölmez, ceset oluşmaz. Odadan çıkınca aktif dalga iptal edilir.
 
 signal wave_started(i: int)
@@ -8,11 +9,11 @@ signal defended
 const SHADE_SCENE := "res://scenes/world/memory_shade_walking.tscn"
 
 @export var puzzle_id: StringName = &"core_defense"
-@export var waves: PackedInt32Array = PackedInt32Array([2, 3, 4])
+@export var waves: PackedInt32Array = PackedInt32Array([4])
 @export var spawn_points: PackedVector2Array = PackedVector2Array([Vector2(120, 288), Vector2(840, 288)])
-@export var crystal_hp: int = 5
-@export var finish_line: String = "Kristal sustu. Şimdi dokun, mührü birlikte kıralım."
-@export var fail_line: String = "Kristal titriyor. Dalgalar yeniden geliyor."
+@export var crystal_hp: int = 3
+@export var finish_line: String = "Kristal sustu. Mühür artık kırılıyor."
+@export var fail_line: String = "Kristal titriyor. Gölgeler yeniden geliyor."
 
 var _active: bool = false
 var _wave: int = 0
@@ -103,6 +104,7 @@ func _begin_wave() -> void:
 		add_child(shade)
 		shade.tree_exited.connect(_on_shade_gone.bind(shade))
 		_shades.append(shade)
+	_update_label()
 
 
 ## Gölge kristale değdi: can düşer, gölge söner.
@@ -189,6 +191,7 @@ func _on_shade_gone(shade: Node) -> void:
 	if not _active or not _shades.has(shade):
 		return
 	_shades.erase(shade)
+	_update_label()
 	if _shades.is_empty() and _hp > 0:
 		_wave_done()
 
@@ -204,7 +207,8 @@ func _wave_done() -> void:
 
 func _finish() -> void:
 	_active = false
-	_label.visible = false
+	if _label != null:
+		_label.visible = false
 	PuzzleManager.mark_solved(puzzle_id)
 	SaveManager.save_game()
 	var am := get_node_or_null("/root/AudioManager")
@@ -212,6 +216,22 @@ func _finish() -> void:
 		am.play_sfx(&"seal_open")
 	DialogueManager.say(GameState.keeper_speaker_name(), finish_line)
 	defended.emit()
+	call_deferred("_chain_ending")
+
+
+func _chain_ending() -> void:
+	if DialogueManager.is_open:
+		await DialogueManager.dialogue_finished
+	if not is_inside_tree():
+		return
+	if RoomManager.get_active_room_id() != &"core":
+		return
+	if EndingManager.current != EndingManager.Ending.NONE:
+		return
+	if GameState.has_story_flag(&"game_completed"):
+		return
+	if EndingManager.can_begin_final():
+		await EndingManager.trigger(EndingManager.Ending.PART_ONE)
 
 
 ## Aktif dalgayı iptal eder: gölgeler silinir, sinyal bağları kopar, savunma pasif.
@@ -239,7 +259,10 @@ func _on_possession_started() -> void:
 
 func _update_label() -> void:
 	if _label != null:
-		_label.text = "Kristal %d/%d · Dalga %d/%d" % [_hp, crystal_hp, _wave + 1, waves.size()]
+		if waves.size() <= 1:
+			_label.text = "Kristal %d/%d · Son Dalga (%d)" % [_hp, crystal_hp, _shades.size()]
+		else:
+			_label.text = "Kristal %d/%d · Dalga %d/%d" % [_hp, crystal_hp, _wave + 1, waves.size()]
 		_label.visible = _active
 
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Faz 0 softlock denetimi: katakomb çiçek kaynağı, çiçek->ceset aktarımı, Sarnıç yetenek şartı.
+## Faz 0 softlock denetimi (Paket B+): decay_vines çiçek kaynağı, çiçek->ceset aktarımı, emekli oda yönlendirmeleri.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/softlock_phase0_audit.gd
 var failures := 0
 
@@ -34,9 +34,9 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	dm.clear()
 	root.get_node("UiGate").set_story(false)
-	rm.enter_room(&"decay_catacombs", &"default")
+	rm.enter_room(&"decay_vines", &"default")
 	await create_timer(0.4).timeout
-	var room_root: Node = (rm._rooms[&"decay_catacombs"] as Dictionary)["root"]
+	var room_root: Node = (rm._rooms[&"decay_vines"] as Dictionary)["root"]
 	var src := room_root.find_child("FlowerSource", true, false)
 	var player: Node = current_scene.get_node("Player")
 	if src == null:
@@ -68,8 +68,10 @@ func _run() -> void:
 	check(plain and bool(state.character_current_life_knowledge.get("flower_in_hand", false)), "flower_source_reusable")
 	# eski kayıt: flower_in_hand anahtarı yok -> false
 	var sv := root.get_node("SaveManager")
-	var loaded: Dictionary = sv._deserialize_life({"room": "decay_catacombs"})
+	var loaded: Dictionary = sv._deserialize_life({"room": "decay_vines"})
 	check(loaded.has("flower_in_hand") and not bool(loaded["flower_in_hand"]), "old_life_without_flower_key_loads_false")
+	check(rm.is_retired_room(&"decay_catacombs") and rm.resolve_room_id(&"decay_catacombs") == &"decay_vines", "retired_catacombs_resolves_to_vines")
+	check(rm.is_retired_room(&"decay_cistern") and rm.resolve_room_id(&"decay_cistern") == &"decay_weight", "retired_cistern_resolves_to_weight")
 	_trim_cases(cm, state)
 	# ölüm yolu: DeathManager.request_death çiçeği cesede aktarır
 	state.character_current_life_knowledge["flower_in_hand"] = true
@@ -88,7 +90,7 @@ func _trim_cases(cm: Node, state: Node) -> void:
 		corpses.clear()
 		state.world_memory_state["traces"].clear()
 		for i in range(cm.MAX_CORPSES + 1):
-			corpses.append({"id": "t%d" % i, "room": "decay_catacombs", "position": {"x": 0, "y": 0}, "has_flower": with_flower and i == 0})
+			corpses.append({"id": "t%d" % i, "room": "decay_vines", "position": {"x": 0, "y": 0}, "has_flower": with_flower and i == 0})
 		var before := int(state.world_memory_state["flowers_left"])
 		cm._trim_excess()
 		var delta := int(state.world_memory_state["flowers_left"]) - before
@@ -97,23 +99,21 @@ func _trim_cases(cm: Node, state: Node) -> void:
 
 
 func _static_checks() -> void:
-	var packed := load("res://scenes/rooms/decay_catacombs.tscn") as PackedScene
+	var packed := load("res://scenes/rooms/decay_vines.tscn") as PackedScene
 	var inst := packed.instantiate()
 	var src := inst.find_child("FlowerSource", true, false) as Node2D
-	check(src != null and src.position.x < 380.0 and src.has_method("on_interact"), "catacomb_flower_source_exists")
+	check(src != null and src.position.x < 380.0 and src.has_method("on_interact"), "vines_flower_source_exists")
 	inst.free()
 	var pm := root.get_node("PuzzleManager")
-	var hint: Variant = pm.HINTS.get(&"decay_catacomb_seal", null)
-	check(hint is Dictionary and str((hint as Dictionary).get("orientation", "")) != "", "catacomb_hint_exists")
+	var rm := root.get_node("RoomManager")
 	check(not pm.HINTS.has(&"decay_catacombs"), "catacomb_orphan_hint_removed")
-	for k in [&"decay_catacomb_seal"]:
+	for k in [&"decay_vines"]:
 		var h: Variant = pm.HINTS.get(k, {})
 		var ok: bool = h is Dictionary and str(h.get("orientation", "")) != "" and str(h.get("orientation", "")).length() <= 70 and str(h.get("explicit", "")) != "" and str(h.get("explicit", "")).length() <= 90
 		check(ok, "hint_lengths_%s" % String(k))
+	## Emekli Katakomb / Sarnıç: aktif odaya çözülür, hiçbir aktif kapı onlara gitmez (yetenek şartı da yok).
+	for rid in ["decay_catacombs", "decay_cistern"]:
+		var to := String(rm.resolve_room_id(StringName(rid)))
+		check(rm.is_retired_room(rid) and to != rid and Array(rm.ROOM_ORDER).has(to), "%s_retired_resolves_%s" % [rid, to])
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
-	var line := ""
-	for l in main_src.split("\n"):
-		if l.contains("\"to\": \"decay_cistern\""):
-			line = l
-	var cistern_txt := FileAccess.get_file_as_string("res://scenes/rooms/decay_cistern.tscn")
-	check(line != "" and not line.contains("\"ability\"") and not cistern_txt.contains("need_dash") and not cistern_txt.contains("need_soul"), "cistern_no_ability")
+	check(not main_src.contains("\"to\": \"decay_cistern\"") and not main_src.contains("\"to\": \"decay_catacombs\""), "no_active_door_to_retired_cistern_catacombs")

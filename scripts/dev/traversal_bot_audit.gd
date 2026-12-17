@@ -11,28 +11,15 @@ const MAX_NODES := 150
 const QX := 24.0
 const QY := 10.0
 
-const BALCONY_RIGHT := ["StepThornFar", "BalconyRail", "Door_awakening_crypt"]
-const BALCONY_LEFT := ["Telescope", "Photo", "BalconyTelescope", "StepThornNear", "NookFrag", "NookRecord", "Door_awakening"]
-const CATACOMBS_RIGHT := ["CatacombSeal", "BoneRecord", "NookRecord"]
+const BALCONY_RIGHT := ["Door_awakening_passage"]
+const BALCONY_LEFT := ["Telescope", "Photo", "BridgeThorn", "Door_awakening"]
 const EXPECTED_GATED_UNREACH := {
-	# 64 px sütunlar, yönüne göre x=618 veya x=770'te beden basamağı ister.
+	# Balkon boşluğu (x=580..800): BridgeThorn köprüsü olmadan tek yönlü geçiş sınırları.
 	"awakening_balcony:default": BALCONY_RIGHT,
 	"awakening_balcony:from_awakening": BALCONY_RIGHT,
-	"awakening_balcony:keeper_observe": BALCONY_LEFT,
-	"awakening_balcony:from_awakening_crypt": BALCONY_LEFT,
-	# Thorn köprüsü (x=898) ikinci çukuru böler. BoneRecord için ayrıca 586 mührü açılır.
-	"decay_catacombs:default": CATACOMBS_RIGHT,
-	"decay_catacombs:from_decay_vines": CATACOMBS_RIGHT,
-	"decay_catacombs:seal_decay_catacombs": CATACOMBS_RIGHT,
-	# Sal 1. seviyede başlar, üst sayfalar için 2 ve 3 gerekir.
-	"decay_cistern:default": ["Page2", "Page3"],
-	"decay_cistern:from_decay_weight": ["Page2", "Page3"],
-	# library_shelf_order çözülünce yüksek raflar arasına tahta iner.
-	"library_upper_stacks:default": ["Door_library_forbidden_wing"],
-	"library_upper_stacks:from_library_page": ["Door_library_forbidden_wing"],
-	"library_upper_stacks:from_library_archive_vault": ["Door_library_forbidden_wing"],
+	"awakening_balcony:from_awakening_passage": BALCONY_LEFT,
 	# Temiz doğuşta BridgeThorn köprüsü kurulmamıştır. Normal dönüşte mirrors_labyrinth_crossed köprüyü korur.
-	"mirrors_labyrinth:from_mirrors_shrine": ["Hint", "RegretEcho", "BridgeThorn", "Door_mirrors_unbroken", "Side_mirrors_inverse_hall"],
+	"mirrors_labyrinth:from_mirrors_shrine": ["Hint", "BridgeThorn", "Door_mirrors_unbroken"],
 }
 
 var player: CharacterBody2D
@@ -245,7 +232,7 @@ func _run() -> void:
 	dm.clear()
 	gate.set_story(false)
 	player = current_scene.get_node("Player")
-	if only.is_empty() or only.has("awakening_balcony") or only.has("awakening_crypt"):
+	if only.is_empty() or only.has("awakening_balcony") or only.has("awakening_passage"):
 		_check_awakening_route()
 	var ids: Array = rm.ROOM_ORDER.duplicate()
 	print("TRAV start shadow=", shadow, " rooms=", ids.size())
@@ -264,7 +251,12 @@ func _run() -> void:
 		for n in room.find_children("*", "Node2D", true, false):
 			if n.is_in_group("room_door") or (n.has_method("on_interact") and not n.is_in_group("room_door")):
 				targets.append(n)
+		## Eski kayıt uyumluluğu için kalan from_<emekli> doğuşları çoğu zaman aynı noktada;
+		## aynı başlangıç noktasından keşif aynı sonucu verir → bir kez çalıştır (90 sn sınırı).
+		var seen_starts := {}
 		for spawn_id in spawn_ids:
+			if String(spawn_id).begins_with("keeper_"):
+				continue
 			rm.enter_room(rid, spawn_id)
 			await create_timer(0.08).timeout
 			dm.clear()
@@ -283,6 +275,11 @@ func _run() -> void:
 			# move_and_slide sabit fizik delta'sı için fizik çerçevesinin içinde çalış
 			await physics_frame
 			var sp: Vector2 = player.global_position
+			var sp_key := Vector2i(roundi(sp.x), roundi(sp.y))
+			if seen_starts.has(sp_key):
+				print("TRAV room=%s spawn=%s same start as %s (skip)" % [rid, spawn_id, seen_starts[sp_key]])
+				continue
+			seen_starts[sp_key] = spawn_id
 			# doğuş sağlığı
 			var overlap: bool = player.test_move(player.global_transform, Vector2.ZERO)
 			_reset_player(sp)
@@ -323,12 +320,12 @@ func _run() -> void:
 
 func _check_awakening_route() -> void:
 	var balcony: Node = rm._rooms[&"awakening_balcony"].root
-	var crypt: Node = rm._rooms[&"awakening_crypt"].root
-	var crypt_door := balcony.find_child("Door_awakening_crypt", true, false)
-	var return_door := crypt.find_child("Door_awakening_balcony", true, false)
-	var route_open: bool = crypt_door != null and not crypt_door.is_locked() and crypt_door.has_node("DoorMark") \
-		and return_door != null and not return_door.is_locked()
-	print("TRAV ", "PASS" if route_open else "FAIL", " balcony/crypt critical path doors open, crypt door marked")
+	var passage: Node = rm._rooms[&"awakening_passage"].root
+	var fwd_door := balcony.find_child("Door_awakening_passage", true, false)
+	var return_door := passage.find_child("ExitToAwakening", true, false)
+	var route_open: bool = fwd_door != null and not fwd_door.is_locked() \
+		and return_door != null and not return_door.is_locked() and String(return_door.target_room_id) == "awakening_balcony"
+	print("TRAV ", "PASS" if route_open else "FAIL", " balcony/passage critical path doors open")
 	if not route_open:
 		failures += 1
 

@@ -1,5 +1,6 @@
 extends SceneTree
-## "Devam Et" yolu (apply_initial_room) m3 mekaniklerini (çatlak ayna, gölgeler) kurar mı?
+## "Devam Et" yolu (apply_initial_room) m3 mekaniklerini (yürüyen gölge) kurar mı?
+## Paket B: çatlak ayna (F28) emekli — devam yolunda hiç doğmamalı (compat/regresyon).
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/resume_m3_audit.gd
 var failures := 0
 
@@ -30,7 +31,7 @@ func _run() -> void:
 	await process_frame
 	await create_timer(0.3).timeout
 	var rm := root.get_node("RoomManager")
-	var rid := &"decay_garden"
+	var rid := &"experiment_cells"
 	var room_root: Node2D = rm._rooms[rid].root
 	const MIRROR := "res://scenes/props/cracked_mirror.tscn"
 	const SHADE := "res://scenes/world/memory_shade_walking.tscn"
@@ -42,9 +43,9 @@ func _run() -> void:
 	room_root.remove_meta("m3_mechanics_ready") if room_root.has_meta("m3_mechanics_ready") else null
 	check(_count(room_root, MIRROR) == 0 and _count(room_root, SHADE) == 0, "precondition: no mirror/shade")
 	rm.apply_initial_room(rid, &"checkpoint", false)
-	check(_count(room_root, MIRROR) == 1, "resume path spawns cracked mirror")
+	check(_count(room_root, MIRROR) == 0, "resume path spawns NO cracked mirror (retired)")
 	check(_count(room_root, SHADE) >= 1, "resume path spawns walking shade")
 	rm.apply_initial_room(rid, &"checkpoint", false)
-	check(_count(room_root, MIRROR) == 1, "no duplicate mirror on repeated apply")
+	check(_count(room_root, MIRROR) == 0 and _count(room_root, SHADE) == 1, "no duplicate shade / no mirror on repeated apply")
 	print("RESUME failures=", failures)
 	quit(1 if failures > 0 else 0)

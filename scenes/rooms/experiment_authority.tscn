@@ -1,14 +1,15 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/mid.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/front.png" id="3"]
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/story/story_beat.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/world/experiment_authority_seal.gd" id="seal"]
-
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
+
+[sub_resource type="GDScript" id="AuthDeskScript"]
+script/source = "extends Area2D\n\nconst LorePointScript := preload(\"res://scripts/world/lore_point.gd\")\nvar _busy: bool = false\n\nfunc _ready() -> void:\n\tcollision_layer = 8\n\tcollision_mask = 0\n\tmonitoring = false\n\tmonitorable = true\n\tvar spr := get_node_or_null(\"Sprite2D\") as Sprite2D\n\tif spr:\n\t\tspr.texture = load(\"res://assets/props/ledger.png\")\n\t\tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\t\tspr.scale = Vector2(0.65, 0.65)\n\t\tspr.position = Vector2(0, 12)\n\nfunc get_interact_label() -> String:\n\treturn \"Yetki Dosyası\"\n\nfunc get_glow_kind() -> StringName:\n\treturn &\"normal\"\n\nfunc on_interact(_by: Node) -> void:\n\tif _busy:\n\t\treturn\n\t_busy = true\n\tvar ev: Dictionary = GameState.player_progress_knowledge.get(\"evidence\", {})\n\tif ev.has(\"ev_authority_desk\"):\n\t\tDialogueManager.say(\"Kayıt\", \"9 Mart 1927 kapatma talebi — Araştırma Yardımcısı S. (Shilda): REDDEDİLDİ. Yetki Mührü kodu: 4-1-8.\")\n\t\tawait DialogueManager.dialogue_finished\n\t\t_busy = false\n\t\treturn\n\tvar cam := get_tree().get_first_node_in_group(\"follow_camera\")\n\tif cam and cam.has_method(\"zoom_to\"):\n\t\tcam.zoom_to(1.24, 3.2)\n\tDialogueManager.say(\"Kayıt\", \"9 Mart 1927 — Acil kapatma talebi. İmza: Araştırma Yardımcısı S. — REDDEDİLDİ.\")\n\tDialogueManager.say(\"Kayıt\", \"Transfer belgesi, 1995 — Denek 14: Noroi. Gönderen imzası kazınmış.\")\n\tDialogueManager.say(\"Noroi\", \"S. … 1927'de kapatma talebini yazan sendin.\")\n\tDialogueManager.say(\"Shilda\", \"Bendim, Noroi. Araştırma Yardımcısı S. — Shilda. Kurucu'nun yardımcısıydım; durdurmak istedim, izin vermedi.\")\n\tDialogueManager.say(\"Noroi\", \"1927'den 1995'e… Kaç yıldır bu duvarların arasındasın?\")\n\tDialogueManager.say(\"Shilda\", \"Altmış sekiz yıl. Senin dosyan masaya düştüğünde günleri saymayı bıraktım.\")\n\tDialogueManager.say(\"Kayıt\", \"Yetki Mührü doğrulama özeti — Hücre A: 4 · Hücre B: 1 · Kabul 1995: 8. (Kod: 4-1-8)\")\n\tDialogueManager.say(\"Noroi\", \"Üç hane de burada yazılı: 4-1-8. Geri dönmeyeceğim, mührü şimdi açalım.\")\n\tvar ok: bool = await DialogueManager.dialogue_finished\n\tif ok:\n\t\tGameState.set_story_flag(&\"shilda_past_discovered\")\n\t\tLorePointScript.record_evidence(\"ev_authority_desk\", \"Yetki Dosyası (S. = Shilda)\", \"9 Mart 1927 kapatma talebi reddedildi. Araştırma Yardımcısı S. = Shilda, 68 yıldır içeride. Yetki Mührü kodu: 4-1-8.\", \"gunluk\")\n\t\tGameState.learn_memory_code(\"experiment_authority\", \"418\")\n\t\tvar am := get_node_or_null(\"/root/AudioManager\")\n\t\tif am and am.has_method(\"stinger\"):\n\t\t\tam.stinger(&\"discovery\")\n\t\tSaveManager.save_game()\n\t_busy = false\n"
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -27,7 +28,7 @@ script = ExtResource("4")
 room_id = &"experiment_authority"
 region_id = &"experiment"
 bounds = Rect2(0, 0, 960, 360)
-checkpoint = Vector2(200, 288)
+checkpoint = Vector2(150, 288)
 checkpoint_room = &"experiment_authority"
 atmosphere_bg = "res://assets/backgrounds/experiment"
 
@@ -37,19 +38,19 @@ atmosphere_bg = "res://assets/backgrounds/experiment"
 position = Vector2(810, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="from_circuit" type="Marker2D" parent="Spawns"]
-position = Vector2(80, 288)
+position = Vector2(150, 288)
 
 [node name="from_mirrors" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="from_quarantine" type="Marker2D" parent="Spawns"]
-position = Vector2(880, 288)
+position = Vector2(860, 288)
 
 [node name="from_auth" type="Marker2D" parent="Spawns"]
-position = Vector2(120, 288)
+position = Vector2(150, 288)
 
 [node name="ParallaxFar" type="Parallax2D" parent="."]
 repeat_size = Vector2(640, 0)
@@ -112,13 +113,12 @@ locked_message = "Masadaki mührü açmalıyım."
 shape = SubResource("Hit")
 
 [node name="AuthBeat" type="Area2D" parent="Interactive"]
-position = Vector2(480, 268)
+position = Vector2(370, 268)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
 monitorable = true
-script = ExtResource("6")
-beat_id = &"experiment_authority"
+script = SubResource("AuthDeskScript")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/AuthBeat"]
 shape = SubResource("Interact")
@@ -128,15 +128,15 @@ texture_filter = 0
 centered = true
 
 [node name="AuthoritySeal" type="Area2D" parent="Interactive"]
-position = Vector2(660, 268)
+position = Vector2(670, 268)
 script = ExtResource("seal")
 code_key = "experiment_authority"
 puzzle_id = &"experiment_authority"
 story_code = "418"
-intro_line = "Mührün üç boşluğu var."
-require_line = "Önce masadaki kaydı okumalıyım."
-solved_line = "Mühür çatırdadı ve gevşedi."
-wrong_line = "Olmadı. Mühür yerinden oynamadı."
+intro_line = "Yetki mührü üç hane istiyor — masadaki dosya özeti: 4-1-8."
+require_line = "Önce masadaki yetki dosyasını okumalıyım."
+solved_line = "Yetki mührü çatırdadı ve gevşedi."
+wrong_line = "Olmadı. Dosyadaki üç hane 4-1-8."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/AuthoritySeal"]
 shape = SubResource("Interact")

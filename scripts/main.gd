@@ -14,57 +14,50 @@ var _intro_played := false
 ## room_id -> { node_name, bounds, spawns, checkpoint, bg }
 const ROOM_DEFS := {
 	"awakening": {"node": "Awakening", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(120, 280), "bg": "res://assets/backgrounds/awakening",
-		"spawns": {"default": Vector2(120, 280), "rebirth_bed": Vector2(120, 280), "from_passage": Vector2(1160, 288), "seal_awakening": Vector2(380, 288)}},
+		"spawns": {"default": Vector2(120, 280), "rebirth_bed": Vector2(120, 280), "from_passage": Vector2(1160, 288), "from_awakening_balcony": Vector2(1160, 288), "from_awakening_s_room": Vector2(932, 288), "seal_awakening": Vector2(380, 288)}},
 	"awakening_passage": {"node": "AwakeningPassage", "bounds": Rect2(0, 0, 1500, 360), "checkpoint": Vector2(600, 288), "bg": "res://assets/backgrounds/decay",
-		"spawns": {"default": Vector2(80, 288), "from_awakening": Vector2(80, 288), "from_seal": Vector2(1410, 288)}},
-	"awakening_seal": {"node": "AwakeningSeal", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(140, 288), "bg": "res://assets/backgrounds/decay",
-		"spawns": {"default": Vector2(140, 288), "from_passage": Vector2(80, 288), "from_decay": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(80, 288), "from_awakening": Vector2(80, 288), "from_awakening_balcony": Vector2(80, 288), "from_awakening_vigil": Vector2(1410, 288), "from_seal": Vector2(1410, 288)}},
 	"decay_vines": {"node": "DecayVines", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(120, 288), "bg": "res://assets/backgrounds/decay",
-		"spawns": {"default": Vector2(80, 288), "from_seal": Vector2(80, 288), "from_weight": Vector2(1200, 288)}},
+		"spawns": {"default": Vector2(80, 288), "from_seal": Vector2(80, 288), "from_awakening_vigil": Vector2(80, 288), "from_weight": Vector2(1200, 288), "from_decay_weight": Vector2(1200, 288)}},
 	"decay_weight": {"node": "DecayWeight", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(120, 288), "bg": "res://assets/backgrounds/decay",
-		"spawns": {"default": Vector2(120, 288), "from_vines": Vector2(80, 288), "from_garden": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_vines": Vector2(80, 288), "from_decay_vines": Vector2(90, 288), "from_garden": Vector2(860, 288), "from_decay_greenhouse": Vector2(860, 288)}},
 	"decay_garden": {"node": "DecayGarden", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(130, 288), "bg": "res://assets/backgrounds/decay",
-		"spawns": {"default": Vector2(130, 288), "from_weight": Vector2(80, 288), "from_library": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(130, 288), "from_weight": Vector2(80, 288), "from_decay_shilda_wall": Vector2(90, 288), "from_library": Vector2(880, 288), "from_library_hall": Vector2(880, 288)}},
 	"library_hall": {"node": "LibraryHall", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(120, 288), "bg": "res://assets/backgrounds/library",
 		"spawns": {"default": Vector2(120, 288), "from_garden": Vector2(120, 288), "from_witness": Vector2(880, 288), "from_hall": Vector2(120, 288)}},
 	"library_witness": {"node": "LibraryWitness", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/library",
 		"spawns": {"default": Vector2(120, 288), "from_hall": Vector2(120, 288), "from_page": Vector2(880, 288), "from_witness": Vector2(120, 288)}},
 	"library_page": {"node": "LibraryPage", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/library",
-		"spawns": {"default": Vector2(120, 288), "from_witness": Vector2(120, 288), "from_cells": Vector2(880, 288), "from_stacks": Vector2(880, 288), "from_page": Vector2(120, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_witness": Vector2(120, 288), "from_cells": Vector2(880, 288), "from_library_forbidden_wing": Vector2(880, 288), "from_page": Vector2(120, 288)}},
 	"experiment_cells": {"node": "ExperimentCells", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/experiment",
-		"spawns": {"default": Vector2(120, 288), "from_page": Vector2(120, 288), "from_circuit": Vector2(880, 288), "from_reading": Vector2(120, 288), "from_cells": Vector2(120, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_page": Vector2(120, 288), "from_circuit": Vector2(880, 288), "from_reading": Vector2(120, 288), "from_cells": Vector2(120, 288), "from_library_forbidden_wing": Vector2(120, 288)}},
 	"experiment_circuit": {"node": "ExperimentCircuit", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/experiment",
 		"spawns": {"default": Vector2(120, 288), "from_cells": Vector2(120, 288), "from_auth": Vector2(880, 288), "from_circuit": Vector2(120, 288)}},
 	"experiment_authority": {"node": "ExperimentAuthority", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/experiment",
 		"spawns": {"default": Vector2(120, 288), "from_circuit": Vector2(120, 288), "from_mirrors": Vector2(880, 288), "from_quarantine": Vector2(880, 288), "from_auth": Vector2(120, 288)}},
+	"experiment_quarantine": {"node": "ExperimentQuarantine", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/experiment",
+		"spawns": {"default": Vector2(120, 288), "from_experiment_authority": Vector2(120, 288), "from_mirrors_reverse": Vector2(1192, 288)}},
 	"mirrors_reverse": {"node": "MirrorsReverse", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/mirrors",
-		"spawns": {"default": Vector2(120, 288), "from_auth": Vector2(120, 288), "from_dual": Vector2(880, 288), "from_observation": Vector2(120, 288), "from_reverse": Vector2(120, 288), "from_mirrors": Vector2(120, 288), "from_mirrors_dual": Vector2(880, 288)}},
-	"mirrors_dual": {"node": "MirrorsDual", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/mirrors",
-		"spawns": {"default": Vector2(120, 288), "from_reverse": Vector2(120, 288), "from_unbroken": Vector2(880, 288), "from_dual": Vector2(120, 288), "from_mirrors_reverse": Vector2(120, 288), "from_mirrors_gallery": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_auth": Vector2(120, 288), "from_dual": Vector2(880, 288), "from_observation": Vector2(120, 288), "from_reverse": Vector2(120, 288), "from_mirrors": Vector2(120, 288), "from_mirrors_gallery": Vector2(880, 288), "from_experiment_quarantine": Vector2(120, 288)}},
 	"mirrors_unbroken": {"node": "MirrorsUnbroken", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/mirrors",
 		"spawns": {"default": Vector2(120, 288), "from_dual": Vector2(120, 288), "from_threshold": Vector2(880, 288), "from_unbroken": Vector2(120, 288), "from_mirrors_gallery": Vector2(120, 288), "from_mirrors_labyrinth": Vector2(880, 288)}},
 	"core_threshold": {"node": "CoreThreshold", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/core",
-		"spawns": {"default": Vector2(120, 288), "from_mirrors": Vector2(120, 288), "from_seal_chamber": Vector2(880, 288), "from_threshold": Vector2(120, 288), "from_mirrors_1927": Vector2(120, 288), "from_core_ascent": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_mirrors": Vector2(120, 288), "from_seal_chamber": Vector2(880, 288), "from_threshold": Vector2(120, 288), "from_mirrors_1927": Vector2(120, 288), "from_core_ascent": Vector2(880, 288), "from_core_seal_chamber": Vector2(880, 288)}},
 	"core_seal_chamber": {"node": "CoreSealChamber", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(200, 288), "bg": "res://assets/backgrounds/core",
-		"spawns": {"default": Vector2(120, 288), "from_threshold": Vector2(120, 288), "from_chamber": Vector2(880, 288), "from_core_ascent": Vector2(120, 288), "from_core_memory_vault": Vector2(880, 288)}},
+		"spawns": {"default": Vector2(120, 288), "from_threshold": Vector2(120, 288), "from_chamber": Vector2(880, 288), "from_core_ascent": Vector2(120, 288), "from_core_memory_vault": Vector2(880, 288), "from_core_threshold": Vector2(120, 288)}},
 	"core": {"node": "Core", "bounds": Rect2(0, 0, 960, 360), "checkpoint": Vector2(160, 280), "bg": "res://assets/backgrounds/core",
 		"spawns": {"default": Vector2(160, 280), "from_chamber": Vector2(160, 280), "from_core_bloom_garden": Vector2(160, 280)}},
 }
 
 
-## v1.0 genişleme: mevcut odalardan yan bölgelere açılan kapılar (geri dönüş / metroidvania-lite).
-## room_id -> [{x, to, req, msg}] — hedef odada "from_<room_id>" spawn'ı built_room tarafından üretilir.
+## Yan kapılar (31 odalı graf): yalnız S.'nin Odası koddan eklenir; diğer bağlantılar oda .tscn kapılarındadır.
+## room_id -> [{x, to, title, ability, ...}] — hedef odada "from_<room_id>" spawn'ı otomatik üretilir.
+## S. kapısı yalnız Shilda adı öğrenildiyse, Gölge Atılması açıldıysa veya bir günlük sayfası okunduysa görünür.
 const SIDE_DOORS := {
-	"core_memory_vault": [{"x": 140.0, "to": "core_last_record", "title": "Son Kayıt", "label_dy": -36.0}],
-	"mirrors_labyrinth": [{"x": 600.0, "y": 250.0, "spawn_x": 640.0, "spawn_y": 250.0, "to": "mirrors_inverse_hall", "title": "Ters Salon"}],
-	"experiment_circuit": [{"x": 680.0, "to": "experiment_twin_lab", "title": "İkiz Laboratuvarı"}],
-	"library_upper_stacks": [{"x": 680.0, "to": "library_archive_vault", "title": "Kayıt Mahzeni"}],
-	"decay_garden": [{"x": 460.0, "to": "decay_rootworks", "title": "Kök Damarları"}],
-	"awakening_vigil": [{"x": 700.0, "to": "awakening_bellroom", "title": "Sessiz Çanlar"}],
-	"awakening": [{"x": 672.0, "to": "awakening_balcony"}, {"x": 980.0, "to": "awakening_s_room", "title": "S.'nin Odası", "nooks": 8, "ability": "ability_shadow_dash"}],
-	"decay_vines": [{"x": 896.0, "to": "decay_catacombs"}],
-	"decay_weight": [{"x": 720.0, "to": "decay_cistern"}],
+	"awakening": [{"x": 980.0, "to": "awakening_s_room", "title": "S.'nin Odası", "ability": "ability_shadow_dash"}],
 }
+const S_ROOM_DOOR_ROOM := &"awakening"
+const S_ROOM_DOOR_NAME := "Side_awakening_s_room"
 
 
 ## Keşfedilmesi gereken yan kapıya soluk, nabız atan ek ışık (başlık etiketi kapının kendisinde).
@@ -120,6 +113,58 @@ func _add_side_doors() -> void:
 			spawns[StringName("from_%s" % target)] = Vector2(float(d.get("spawn_x", float(d["x"]) + inward)), float(d.get("spawn_y", 288.0)))
 
 
+## S.'nin Odası kapısı: koşul sağlanana dek görünmez ve etkileşimsiz.
+func _setup_s_room_door() -> void:
+	_refresh_s_room_door()
+	if not GameState.knowledge_changed.is_connected(_on_s_door_knowledge):
+		GameState.knowledge_changed.connect(_on_s_door_knowledge)
+	if not GameState.room_changed.is_connected(_on_s_door_room):
+		GameState.room_changed.connect(_on_s_door_room)
+	if not RoomManager.room_changed.is_connected(_on_s_door_travel):
+		RoomManager.room_changed.connect(_on_s_door_travel)
+
+
+func _on_s_door_knowledge(_layer: StringName) -> void:
+	_refresh_s_room_door()
+
+
+func _on_s_door_room(_room_id: StringName) -> void:
+	_refresh_s_room_door()
+
+
+func _on_s_door_travel(_from: StringName, _to: StringName) -> void:
+	_refresh_s_room_door()
+
+
+static func s_room_door_unlocked() -> bool:
+	return GameState.is_shilda_named() or GameState.has_ability(&"ability_shadow_dash") or GameState.get_s_diary_count() > 0
+
+
+func _s_room_door() -> Area2D:
+	if not RoomManager.has_room(S_ROOM_DOOR_ROOM):
+		return null
+	var root: Node = RoomManager._rooms[S_ROOM_DOOR_ROOM].get("root", null)
+	if root == null or not is_instance_valid(root):
+		return null
+	var parent: Node = root.get_node_or_null("Interactive")
+	if parent == null:
+		parent = root
+	return parent.get_node_or_null(S_ROOM_DOOR_NAME) as Area2D
+
+
+func _refresh_s_room_door() -> void:
+	var door := _s_room_door()
+	if door == null:
+		return
+	var on := s_room_door_unlocked()
+	if door.visible == on and door.monitorable == on:
+		return
+	## Kapı oyuncu tarafından monitorable ile bulunur; gizliyken etkileşim de kapalı.
+	door.visible = on
+	door.set_deferred("monitorable", on)
+	door.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
 ## Oda çocuklarının _ready çağrılarından önce yükle. Kayıtsız açılışta
 ## yalnızca açık bir yeni oyun / vazgeçme işlemi belleği sıfırlar.
 func _enter_tree() -> void:
@@ -147,6 +192,7 @@ func _ready() -> void:
 	_load_initial_save()
 	_register_rooms()
 	_add_side_doors()
+	_setup_s_room_door()
 	if not _continued:
 		GameState.mark_room_visited(&"awakening")
 		GameState.set_checkpoint(Vector2(120, 280), &"awakening")
@@ -235,6 +281,13 @@ func _register_rooms() -> void:
 	for rid in ROOM_DEFS.keys():
 		var def: Dictionary = ROOM_DEFS[rid]
 		if RoomManager.has_room(StringName(rid)):
+			## Oda kendini _ready'de kaydettiyse eksik spawn'ları ekle (mevcutları ezme).
+			var reg: Dictionary = RoomManager._rooms[StringName(rid)]
+			var have: Variant = reg.get("spawns", null)
+			if have is Dictionary:
+				for sk in def["spawns"].keys():
+					if not (have as Dictionary).has(StringName(sk)):
+						(have as Dictionary)[StringName(sk)] = def["spawns"][sk]
 			continue
 		var node_name: String = String(def["node"])
 		var root := world.get_node_or_null(node_name) as Node2D

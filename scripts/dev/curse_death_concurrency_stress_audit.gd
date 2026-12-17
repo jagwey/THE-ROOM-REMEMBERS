@@ -291,7 +291,7 @@ func _test_possession_reload_integrity() -> void:
 	await _wait_sec(0.18)
 	dm.clear()
 
-	var seal_pos: Vector2 = rm._rooms[&"library_hall"].spawns[&"seal_library_hall"]
+	var seal_pos: Vector2 = rm._rooms[&"library_hall"].spawns.get(&"seal_library_hall", rm._rooms[&"library_hall"].spawns[&"default"])
 	player.global_position = seal_pos
 	state.set_story_flag(&"first_warning_heard", true)
 	state.set_story_flag(&"first_death_completed", false)

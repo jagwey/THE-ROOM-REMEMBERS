@@ -74,6 +74,14 @@ func _physics_process(delta: float) -> void:
 			_set_active(false)
 
 
+func get_glow_kind() -> StringName:
+	return &"normal"
+
+
+func get_interact_label() -> String:
+	return "Yankı Plakası" if kind == "plate" else "Yankı Kolu"
+
+
 func on_interact(_by: Node) -> void:
 	if kind != "lever" or _locked:
 		return

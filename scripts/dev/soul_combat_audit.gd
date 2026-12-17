@@ -78,7 +78,7 @@ func _prep_player(at: Vector2) -> void:
 # --- 1. Defter + eski kayıt göçü -------------------------------------------------------------
 
 func _ledger_and_migration() -> void:
-	check(soul.total_count() == 9, "9 souls registered", soul.total_count())
+	check(soul.total_count() == 7, "7 souls registered (Paket B+)", soul.total_count())
 	check(soul.collected_count() == 0, "fresh game has no souls collected")
 	var souls: Variant = state.world_memory_state.get("souls", null)
 	check(souls is Dictionary and (souls as Dictionary).get("collected", null) is Array, "default world_memory_state has souls ledger")
@@ -279,9 +279,9 @@ func _prep_keep_distance(e: Node) -> void:
 # --- 5. Kopuk Bekçi --------------------------------------------------------------------------
 
 func _warden() -> void:
-	rm.enter_room(&"library_upper_stacks", &"default")
+	rm.enter_room(&"experiment_quarantine", &"default")
 	await create_timer(0.1).timeout
-	var e := _enemy(&"library_upper_stacks", "warden")
+	var e := _enemy(&"experiment_quarantine", "warden")
 	check(e != null, "warden present")
 	if e == null:
 		return
@@ -335,10 +335,10 @@ func _warden() -> void:
 # --- 6. Kıvılcım + kalıcılık -----------------------------------------------------------------
 
 func _spark_and_persistence() -> void:
-	rm.enter_room(&"library_upper_stacks", &"default")
+	rm.enter_room(&"experiment_quarantine", &"default")
 	await create_timer(0.1).timeout
-	var sid := "library_upper_stacks/crawler"
-	var e := _enemy(&"library_upper_stacks", "crawler")
+	var sid := "experiment_quarantine/crawler"
+	var e := _enemy(&"experiment_quarantine", "crawler")
 	check(e != null, "upper stacks crawler present")
 	if e == null:
 		return
@@ -346,7 +346,7 @@ func _spark_and_persistence() -> void:
 	root.get_node("CurseManager").set_curse(40.0)
 	e.receive_sword_hit(player, 1.0, 2)
 	check(bool(e._dead), "combo hit kills crawler (2 dmg)")
-	var spark := _spark_in(&"library_upper_stacks", sid)
+	var spark := _spark_in(&"experiment_quarantine", sid)
 	check(spark != null, "spark dropped")
 	if spark == null:
 		return
@@ -362,12 +362,12 @@ func _spark_and_persistence() -> void:
 	root.get_node("UiGate").set_story(false)
 	rm.enter_room(&"library_hall", &"default")
 	await create_timer(0.1).timeout
-	rm.enter_room(&"library_upper_stacks", &"default")
+	rm.enter_room(&"experiment_quarantine", &"default")
 	await create_timer(0.1).timeout
-	check(_enemy(&"library_upper_stacks", "crawler") == null, "collected soul does not respawn on re-entry")
-	check(_enemy(&"library_upper_stacks", "warden") != null, "other uncollected enemy still there")
+	check(_enemy(&"experiment_quarantine", "crawler") == null, "collected soul does not respawn on re-entry")
+	check(_enemy(&"experiment_quarantine", "warden") != null, "other uncollected enemy still there")
 	## (b) Toplanmazsa: 5 sn sonra düşman geri gelir, defter değişmez.
-	var w := _enemy(&"library_upper_stacks", "warden")
+	var w := _enemy(&"experiment_quarantine", "warden")
 	w.set("_hurt_timer", 0.0)
 	w.set("_facing", 1.0)
 	var back := Node2D.new()
@@ -377,8 +377,8 @@ func _spark_and_persistence() -> void:
 	w.receive_sword_hit(back, 1.0, 0)
 	back.queue_free()
 	check(bool(w._dead), "warden killed from behind")
-	var wsid := "library_upper_stacks/warden"
-	var sp2 := _spark_in(&"library_upper_stacks", wsid)
+	var wsid := "experiment_quarantine/warden"
+	var sp2 := _spark_in(&"experiment_quarantine", wsid)
 	check(sp2 != null, "warden spark dropped")
 	if sp2 == null:
 		return
@@ -389,7 +389,7 @@ func _spark_and_persistence() -> void:
 		sp2.step(DT)
 	await process_frame
 	check(not soul.is_collected(wsid), "expired spark leaves ledger unchanged")
-	var back_e := _enemy(&"library_upper_stacks", "warden")
+	var back_e := _enemy(&"experiment_quarantine", "warden")
 	check(back_e != null, "enemy respawns after spark expires")
 	check(soul.collected_count() == 1, "counter still 1 after expiry", soul.collected_count())
 	## Kayıt/yükleme gidiş-dönüş: toplanan ruh yeniden yüklemede de toplanmış kalır.
@@ -399,7 +399,7 @@ func _spark_and_persistence() -> void:
 
 
 func _death_persistence() -> void:
-	var sid := "library_upper_stacks/crawler"
+	var sid := "experiment_quarantine/crawler"
 	check(soul.is_collected(sid), "precondition: soul collected")
 	var death := root.get_node("DeathManager")
 	_prep_player(Vector2(200.0, 288.0))
@@ -412,36 +412,38 @@ func _death_persistence() -> void:
 	check(soul.is_collected(sid), "collected soul survives death")
 	check(soul.collected_count() == 1, "counter survives death", soul.collected_count())
 	var active := StringName(rm.get_active_room_id())
-	rm.enter_room(&"library_upper_stacks", &"default")
+	rm.enter_room(&"experiment_quarantine", &"default")
 	await create_timer(0.1).timeout
-	check(_enemy(&"library_upper_stacks", "crawler") == null, "collected enemy still absent after death")
+	check(_enemy(&"experiment_quarantine", "crawler") == null, "collected enemy still absent after death")
 	check(active != &"", "active room after death", active)
 
 
 # --- 7. HUD / günlük / final ------------------------------------------------------------------
 
 func _hud_journal_ending() -> void:
-	rm.enter_room(&"library_upper_stacks", &"default")
-	state.room_changed.emit(&"library_upper_stacks")
+	rm.enter_room(&"experiment_quarantine", &"default")
+	state.room_changed.emit(&"experiment_quarantine")
 	var hud: Node = get_first_node_in_group("hud")
 	check(hud != null and hud._soul_label != null, "HUD has soul counter")
 	if hud and hud._soul_label:
-		check(hud._soul_label.visible and "Ruhlar 1/2 (1/9)" == hud._soul_label.text, "HUD shows room + total", hud._soul_label.text)
+		## Paket B+: sağ üst Ruhlar sayacı kaldırıldı; etiket ruhlu odada da gizli ve boş kalır.
+		check(not hud._soul_label.visible and hud._soul_label.text == "", "HUD soul counter retired (hidden in soul room)", hud._soul_label.text)
 		state.room_changed.emit(&"awakening")
 		rm._current = &"awakening"
 		hud._refresh_souls()
 		check(not hud._soul_label.visible, "HUD counter hidden in soulless room")
-		rm._current = &"library_upper_stacks"
+		rm._current = &"experiment_quarantine"
 	var lines: Array = soul.journal_lines()
-	check(lines.size() == 4, "journal has one line per soul room", lines.size())
+	check(lines.size() == 3, "journal has one line per soul room", lines.size())
 	var joined := "\n".join(lines)
-	check("Üst Raflar" in joined and "1/2" in joined, "journal reports per-room status", joined)
+	check("Karantina" in joined and "1/3" in joined, "journal reports per-room status", joined)
 	var fs := FileAccess.get_file_as_string("res://scripts/story/final_sequence.gd")
 	check("Hepsini getirdin. Senden önce gelenler artık gidebilir." in fs, "ending: all-collected verdict line")
-	check("Hepsini getirmedin. Kalanlar bu odalarda sonsuza dek dolaşacak." in fs, "ending: partial verdict line")
+	check("Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak." in fs, "ending: partial verdict line")
+	check(not ("sonsuza dek dolaşacak" in fs), "ending: no blame line for partial souls")
 	check(not soul.all_collected(), "all_collected false with partial ledger")
 	for r in soul.SOULS.keys():
 		for en in soul.SOULS[r]:
 			soul.collect(String(en["id"]))
-	check(soul.all_collected() and soul.collected_count() == 9, "all_collected true when every soul collected")
+	check(soul.all_collected() and soul.collected_count() == 7, "all_collected true when every soul collected")
 	soul.reset_ledger()

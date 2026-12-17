@@ -79,6 +79,7 @@ const DATA := {
 
 @export var post_past_lines: PackedStringArray = PackedStringArray()
 @export var memory_id: String = "uyanis"
+@export var single_page: bool = false
 
 var _read: Dictionary = {}
 
@@ -127,11 +128,31 @@ func read_count() -> int:
 	return _read.size()
 
 
+func _is_single_page_mode() -> bool:
+	if single_page:
+		return true
+	var step_count := 0
+	for c in get_children():
+		if "step_id" in c:
+			step_count += 1
+	return step_count == 1
+
+
+func _diary_body_for(d: Dictionary) -> String:
+	var raw_body := String(d.get("body", ""))
+	if GameState.has_story_flag(&"shilda_past_discovered") and d.has("post_body"):
+		raw_body = String(d["post_body"])
+	return DialogueData.format_text(raw_body)
+
+
 ## Okunan parça tarih/kısa etiketini gösterir; okunmamış parça "oku" olarak ayrılır.
 func step_label(step_id: String, fallback: String) -> String:
+	var d: Dictionary = DATA.get(memory_id, {})
+	if _is_single_page_mode():
+		var year := String(d.get("year", ""))
+		return "S.'nin Günlüğü · %s" % year if year != "" else "S.'nin Günlüğü"
 	if not _read.has(step_id):
 		return "%s · oku" % fallback
-	var d: Dictionary = DATA.get(memory_id, {})
 	var frags: Dictionary = d.get("frags", {})
 	var txt := DialogueData.format_text(String(frags.get(step_id, "")))
 	var dot := txt.find(".")
@@ -143,6 +164,29 @@ func step_label(step_id: String, fallback: String) -> String:
 func press(step_id: String, source: Node = null) -> void:
 	var d: Dictionary = DATA.get(memory_id, {})
 	var frags: Dictionary = d.get("frags", {})
+	if _is_single_page_mode():
+		if d.is_empty():
+			return
+		var page_body := _diary_body_for(d)
+		if PuzzleManager.is_solved(puzzle_id):
+			if GameState.has_method("mark_s_diary_read"):
+				GameState.call("mark_s_diary_read", memory_id)
+			if not DialogueManager.is_open and page_body != "":
+				DialogueManager.say("S.'nin Günlüğü", page_body)
+			return
+		for k in frags:
+			_read[k] = true
+		if page_body != "":
+			DialogueManager.say("S.'nin Günlüğü", page_body)
+		_progress = order.size()
+		PuzzleManager.mark_solved(puzzle_id)
+		for extra in also_solve:
+			PuzzleManager.mark_solved(StringName(extra))
+		_set_all_lit(true)
+		_burst(source)
+		_spawn_bridge()
+		_add_evidence()
+		return
 	if not frags.has(step_id):
 		return
 	var raw_frag := String(frags[step_id])
@@ -179,12 +223,11 @@ func _add_evidence() -> void:
 	var mem: Dictionary = flags().duplicate()
 	mem[memory_id] = true
 	GameState.player_progress_knowledge["memories"] = mem
+	if GameState.has_method("mark_s_diary_read"):
+		GameState.call("mark_s_diary_read", memory_id)
 	evidence_id = "memory_" + memory_id
 	evidence_title = DialogueData.format_text(String(d["title"]))
-	var raw_body := String(d["body"])
-	if GameState.has_story_flag(&"shilda_past_discovered") and d.has("post_body"):
-		raw_body = String(d["post_body"])
-	evidence_body = DialogueData.format_text(raw_body)
+	evidence_body = _diary_body_for(d)
 	super._add_evidence()
 	if first:
 		var keeper := GameState.keeper_speaker_name()
@@ -193,4 +236,5 @@ func _add_evidence() -> void:
 				LorePointScript.say_inline(line, keeper)
 		else:
 			DialogueManager.say(keeper, DialogueData.format_text(String(d["line"])))
-		DialogueManager.say("Kayıt", "Anılar %d/%d." % [count(), TOTAL])
+		var diary_cnt := int(GameState.call("get_s_diary_count")) if GameState.has_method("get_s_diary_count") else count()
+		DialogueManager.say("Kayıt", "S.'nin Günlüğü %d/%d." % [diary_cnt, TOTAL])

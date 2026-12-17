@@ -37,11 +37,24 @@ func prep_status() -> Dictionary:
 		"truth": bool(GameState.player_progress_knowledge.get("truth_seen", false)),
 		"shards": has_both_shards(),
 		"slash": has_soul_slash(),
+		"choice": explicit_final_choice(),
+		"keeper_strikes": int(GameState.get_world_flag(&"keeper_strikes", 0)),
 	}
 
 
-## Final kapanış varyantı: Shilda'ya güven ve gerçeği görme ikisi de varsa birlikte, yoksa ayrı.
+## Bahçedeki açık seçim (core_bloom_garden) yazıldı mı? null = seçim yapılmadı.
+func explicit_final_choice() -> Variant:
+	var v: Variant = GameState.get_world_flag(&"final_choice_together", null)
+	return v if v is bool else null
+
+
+## Final kapanış varyantı. Önce oyuncunun bahçedeki açık seçimi (final_choice_together) okunur;
+## yoksa eski kural: Shilda'ya güven ve gerçeği görme ikisi de varsa birlikte, yoksa ayrı.
+## Yanlışlıkla vuruş açık seçimi silmez (geri bildirim CurseManager fısıltısıyla verilir).
 func final_variant() -> StringName:
+	var choice: Variant = explicit_final_choice()
+	if choice != null:
+		return &"together" if bool(choice) else &"apart"
 	var st: Dictionary = prep_status()
 	return &"together" if bool(st["trusted"]) and bool(st["truth"]) else &"apart"
 

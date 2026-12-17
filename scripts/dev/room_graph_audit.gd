@@ -1,20 +1,24 @@
 extends SceneTree
-## 47 oda grafiği: hedef/spawn, güvenli doğuş, 96 px, ana yol, yan dönüş, Gölge Atılması kilidi, eski kayıt.
+## 31 oda grafiği (Paket B+): hedef/spawn, güvenli doğuş, 96 px, ana yol, yan dönüş, Gölge Atılması kilidi, eski kayıt.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/room_graph_audit.gd
 
 var failures := 0
 
+## Paket B+ (31 oda): 30 ana yol odası; awakening_s_room tek yan oda (merkez: awakening).
 const MAIN_PATH: PackedStringArray = [
-	"awakening", "awakening_passage", "awakening_seal", "awakening_vigil",
+	"awakening", "awakening_balcony", "awakening_passage", "awakening_vigil",
 	"decay_vines", "decay_weight", "decay_greenhouse", "decay_shilda_wall", "decay_garden",
-	"library_hall", "library_witness", "library_clockroom", "library_page",
-	"library_upper_stacks", "library_forbidden_wing", "library_reading_cell",
-	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_authority",
-	"experiment_quarantine", "experiment_core_conduit", "experiment_observation",
-	"mirrors_reverse", "mirrors_dual", "mirrors_gallery", "mirrors_unbroken",
-	"mirrors_labyrinth", "mirrors_shrine", "mirrors_1927",
-	"core_threshold", "core_ascent", "core_seal_chamber",
-	"core_memory_vault", "core_bloom_garden", "core",
+	"library_hall", "library_witness", "library_clockroom", "library_page", "library_forbidden_wing",
+	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_authority", "experiment_quarantine",
+	"mirrors_reverse", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_shrine", "mirrors_1927",
+	"core_threshold", "core_seal_chamber", "core_memory_vault", "core_bloom_garden", "core",
+]
+## Emekli 16 oda: kayıtlı olmamalı, RETIRED_ROOM_FALLBACK ile aktif odaya yönlenmeli.
+const RETIRED_ROOMS: PackedStringArray = [
+	"awakening_seal", "awakening_bellroom", "awakening_crypt", "decay_catacombs", "decay_cistern",
+	"decay_rootworks", "library_upper_stacks", "library_archive_vault", "library_reading_cell",
+	"experiment_twin_lab", "experiment_core_conduit", "experiment_observation", "mirrors_dual",
+	"mirrors_inverse_hall", "core_ascent", "core_last_record",
 ]
 
 
@@ -47,31 +51,32 @@ func _run() -> void:
 	var gate: Node = root.get_node("UiGate")
 	dm.clear()
 	gate.set_story(false)
-	check(rm._rooms.size() == 47, "47 oda kayıtlı", rm._rooms.size())
-	check(rm.ROOM_ORDER.size() == 47 and rm.ROOM_TITLES_TR.size() == 47, "ROOM_ORDER ve başlıklar 47")
+	check(rm._rooms.size() == 31, "31 oda kayıtlı", rm._rooms.size())
+	check(rm.ROOM_ORDER.size() == 31 and rm.ROOM_TITLES_TR.size() == 31, "ROOM_ORDER ve başlıklar 31")
 	## v1.20.4: görünen numara oyun sırasını izler; yan odalar merkezlerinin hemen ardından.
 	var po_set := {}
 	for r in rm.PROGRESS_ORDER:
 		po_set[r] = true
-	var same_set: bool = po_set.size() == 47 and rm.PROGRESS_ORDER.size() == 47
+	var same_set: bool = po_set.size() == 31 and rm.PROGRESS_ORDER.size() == 31
 	for r in rm.ROOM_ORDER:
 		if not po_set.has(r):
 			same_set = false
-	check(same_set, "PROGRESS_ORDER = ROOM_ORDER kümesi (47, tekrarsız)")
+	check(same_set, "PROGRESS_ORDER = ROOM_ORDER kümesi (31, tekrarsız)")
 	var side_ok := true
 	for side in rm.SIDE_ROOM_HUB.keys():
 		var hub := String(rm.SIDE_ROOM_HUB[side])
 		var si: int = rm.progress_index(side)
 		var hi: int = rm.progress_index(hub)
 		if side == "awakening_s_room":
-			side_ok = side_ok and si == 46
+			## Paket B: S.'nin Odası uyanış bölgesinin sonunda (vigil ardından) listelenir.
+			side_ok = side_ok and si == rm.progress_index("awakening_vigil") + 1
 		elif si < 0 or hi < 0 or si <= hi or si - hi > 2:
 			side_ok = false
 			print("  side order bad: ", side, " ", si, " hub ", hub, " ", hi)
 		if rm.progress_depth(side) != hi:
 			side_ok = false
 	check(side_ok, "yan odalar merkez odadan hemen sonra numaralı, derinlik = merkez")
-	## Ana yol odaları sürekli ODA 01..37, yan odalar merkez kodlu ODA <hub>A.. biçiminde.
+	## Ana yol odaları sürekli ODA 01..30, yan odalar merkez kodlu ODA <hub>A.. biçiminde.
 	var main_seq_ok := true
 	var main_n := 0
 	var side_codes_ok := true
@@ -90,13 +95,18 @@ func _run() -> void:
 			if code != expected:
 				main_seq_ok = false
 				print("  main code bad: ", r, " got=", code, " want=", expected)
-	check(main_seq_ok and main_n == 37, "ana yol sürekli 01..37 (%d oda)" % main_n)
-	check(side_codes_ok and side_count == 10, "10 yan oda merkez kodlu (01A, 02A, ...)")
+	check(main_seq_ok and main_n == 30 and main_n == MAIN_PATH.size(), "ana yol sürekli 01..30 (%d oda)" % main_n)
+	check(side_codes_ok and side_count == 1, "1 yan oda merkez kodlu (01A)")
 	check(rm.get_room_number_and_title(&"awakening_s_room").begins_with("ODA 01A ·"), "S.'nin Odası ODA 01A", rm.get_room_number_and_title(&"awakening_s_room"))
-	check(rm.get_room_number_and_title(&"awakening_crypt").begins_with("ODA 02A ·"), "İlk Bedenler Mahzeni ODA 02A", rm.get_room_number_and_title(&"awakening_crypt"))
-	check(rm.get_room_number_and_title(&"decay_rootworks").begins_with("ODA 10A ·"), "Kök Damarları ODA 10A", rm.get_room_number_and_title(&"decay_rootworks"))
-	check(rm.get_room_number_and_title(&"library_hall").begins_with("ODA 11 ·"), "Hafıza Kütüphanesi ODA 11", rm.get_room_number_and_title(&"library_hall"))
-	check(rm.get_room_number_and_title(&"core").begins_with("ODA 37 ·"), "Çekirdek ODA 37", rm.get_room_number_and_title(&"core"))
+	check(rm.get_room_number_and_title(&"library_hall").begins_with("ODA 10 ·"), "Hafıza Kütüphanesi ODA 10", rm.get_room_number_and_title(&"library_hall"))
+	check(rm.get_room_number_and_title(&"core").begins_with("ODA 30 ·"), "Çekirdek ODA 30", rm.get_room_number_and_title(&"core"))
+	## Emekli odalar (compat): kayıtlı değil, eski kimlik aktif bir odaya çözülür.
+	var retired_bad: Array = []
+	for r in RETIRED_ROOMS:
+		var resolved := String(rm.resolve_room_id(StringName(r)))
+		if rm._rooms.has(StringName(r)) or not MAIN_PATH.has(resolved) and resolved != "awakening_s_room":
+			retired_bad.append("%s→%s" % [r, resolved])
+	check(retired_bad.is_empty(), "16 emekli oda kayıtsız ve aktif odaya yönlenir", retired_bad)
 	## Kanonik 6 region_id kontrolü: legacy &"archive" / &"lab" kalmamış olmalı.
 	const CANON_REGIONS := ["awakening", "decay", "library", "experiment", "mirrors", "core"]
 	var bad_regions: Array = []

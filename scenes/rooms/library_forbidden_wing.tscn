@@ -1,12 +1,10 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="shard_door"]
-[ext_resource type="Script" path="res://scripts/world/nook_record.gd" id="nook_rec"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/ability_pickup.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/world/soul_seal.gd" id="soul"]
-[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="memory_seal_pt"]
 [ext_resource type="Texture2D" path="res://assets/layers/books.png" id="w3d_0"]
 [ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_1"]
 [ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="w3d_2"]
@@ -24,12 +22,19 @@ room_id = &"library_forbidden_wing"
 region_id = &"library"
 room_width = 960.0
 bg_region = "library"
-checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "library_upper_stacks", "spawn": "from_library_forbidden_wing"}]
+checkpoint = Vector2(150, 288)
+default_spawn = Vector2(150, 288)
+doors = [{"x": 40.0, "to": "library_page", "spawn": "from_library_forbidden_wing"}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
+[node name="from_library_upper_stacks" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 288)
+
 [node name="from_library_reading_cell" type="Marker2D" parent="Spawns"]
+position = Vector2(864, 288)
+
+[node name="from_experiment_cells" type="Marker2D" parent="Spawns"]
 position = Vector2(864, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
@@ -64,18 +69,18 @@ texture = ExtResource("w3d_3")
 
 [node name="Interactive" type="Node2D" parent="."]
 
-[node name="Door_library_reading_cell" type="Area2D" parent="Interactive"]
+[node name="Door_experiment_cells" type="Area2D" parent="Interactive"]
 position = Vector2(912, 268)
 script = ExtResource("shard_door")
-target_room_id = &"library_reading_cell"
-target_spawn_id = &"from_library_forbidden_wing"
+target_room_id = &"experiment_cells"
+target_spawn_id = &"from_reading"
 required_puzzle = &"soul_seal_forbidden_2"
 locked_message = "İki mühür de kesilmeden geçemem."
 required_world_flag = &"seal_shard_1"
 missing_world_flag_message = "Mühür parçası olmadan bu kanattan çıkamazsın."
 
 [node name="SoulSlash" type="Area2D" parent="Interactive"]
-position = Vector2(240.0, 288.0)
+position = Vector2(260.0, 288.0)
 script = ExtResource("ability")
 grant_key = "ability_soul_slash"
 title = "Ruh Kesimi"
@@ -83,8 +88,14 @@ texture_path = "res://assets/props/slash.png"
 lines = PackedStringArray("Noroi|Havada asılı bir kesik, kılıcımın izi ama ışıktan.", "Noroi|Dokununca içimde bir şey uyanıyor.")
 tutorial = "%SKILL%: Ruh Kesimi. Mor mühürleri ve sarmaşıkları açar."
 
+[node name="ProtocolSeal" type="StaticBody2D" parent="Interactive"]
+position = Vector2(385.0, 288.0)
+script = ExtResource("soul")
+puzzle_id = &"soul_seal_forbidden"
+back_side = 1
+
 [node name="Shard1" type="Area2D" parent="Interactive"]
-position = Vector2(440.0, 288.0)
+position = Vector2(495.0, 288.0)
 script = ExtResource("ability")
 grant_key = ""
 grant_world_flag = &"seal_shard_1"
@@ -93,77 +104,25 @@ texture_path = "res://assets/props/seal.png"
 tint = Color(1, 0.75, 0.8, 1)
 lines = PackedStringArray("Noroi|Kırık bir mührün yarısı, kenarında bekçi damgası.", "Shilda|Diğer yarısı aynaların ardında.")
 
-[node name="ProtocolSeal" type="StaticBody2D" parent="Interactive"]
-position = Vector2(520.0, 288.0)
-script = ExtResource("soul")
-puzzle_id = &"soul_seal_forbidden"
-back_side = 1
-
 [node name="ProtocolSeal2" type="StaticBody2D" parent="Interactive"]
-position = Vector2(680.0, 288.0)
+position = Vector2(610.0, 288.0)
 script = ExtResource("soul")
 puzzle_id = &"soul_seal_forbidden_2"
 back_side = 1
 requires = &"soul_seal_forbidden"
 wrong_line = "Bu mühür, ilk mühür çözülmeden kıpırdamıyor."
 
-[node name="Protocol" type="Area2D" parent="Interactive"]
-position = Vector2(600.0, 288.0)
+[node name="NotchWall" type="Area2D" parent="Interactive"]
+position = Vector2(735.0, 288.0)
 script = ExtResource("lore")
-lore_id = &"forbidden_protocol"
+lore_id = &"forbidden_notch_wall"
 texture_path = "res://assets/layers/bookshelf.png"
 sprite_scale = 0.3
-lines = PackedStringArray("Noroi|“Hafıza Çekirdeği Deneyi — başlatıldı. Yetkili imza: [kazınmış].”", "Noroi|“Ek not: Deney başarısız olursa Araştırma Yardımcısı S. kayıtları tutacak.”", "Noroi|İmza kazınmış, deneyi kimin başlattığını kâğıt söylemiyor.")
-evidence_title = "Yasak Kayıtlar"
-evidence_body = "Yetkili imza: [kazınmış]. Deney başarısız olursa S. kayıtları tutacak."
+lines = PackedStringArray("Noroi|Duvara 1927 gecesine dek gün gün çentik atılmış; her yedincisi derin.", "Noroi|Altında tek bir harf kazılı: «S.»", "Kayıt|Nisan 1927: Kurucu koruma bahanesiyle mühürledi.", "Kayıt|Deney başarısız olursa Araştırma Yardımcısı S. kayıtları tutacak.", "Noroi|Yetkili imza kazınmış, ama S.'nin parmak izi bu çentiklerde hâlâ duruyor.", "Shilda|Kimse gelmezse saymaya devam ederim demişti. Duvar hâlâ soğuk.")
+post_past_lines = PackedStringArray("Noroi|1927 duvar çentikleri ve Nisan 1927 mühür notu. Altında «S.» harfi parmakla aşınmış.", "Shilda|Adımı unutmamanın tek yoluydu.", "Shilda|Kurucu kapıyı koruma bahanesiyle mühürlediğinde içeride yalnız kaldım.")
+repeat_line = "Noroi|1927 çentikleri ve Nisan 1927: Kurucu koruma bahanesiyle mühürledi. Altında «S.» kazılı."
+evidence_title = "Çentik Duvarı"
+evidence_body = "Duvara 1927'ye dek S.'nin gün çentikleri kazınmış. Nisan 1927: Kurucu koruma bahanesiyle mühürledi; deney başarısız olursa S. kayıtları tutacak."
 evidence_section = "izler"
 set_progress_key = "truth_fragment_protocol"
 focus_zoom = true
-
-[node name="seal_library_forbidden_wing" type="Marker2D" parent="Spawns"]
-position = Vector2(340, 288)
-
-[node name="MemorySeal" type="Area2D" parent="Interactive"]
-position = Vector2(340, 288)
-script = ExtResource("memory_seal_pt")
-room_id = &"library_forbidden_wing"
-
-[node name="ForbiddenShelf" type="Area2D" parent="Interactive"]
-position = Vector2(140, 288)
-script = ExtResource("lore")
-lore_id = &"forbidden_shelf"
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.45
-dialogue_room = &"library_forbidden_wing"
-dialogue_set = &"forbidden_shelf"
-repeat_line = "Noroi|Boş sırtlı ciltler. Kimin okuduğu yazılı, ne okuduğu değil."
-
-[node name="NookFrag" type="Area2D" parent="Interactive"]
-position = Vector2(755.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_forbidden_a"
-role = "fragment"
-ability = "dash"
-nook_id = "forbidden"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.55
-lines = PackedStringArray("Noroi|Yasak rafta bir kitap ayracı: “S., bunu kimse görmesin.”", "Noroi|Ucunda bir ok çizili; rafın ötesinde başka bir iz var.")
-evidence_title = "Kitap Ayracı"
-evidence_body = "Yasak raftaki ayraçta “S., bunu kimse görmesin” yazıyor; ucunda rafın ötesini gösteren bir ok çizili."
-evidence_section = "izler"
-
-[node name="NookRecord" type="Area2D" parent="Interactive"]
-position = Vector2(815.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_forbidden_b"
-role = "record"
-ability = "dash"
-nook_id = "forbidden"
-frag_id = "nook_forbidden_a"
-need_line = "Bu iz ayraca bağlı; önce yasak raftaki ayracı bulmalıyım."
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Rafın ötesinde gizli bir defter: “Yasak kitapları okudum, hepsini.”", "Noroi|Not: “Bir gün biri okuyacak. O gün yalnız kalmam. S., 1927.”", "Shilda|Sonunda biri okudu işte. Bunca yıldan sonra.")
-evidence_title = "Gizli Defter"
-evidence_body = "Gizli defterde S., yasak kitapların hepsini okuduğunu yazmış; birinin okuyacağı günü bekliyor, 1927."
-evidence_section = "izler"

@@ -1,0 +1,583 @@
+class_name CinematicOverlay
+extends CanvasLayer
+## 5 saniyelik 2D gotik anime ara sahne oynatıcısı (Theora .ogv + Ken Burns .png yedeği).
+## Tek satırla çağrılır: `await CinematicOverlay.play_once(get_tree(), "cs01_awakening_rift")`
+
+signal finished
+
+const CINEMATICS_DIR := "res://assets/cinematics"
+const GATE_SOURCE := &"cinematic_overlay"
+
+const COLOR_LETTERBOX := Color("#09060a")
+const COLOR_SCRIM := Color(0.035, 0.024, 0.039, 0.90)
+const COLOR_SCRIM_BORDER := Color(0.494, 0.176, 0.227, 0.38)
+const COLOR_SUBTITLE := Color("#EAE2E4")
+const COLOR_OUTLINE := Color("#09060a")
+const COLOR_BTN_BG := Color(0.086, 0.063, 0.106, 0.80)
+const COLOR_BTN_BG_HOVER := Color(0.165, 0.098, 0.145, 0.92)
+const COLOR_BTN_BORDER := Color(0.620, 0.498, 0.471, 0.55)
+const COLOR_BTN_BORDER_HOVER := Color(0.851, 0.357, 0.431, 0.92)
+
+const DEFAULT_DURATION_SEC := 5.0
+const VIDEO_WATCHDOG_PAD_SEC := 0.85
+const FADE_IN_SEC := 0.20
+const FADE_OUT_SEC := 0.22
+const SKIP_FADE_OUT_SEC := 0.12
+const SKIP_GRACE_SEC := 0.18
+const HEADLESS_SETTLE_SEC := 0.01
+
+const FONT_REG_PATH := "res://assets/fonts/PixeloidSans.ttf"
+const SUBTITLE_BASE_SIZE := 16
+const SKIP_BTN_BASE_SIZE := 14
+
+## 4 kanonik ara sahne ve 2 zamanlı Türkçe altyazı dizileri.
+const CUTSCENES := {
+	"cs01_awakening_rift": [
+		"Saat 03:14'te durmuş. Düştüğün yerde bedenin kalır...",
+		"Ve gölgedeki biri, her düşüşünü sessizce sayar.",
+	],
+	"cs02_shilda_garden": [
+		"Adım Shilda. Mühür beni sana saldırtıyor...",
+		"Ama her düştüğünde o kırmızı çiçeği bırakan da bendim.",
+	],
+	"cs03_subject_14": [
+		"1995... Denek 14. Kaybettiğin bir sesi geri almak için imzaladın.",
+		"Göğsündeki kıymık seni ölümden geri çekiyor — ama her seferinde unutturarak.",
+	],
+	"cs04_night_1927": [
+		"17 Haziran 1927, 03:14. Bu bir kaza değildi.",
+		"Kurucu X kapıyı dışarıdan kilitledi — ve arkasına bakmadan yürüdü.",
+	],
+}
+
+static var _active_overlay: CanvasLayer = null
+static var _fallback_seen_flags: Dictionary = {}
+
+var _cutscene_id: String = ""
+var _subtitles: Array[String] = []
+var _elapsed: float = 0.0
+var _duration: float = DEFAULT_DURATION_SEC
+var _subtitle_index: int = -1
+var _closing: bool = false
+var _using_video: bool = false
+var _gate_locked: bool = false
+
+var _root_control: Control
+var _letterbox: ColorRect
+var _aspect_box: AspectRatioContainer
+var _frame_clip: Control
+var _poster_rect: TextureRect
+var _video_player: VideoStreamPlayer
+var _scrim_band: PanelContainer
+var _subtitle_label: Label
+var _skip_button: Button
+var _fade_curtain: ColorRect
+var _sub_tween: Tween
+var _ken_burns_tween: Tween
+
+
+func _init() -> void:
+	layer = 35
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	name = "CinematicOverlay"
+
+
+## Ara sahneyi dünya bayrağı (`cs_seen_<id>`) kontrolüyle tek seferlik oynatır.
+## Headless / TORIMON_TEST / TORIMON_SMOKE ortamlarında videoyu açmadan bayrağı yazar ve <=0.02 sn'de döner.
+static func play_once(tree: SceneTree, cutscene_id: String, force: bool = false) -> void:
+	if tree == null or tree.root == null:
+		return
+	if not CUTSCENES.has(cutscene_id):
+		push_warning("CinematicOverlay: bilinmeyen ara sahne kimliği: %s" % cutscene_id)
+		return
+	if not force and has_seen(tree, cutscene_id):
+		return
+
+	mark_seen(tree, cutscene_id)
+
+	if is_headless_or_test():
+		await tree.create_timer(HEADLESS_SETTLE_SEC, true, false, true).timeout
+		return
+
+	if is_instance_valid(_active_overlay) and not _active_overlay.is_queued_for_deletion():
+		await _active_overlay.finished
+
+	var overlay := new()
+	overlay._configure(cutscene_id)
+	_active_overlay = overlay
+	var host: Node = tree.current_scene if is_instance_valid(tree.current_scene) else tree.root
+	host.add_child(overlay)
+	await overlay.finished
+
+
+static func flag_name(cutscene_id: String) -> StringName:
+	return StringName("cs_seen_" + cutscene_id)
+
+
+static func video_path(cutscene_id: String) -> String:
+	return "%s/%s.ogv" % [CINEMATICS_DIR, cutscene_id]
+
+
+static func poster_path(cutscene_id: String) -> String:
+	return "%s/%s.png" % [CINEMATICS_DIR, cutscene_id]
+
+
+static func is_headless_or_test() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	if OS.get_environment("TORIMON_TEST") == "1":
+		return true
+	if OS.get_environment("TORIMON_SMOKE") == "1":
+		return true
+	return false
+
+
+static func has_seen(tree: SceneTree, cutscene_id: String) -> bool:
+	var flag := flag_name(cutscene_id)
+	var gs := _get_autoload(tree, "GameState")
+	if gs != null and gs.has_method("get_world_flag"):
+		return bool(gs.call("get_world_flag", flag, false))
+	return bool(_fallback_seen_flags.get(String(flag), false))
+
+
+static func mark_seen(tree: SceneTree, cutscene_id: String) -> void:
+	var flag := flag_name(cutscene_id)
+	_fallback_seen_flags[String(flag)] = true
+	var gs := _get_autoload(tree, "GameState")
+	if gs != null and gs.has_method("set_world_flag"):
+		gs.call("set_world_flag", flag, true)
+
+
+static func _get_autoload(tree: SceneTree, node_name: String) -> Node:
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null(node_name)
+
+
+func _configure(cutscene_id: String) -> void:
+	_cutscene_id = cutscene_id
+	_subtitles.clear()
+	var lines: Variant = CUTSCENES.get(cutscene_id, [])
+	if lines is Array:
+		for line in lines:
+			_subtitles.append(String(line))
+
+
+func _ready() -> void:
+	_lock_gate()
+	_build_ui()
+	_start_media()
+	_set_subtitle_index(0, false)
+	_play_fade_in()
+
+
+func _exit_tree() -> void:
+	_release_gate()
+	if _active_overlay == self:
+		_active_overlay = null
+
+
+func _process(delta: float) -> void:
+	if _closing:
+		return
+	_elapsed += delta
+	if _subtitles.size() >= 2 and _subtitle_index == 0 and _elapsed >= _duration * 0.5:
+		_set_subtitle_index(1, true)
+
+	if _using_video:
+		if _elapsed >= _duration + VIDEO_WATCHDOG_PAD_SEC:
+			_finish(false)
+	else:
+		if _elapsed >= _duration:
+			_finish(false)
+
+
+func _input(event: InputEvent) -> void:
+	if _closing or not is_inside_tree():
+		return
+	if _elapsed < SKIP_GRACE_SEC:
+		return
+	if _is_skip_event(event):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		_finish(true)
+
+
+func _is_skip_event(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_BACK] \
+					or ke.physical_keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E]:
+				return true
+	if InputMap.has_action(&"ui_cancel") and event.is_action_pressed(&"ui_cancel"):
+		return true
+	if InputMap.has_action(&"ui_accept") and event.is_action_pressed(&"ui_accept"):
+		return true
+	if InputMap.has_action(&"interact") and event.is_action_pressed(&"interact"):
+		return true
+	if event is InputEventScreenTouch:
+		var te := event as InputEventScreenTouch
+		if te.pressed:
+			return true
+	if event is InputEventMouseButton:
+		var me := event as InputEventMouseButton
+		if me.pressed and me.button_index == MOUSE_BUTTON_LEFT:
+			return true
+	return false
+
+
+func _build_ui() -> void:
+	_root_control = Control.new()
+	_root_control.name = "Root"
+	_root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root_control)
+
+	## Tam ekran #09060a letterbox / pillarbox fon (16:9 ve 20:9 mobil taşmasız).
+	_letterbox = ColorRect.new()
+	_letterbox.name = "Letterbox"
+	_letterbox.color = COLOR_LETTERBOX
+	_letterbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_letterbox.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root_control.add_child(_letterbox)
+
+	## Ortalanmış 16:9 sahne çerçevesi.
+	_aspect_box = AspectRatioContainer.new()
+	_aspect_box.name = "Aspect16x9"
+	_aspect_box.ratio = 16.0 / 9.0
+	_aspect_box.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	_aspect_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_aspect_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root_control.add_child(_aspect_box)
+
+	_frame_clip = Control.new()
+	_frame_clip.name = "FrameClip"
+	_frame_clip.clip_contents = true
+	_frame_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_frame_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_frame_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aspect_box.add_child(_frame_clip)
+
+	_poster_rect = TextureRect.new()
+	_poster_rect.name = "PosterFallback"
+	_poster_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_poster_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_poster_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_poster_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_poster_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame_clip.add_child(_poster_rect)
+
+	_video_player = VideoStreamPlayer.new()
+	_video_player.name = "VideoPlayer"
+	_video_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_video_player.expand = true
+	_video_player.volume_db = -80.0
+	_video_player.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_video_player.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_video_player.finished.connect(_on_video_finished)
+	_frame_clip.add_child(_video_player)
+
+	## Alt koyu gotik scrim bant + 2 zamanlı Türkçe altyazı (16:9 ve 20:9 güvenli kenar payı).
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
+	grad.colors = PackedColorArray([
+		Color(COLOR_LETTERBOX.r, COLOR_LETTERBOX.g, COLOR_LETTERBOX.b, 0.0),
+		Color(COLOR_LETTERBOX.r, COLOR_LETTERBOX.g, COLOR_LETTERBOX.b, 0.68),
+		Color(COLOR_LETTERBOX.r, COLOR_LETTERBOX.g, COLOR_LETTERBOX.b, 0.94),
+	])
+	var grad_tex := GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.fill_from = Vector2(0.0, 0.0)
+	grad_tex.fill_to = Vector2(0.0, 1.0)
+	grad_tex.width = 8
+	grad_tex.height = 96
+
+	var bottom_veil := TextureRect.new()
+	bottom_veil.name = "BottomGradient"
+	bottom_veil.texture = grad_tex
+	bottom_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bottom_veil.stretch_mode = TextureRect.STRETCH_SCALE
+	bottom_veil.anchor_left = 0.0
+	bottom_veil.anchor_right = 1.0
+	bottom_veil.anchor_top = 1.0
+	bottom_veil.anchor_bottom = 1.0
+	bottom_veil.offset_top = -98.0
+	bottom_veil.offset_bottom = 0.0
+	bottom_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root_control.add_child(bottom_veil)
+
+	_scrim_band = PanelContainer.new()
+	_scrim_band.name = "SubtitleScrim"
+	_scrim_band.anchor_left = 0.5
+	_scrim_band.anchor_right = 0.5
+	_scrim_band.anchor_top = 1.0
+	_scrim_band.anchor_bottom = 1.0
+	_scrim_band.offset_left = -292.0
+	_scrim_band.offset_right = 292.0
+	_scrim_band.offset_top = -72.0
+	_scrim_band.offset_bottom = -10.0
+	_scrim_band.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_scrim_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var scrim_style := StyleBoxFlat.new()
+	scrim_style.bg_color = COLOR_SCRIM
+	scrim_style.border_color = COLOR_SCRIM_BORDER
+	scrim_style.border_width_top = 1
+	scrim_style.border_width_bottom = 1
+	scrim_style.corner_radius_top_left = 4
+	scrim_style.corner_radius_top_right = 4
+	scrim_style.corner_radius_bottom_left = 4
+	scrim_style.corner_radius_bottom_right = 4
+	scrim_style.content_margin_left = 16.0
+	scrim_style.content_margin_right = 16.0
+	scrim_style.content_margin_top = 7.0
+	scrim_style.content_margin_bottom = 7.0
+	_scrim_band.add_theme_stylebox_override("panel", scrim_style)
+	_root_control.add_child(_scrim_band)
+
+	_subtitle_label = Label.new()
+	_subtitle_label.name = "SubtitleLabel"
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_subtitle_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_subtitle_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_subtitle_label(_subtitle_label)
+	_scrim_band.add_child(_subtitle_label)
+
+	## Sağ üst tıklanabilir "Geç" düğmesi.
+	_skip_button = Button.new()
+	_skip_button.name = "SkipButton"
+	_skip_button.text = "Geç"
+	_skip_button.anchor_left = 1.0
+	_skip_button.anchor_right = 1.0
+	_skip_button.anchor_top = 0.0
+	_skip_button.anchor_bottom = 0.0
+	_skip_button.offset_left = -84.0
+	_skip_button.offset_right = -16.0
+	_skip_button.offset_top = 12.0
+	_skip_button.offset_bottom = 42.0
+	_skip_button.custom_minimum_size = Vector2(68.0, 30.0)
+	_skip_button.focus_mode = Control.FOCUS_NONE
+	_style_skip_button(_skip_button)
+	_skip_button.pressed.connect(func() -> void: _finish(true))
+	_root_control.add_child(_skip_button)
+
+	## Yumuşak giriş/çıkış karartma perdesi.
+	_fade_curtain = ColorRect.new()
+	_fade_curtain.name = "FadeCurtain"
+	_fade_curtain.color = COLOR_LETTERBOX
+	_fade_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root_control.add_child(_fade_curtain)
+
+
+func _style_subtitle_label(lbl: Label) -> void:
+	var ut := _get_autoload(get_tree(), "UiTheme")
+	if ut != null and ut.has_method("apply_outlined"):
+		var sz := SUBTITLE_BASE_SIZE
+		if ut.has_method("scaled"):
+			sz = clampi(int(ut.call("scaled", SUBTITLE_BASE_SIZE)), 14, 19)
+		ut.call("apply_outlined", lbl, sz, false, COLOR_SUBTITLE)
+		return
+	var font := _load_fallback_font()
+	if font != null:
+		lbl.add_theme_font_override("font", font)
+	lbl.add_theme_font_size_override("font_size", SUBTITLE_BASE_SIZE)
+	lbl.add_theme_color_override("font_color", COLOR_SUBTITLE)
+	lbl.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
+	lbl.add_theme_constant_override("outline_size", 3)
+
+
+func _style_skip_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = COLOR_BTN_BG
+	normal.border_color = COLOR_BTN_BORDER
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(4)
+	normal.content_margin_left = 10.0
+	normal.content_margin_right = 10.0
+	normal.content_margin_top = 4.0
+	normal.content_margin_bottom = 4.0
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = COLOR_BTN_BG_HOVER
+	hover.border_color = COLOR_BTN_BORDER_HOVER
+
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_color_override("font_color", COLOR_SUBTITLE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+	var ut := _get_autoload(get_tree(), "UiTheme")
+	if ut != null and ut.has_method("apply_label"):
+		ut.call("apply_label", btn, SKIP_BTN_BASE_SIZE, false)
+	else:
+		var font := _load_fallback_font()
+		if font != null:
+			btn.add_theme_font_override("font", font)
+		btn.add_theme_font_size_override("font_size", SKIP_BTN_BASE_SIZE)
+
+
+func _load_fallback_font() -> Font:
+	if ResourceLoader.exists(FONT_REG_PATH):
+		return load(FONT_REG_PATH) as Font
+	return null
+
+
+func _start_media() -> void:
+	var png_res := poster_path(_cutscene_id)
+	var poster_tex := _load_poster_texture(png_res)
+	if poster_tex != null:
+		_poster_rect.texture = poster_tex
+
+	var ogv_res := video_path(_cutscene_id)
+	var stream := _load_video_stream(ogv_res)
+	if stream != null:
+		_video_player.stream = stream
+		_video_player.play()
+		var stream_len := _video_player.get_stream_length()
+		if stream_len > 1.0 and stream_len < 30.0:
+			_duration = stream_len
+		if _video_player.is_playing():
+			_using_video = true
+			return
+
+	## .ogv yüklenemezse veya oynatılamazsa .png üstünde yumuşak Ken Burns zoom/pan yedeği.
+	_using_video = false
+	_video_player.hide()
+	_start_ken_burns()
+
+
+static func _load_poster_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			return tex
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+static func _load_video_stream(path: String) -> VideoStream:
+	if ResourceLoader.exists(path):
+		var s := load(path) as VideoStream
+		if s != null:
+			return s
+	if FileAccess.file_exists(path):
+		var theora := VideoStreamTheora.new()
+		theora.file = path
+		return theora
+	return null
+
+
+func _start_ken_burns() -> void:
+	if _poster_rect == null:
+		return
+	_frame_clip.resized.connect(_sync_poster_pivot)
+	_sync_poster_pivot.call_deferred()
+	if _ken_burns_tween and _ken_burns_tween.is_valid():
+		_ken_burns_tween.kill()
+	_ken_burns_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_ken_burns_tween.tween_property(_poster_rect, "scale", Vector2(1.065, 1.065), _duration).from(Vector2.ONE)
+	_ken_burns_tween.tween_property(_poster_rect, "position", Vector2(-8.0, -4.0), _duration).from(Vector2.ZERO)
+
+
+func _sync_poster_pivot() -> void:
+	if _poster_rect != null and _frame_clip != null:
+		_poster_rect.pivot_offset = _frame_clip.size * 0.5
+
+
+func _set_subtitle_index(idx: int, animate: bool) -> void:
+	if _subtitle_label == null:
+		return
+	if idx < 0 or idx >= _subtitles.size():
+		_subtitle_label.text = ""
+		return
+	_subtitle_index = idx
+	var next_text := _subtitles[idx]
+	if _sub_tween and _sub_tween.is_valid():
+		_sub_tween.kill()
+	if not animate:
+		_subtitle_label.text = next_text
+		_subtitle_label.modulate.a = 1.0
+		return
+	_sub_tween = create_tween()
+	_sub_tween.tween_property(_subtitle_label, "modulate:a", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_sub_tween.tween_callback(func() -> void:
+		if _subtitle_label != null:
+			_subtitle_label.text = next_text
+	)
+	_sub_tween.tween_property(_subtitle_label, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _play_fade_in() -> void:
+	if _fade_curtain == null:
+		return
+	_fade_curtain.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_fade_curtain, "modulate:a", 0.0, FADE_IN_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _on_video_finished() -> void:
+	if not _closing:
+		_finish(false)
+
+
+func _finish(skipped: bool) -> void:
+	if _closing:
+		return
+	_closing = true
+	if _sub_tween and _sub_tween.is_valid():
+		_sub_tween.kill()
+	if _ken_burns_tween and _ken_burns_tween.is_valid():
+		_ken_burns_tween.kill()
+	if _skip_button != null:
+		_skip_button.disabled = true
+
+	var out_dur := SKIP_FADE_OUT_SEC if skipped else FADE_OUT_SEC
+	if _fade_curtain != null and is_inside_tree():
+		var tw := create_tween()
+		tw.tween_property(_fade_curtain, "modulate:a", 1.0, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+
+	if _video_player != null and _video_player.is_playing():
+		_video_player.stop()
+
+	_release_gate()
+	finished.emit()
+	queue_free()
+
+
+func _lock_gate() -> void:
+	if _gate_locked:
+		return
+	var gate := _get_autoload(get_tree(), "UiGate")
+	if gate != null:
+		if gate.has_method("push_cutscene"):
+			gate.call("push_cutscene", GATE_SOURCE)
+			_gate_locked = true
+		elif gate.has_method("set_ending"):
+			gate.call("set_ending", true)
+			_gate_locked = true
+
+
+func _release_gate() -> void:
+	if not _gate_locked:
+		return
+	_gate_locked = false
+	var tree := get_tree()
+	var gate := _get_autoload(tree, "UiGate")
+	if gate != null:
+		if gate.has_method("pop_cutscene"):
+			gate.call("pop_cutscene", GATE_SOURCE)
+		elif gate.has_method("set_ending"):
+			gate.call("set_ending", false)

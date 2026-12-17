@@ -13,7 +13,6 @@ const PLANTER_SCALE := 0.62
 
 
 func _ready() -> void:
-	DeathManager.death_started.connect(func(reason: StringName): PuzzleManager.register_fail(&"decay_greenhouse" if reason == &"thorn" and (get_node("../ThornA")._dying_walk or get_node("../ThornC")._dying_walk) else &""))
 	var tex: Texture2D = load(PLANTER)
 	for x in POT_XS:
 		var spr := Sprite2D.new()

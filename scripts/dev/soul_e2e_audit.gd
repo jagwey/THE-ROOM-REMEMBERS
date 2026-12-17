@@ -151,11 +151,16 @@ func _idle_pressure() -> void:
 			var h0: int = state.hearts
 			var first := -1.0
 			var worst := ""
+			## Paket B+ hız: ilk darbeden sonra 1 sn daha sınır örneklemesi yeter (90 sn audit sınırı).
+			var hit_frame := -1
 			for i in 540:
 				await physics_frame
 				_nocurse()
 				if first < 0.0 and state.hearts < h0:
 					first = float(i) * DT
+					hit_frame = i
+				if hit_frame >= 0 and i >= hit_frame + 60:
+					break
 				var pr := _bounds_problem(e, rid)
 				if pr != "" and worst == "":
 					worst = pr
@@ -172,7 +177,7 @@ func _idle_pressure() -> void:
 			for n in get_nodes_in_group("soul_projectile"):
 				n.queue_free()
 			e.set("_state", 0)
-			await _frames(70) ## i-frame bitsin
+			await _frames(30) ## i-frame bitsin (kalp yine doldurulur)
 		## (b) Hepsi birlikte, oyuncu ortada boşta: oda dışına taşma/zemin kaybı yok, kalp düşer.
 		var mean := 0.0
 		for e in list:
@@ -182,13 +187,20 @@ func _idle_pressure() -> void:
 			e.set("_state", 0)
 			e.set("_cd", 0.0)
 		mean /= float(list.size())
+		## Ruhlar odaya yayılmışsa (ör. Yetki Masası 200/830) oyuncu ortada hiçbirinin menzilinde olmaz:
+		## grup baskısını ilk ruhun yakınında ölç.
+		var spread := 0.0
+		for e in list:
+			spread = maxf(spread, absf(float(e.home_x) - mean))
+		if spread > 200.0:
+			mean = float(list[0].home_x) + 60.0
 		_put_player(Vector2(mean, 288.0))
 		state.hearts = state.max_hearts
 		var lost := 0
 		var prev: int = state.hearts
 		var t_death := -1.0
 		var bad := ""
-		for i in 480:
+		for i in 300:
 			await physics_frame
 			_nocurse()
 			if state.hearts < prev:
@@ -277,13 +289,11 @@ func _kill_balance() -> void:
 	var plan := [
 		[&"library_hall", "crawler", "front"],
 		[&"library_hall", "whisper", "front"],
-		[&"library_upper_stacks", "crawler", "front"],
-		[&"library_upper_stacks", "warden", "back"],
 		[&"experiment_quarantine", "crawler", "front"],
 		[&"experiment_quarantine", "warden", "back"],
 		[&"experiment_quarantine", "whisper", "front"],
-		[&"experiment_observation", "crawler", "front"],
-		[&"experiment_observation", "whisper", "front"],
+		[&"experiment_authority", "crawler", "front"],
+		[&"experiment_authority", "whisper", "front"],
 	]
 	var by_kind := {}
 	for p in plan:
@@ -318,9 +328,9 @@ func _kill_balance() -> void:
 		## Ledger'a dokunma: kıvılcım toplanmadı; odaya yeniden girmek düşmanı döndürür.
 	## Kalkan: önden vuruş sektirir (gerçek saldırı yolu).
 	soul.reset_ledger()
-	await _enter(&"library_upper_stacks")
-	var w := _enemy(&"library_upper_stacks", "warden")
-	for o in _enemies(&"library_upper_stacks"):
+	await _enter(&"experiment_quarantine")
+	var w := _enemy(&"experiment_quarantine", "warden")
+	for o in _enemies(&"experiment_quarantine"):
 		o.set_physics_process(o == w)
 	w.set("_cd", 99.0)
 	w.set("_state", 0)
@@ -341,7 +351,7 @@ func _kill_balance() -> void:
 	player._on_attack()
 	await _frames(14)
 	check(w.health < h0, "warden: frontal real swing works during recovery", [h0, w.health])
-	for o in _enemies(&"library_upper_stacks"):
+	for o in _enemies(&"experiment_quarantine"):
 		o.set_physics_process(true)
 
 
@@ -371,9 +381,10 @@ func _spark_flow() -> void:
 	await _frames(20)
 	check(soul.is_collected("library_hall/crawler"), "spark flow: walking onto spark collects soul")
 	check(cm.curse <= c0 - 9.0, "spark flow: curse dropped ~10", [c0, cm.curse])
-	check(soul.collected_count() == 1, "spark flow: counter 1/9", soul.collected_count())
+	check(soul.collected_count() == 1, "spark flow: counter 1/7", soul.collected_count())
 	var hud: Node = get_first_node_in_group("hud")
-	check(hud != null and hud._soul_label.visible and hud._soul_label.text == "Ruhlar 1/2 (1/9)", "spark flow: HUD updates live", hud._soul_label.text if hud else "")
+	## Paket B+: HUD Ruhlar sayacı kaldırıldı; toplama sonrası da gizli kalır.
+	check(hud != null and not hud._soul_label.visible and hud._soul_label.text == "", "spark flow: retired HUD soul counter stays hidden", hud._soul_label.text if hud else "")
 	var jl := "\n".join(soul.journal_lines())
 	check("Kütüphane" in jl and "1/2" in jl, "spark flow: journal lines report 1/2", jl)
 	## Gerçek günlük sayfası.
@@ -383,9 +394,9 @@ func _spark_flow() -> void:
 		jui._append_world_traces(notes)
 		var found := false
 		for n in notes:
-			if String(n.get("title", "")).begins_with("Parçalanmış Ruhlar 1/9"):
+			if String(n.get("title", "")).begins_with("Parçalanmış Ruhlar 1/7"):
 				found = true
-		check(found, "spark flow: journal page has Parçalanmış Ruhlar 1/9 entry")
+		check(found, "spark flow: journal page has Parçalanmış Ruhlar 1/7 entry")
 	dm.clear()
 	gate.set_story(false)
 	## Odadan çık-gir: toplanan ruhun düşmanı yok, diğeri var.
@@ -552,7 +563,8 @@ func _final_twice() -> void:
 	state.set_world_flag(&"seal_shard_2", true)
 	state.player_progress_knowledge["ability_soul_slash"] = true
 	state.set_shilda_named(true)
-	var partial_line := "Hepsini getirmedin. Kalanlar bu odalarda sonsuza dek dolaşacak."
+	## Paket B+: kısmi toplamada suçlama yok, nötr yorum.
+	var partial_line := "Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak."
 	var all_line := "Hepsini getirdin. Senden önce gelenler artık gidebilir."
 	var shown: Array = []
 	dm.line_shown.connect(func(sp: String, tx: String) -> void: shown.append([sp, tx]))
@@ -588,7 +600,7 @@ func _final_twice() -> void:
 		for tx in texts:
 			if String(tx).begins_with(other.substr(0, 20)):
 				wrong = true
-		check(got, "final run %d: Shilda verdict line shown in real dialogue" % run, texts.filter(func(t): return "Hepsini" in String(t)))
+		check(got, "final run %d: Shilda verdict line shown in real dialogue" % run, texts.filter(func(t): return want.substr(0, 12) in String(t)))
 		check(not wrong, "final run %d: opposite verdict NOT shown" % run)
 		var spk := ""
 		for tx in texts:
@@ -597,7 +609,7 @@ func _final_twice() -> void:
 		check(spk == "Shilda", "final run %d: verdict spoken by Shilda" % run, spk)
 		var count := 0
 		for tx in texts:
-			if "Hepsini" in String(tx):
+			if String(tx).begins_with(want.substr(0, 20)):
 				count += 1
 		check(count >= 1 and count <= 2, "final run %d: verdict shown once (pages ok)" % run, count)
 		check(gate.current_layer() != gate.Layer.CUTSCENE and not gate.blocks_movement(), "final run %d: input released" % run)

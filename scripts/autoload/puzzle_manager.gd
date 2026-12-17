@@ -92,10 +92,6 @@ func mark_solved(puzzle_id: StringName) -> void:
 			GameState.set_world_flag(&"awakening_door_opened", true)
 		&"awakening_memory_code":
 			GameState.set_world_flag(&"awakening_crystal_cracked", true)
-		&"awakening_crypt_pages":
-			GameState.learn_seal_digit("2")
-		&"awakening_crypt_bed":
-			GameState.learn_seal_digit("5")
 		&"decay_vine_shortcut", &"decay_vines":
 			GameState.set_world_flag(&"decay_vine_open", true)
 		&"decay_archive_key":
@@ -228,9 +224,28 @@ func register_fail(puzzle_id: StringName) -> void:
 
 func _on_death_started(_reason: StringName) -> void:
 	var room := RoomManager.get_active_room_id()
+	var counted: Array = []
 	for key in _live:
 		if _live[key] == room:
 			_increment_hint_counter("hint_deaths", key)
+			counted.append(String(key))
+	## Canlı plakası olmayan bulmacalarda da ölüm sayılsın: odanın çözülmemiş ilk bulmacası.
+	var active := String(_active_unsolved_puzzle_for_room(room))
+	if active != "" and not counted.has(active):
+		_increment_hint_counter("hint_deaths", active)
+
+
+## Odanın çözülmemiş ilk bulmacası (sıra ROOM_PUZZLES). Oda bitmiş / bulmacasız ise &"".
+func _active_unsolved_puzzle_for_room(room_id: StringName) -> StringName:
+	var room := String(RoomManager.resolve_room_id(room_id))
+	for legacy in LEGACY_ROOM_DONE.get(room, []):
+		if is_solved(StringName(String(legacy))):
+			return &""
+	for candidate in ROOM_PUZZLES.get(room, []):
+		var id := StringName(String(candidate))
+		if not is_solved(id):
+			return id
+	return &""
 
 
 func _increment_hint_counter(counter: String, id: String) -> void:
@@ -263,32 +278,17 @@ func gate_open(all_ids: PackedStringArray, legacy_id: StringName = &"") -> bool:
 ## Ölüm kapısı (§4.4): explicit kademe bu kadar oda-içi ölümle açılır (varsayılan 1).
 ## HINTS dışında tutulur ki her HINTS girdisi yalnız metin kademeleri içersin.
 const HINT_DEATH_UNLOCK: Dictionary = {
-	&"decay_garden_bloom": 2,
-	&"decay_cistern": 2,
-	&"decay_catacomb_seal": 2,
 	&"awakening_corpse_plate": 2,
 	&"awakening_balcony_crossed": 2,
-	&"awakening_crypt_bed": 2,
-	&"awakening_seal_weight": 2,
-	&"awakening_seal_second": 2,
 	&"decay_vines": 2,
 	&"decay_weight_corpse": 2,
 	&"decay_greenhouse_pot": 2,
 	&"decay_greenhouse": 2,
 	&"decay_shilda_wall_broken": 2,
 	&"library_witnesses": 2,
-	&"mirrors_dual_echo": 2,
-	&"mirrors_dual_weight": 2,
 	&"core_threshold_crossed": 2,
 	&"mirrors_labyrinth_crossed": 2,
 	&"experiment_quarantine_done": 2,
-	&"awakening_bellroom_corpse": 2,
-	&"decay_rootworks_corpse": 2,
-	&"library_archive_vault_corpse": 2,
-	&"experiment_twin_lab_corpse": 2,
-	&"core_last_record_corpse": 2,
-	&"awakening_s_room_corpse": 2,
-	&"trial_awakening_bellroom": 2,
 	&"experiment_cell_a": 2,
 	&"experiment_cell_b": 2,
 	&"experiment_cell_c": 2,
@@ -297,60 +297,25 @@ const HINT_DEATH_UNLOCK: Dictionary = {
 
 
 const HINTS: Dictionary = {
-	&"decay_garden_bloom": {
-		"goal": "Çiçeklerin açılış sırası kapıyı açıyor.",
-		"orientation": "Yaprakları bedenin ışığında say; sıra seradaki camda yazıyordu.",
-		"explicit": "Çiçeği al, dikende öl; yaprakları oku, taçları sırayla aç."
-	},
-	&"decay_cistern": {
-		"goal": "Üç ıslak sayfa sarnıcın farklı yerlerinde.",
-		"orientation": "Vanalarla su seviyesini değiştir; tahliyeyi bedenle açık tut.",
-		"explicit": "Sayfalar dipte, sağ rafta, sol rafta. Dibe inmek için suyu boşalt."
-	},
-	&"decay_catacomb_seal": {
-		"goal": "Karanlıkta çiçekli ceset ışık verir.",
-		"orientation": "Üç kristal, üç çiçekli ceset; her biri bir sembolün yanında kalmalı.",
-		"explicit": "Çiçekle her kristalde öl: sol, orta, köprü. 5-8-6'yı mühre gir."
-	},
 	&"awakening_weight": {
-		"goal": "Kapı açık kalsın diye bir ağırlık lazım.",
-		"orientation": "Taşı itebilirsin. Plakanın üstüne bırakırsan bir ağırlık tamamlanır.",
-		"explicit": "Taşı sağdaki plakaya it. Kapı ikinci bir ağırlık da istiyor."
+		"goal": "Kapının önündeki plakaya bir ağırlık gerek.",
+		"orientation": "Taşı itebilirsin; ölünce kalan bedenin de ağırlık sayılır.",
+		"explicit": "Taşı plakaya it ya da plakanın üstünde ölüp bedenini orada bırak."
 	},
 	&"awakening_corpse_plate": {
-		"goal": "Kapı iki ağırlık istiyor: biri taş, biri beden.",
-		"orientation": "Kırmızı kristal bedeni plakada bırakır. Taş da öbür plakada durur.",
-		"explicit": "Taşı sağdaki plakaya it, kristale iki kez dokun."
+		"goal": "Kapı, plakanın üstünde bir beden ister.",
+		"orientation": "Kanlı dikene iki kez dokun: ölürsün, bedenin plakaya düşer.",
+		"explicit": "Plakanın yanındaki dikene iki kez dokun; bedenin kapıyı açık tutar."
 	},
 	&"awakening_balcony_crossed": {
-		"goal": "Kapı boşluğun karşı tarafında.",
-		"orientation": "Sütunlar fazla yüksek; basamak olacak bir şey lazım.",
-		"explicit": "Kristale iki kez dokun, bedenin basamak olsun; sütunlardan geç."
-	},
-	&"awakening_crypt_pages": {
-		"goal": "Defter sayfaları karışık duruyor.",
-		"orientation": "Her sayfanın üstünde bir tarih yazıyor.",
-		"explicit": "Sayfalara en eski tarihten en yeniye doğru sırayla dokun."
-	},
-	&"awakening_crypt_bed": {
-		"goal": "Yatak boş; üstüne bir beden gerek.",
-		"orientation": "Kırmızı kristal bedeni yatağın üstünde bırakır.",
-		"explicit": "Kristale iki kez dokun; bedenin yatağa uzanınca anı açılır."
+		"goal": "Balkonun ortası çökmüş; kapı uçurumun karşısında.",
+		"orientation": "Atlayarak geçilmez. Boşluğa köprü olacak bir şey lazım.",
+		"explicit": "Uçurumun başındaki dikene iki kez dokun; bedenin köprü olur."
 	},
 	&"awakening_passage_rings": {
 		"goal": "Halkalar belli bir sırayla dokunulmayı bekliyor.",
 		"orientation": "Yarıktaki ses üç sayı fısıldıyor; saat de aynı anda durmuş.",
 		"explicit": "Halkalara 3, 1, 4 sırasıyla dokun."
-	},
-	&"awakening_seal_weight": {
-		"goal": "Kapı bir beden ağırlığı istiyor.",
-		"orientation": "Kırmızı kristal bedeni ilk plakada bırakır.",
-		"explicit": "İlk kristale iki kez dokun, beden plakada kalsın."
-	},
-	&"awakening_seal_second": {
-		"goal": "İkinci plaka da boş kalmamalı.",
-		"orientation": "Her plaka ayrı bir beden ister. Bir beden iki plakaya yetmez.",
-		"explicit": "İkinci kristale iki kez dokun, bedenin ikinci plakada kalsın."
 	},
 	&"awakening_vigil_trace": {
 		"goal": "Nöbet odasında gölgeler yürüyor.",
@@ -379,12 +344,12 @@ const HINTS: Dictionary = {
 	},
 	&"decay_greenhouse_pot": {
 		"goal": "Sera mührü yalnızca doğru saksıyı tanır.",
-		"orientation": "Siluet bir saksının başında diz çöker. Yanlış saksı mührü açmaz.",
+		"orientation": "Camdaki not ortadaki saksıyı anlatıyor; dikeni orada.",
 		"explicit": "Siluetin diz çöktüğü orta saksının dikenine iki kez dokun."
 	},
 	&"decay_greenhouse": {
 		"goal": "Sera mührü tek bir saksıya bağlı.",
-		"orientation": "Siluet bir saksının başında diz çöker; camdaki yazı nedenini söyler.",
+		"orientation": "Camdaki not bir saksıdan söz ediyor; dikeni orada.",
 		"explicit": "Siluetin diz çöktüğü orta saksıda öl; bedenin mührü açar."
 	},
 	&"decay_shilda_wall_broken": {
@@ -392,10 +357,15 @@ const HINTS: Dictionary = {
 		"orientation": "Cesedini buluta bırak, geç. Gözler kızarınca kenara çekil.",
 		"explicit": "İki çarpma duvarı yıkar. Üç kez öldüysen tek çarpma yeter."
 	},
+	&"decay_garden_trust": {
+		"goal": "Arşiv kapısı kapalı; bahçede biri bekliyor.",
+		"orientation": "Shilda kırmızı çiçeği tanıyor. Onunla konuş.",
+		"explicit": "Shilda ile konuş; konuşma bitince sağ kapı açılır."
+	},
 	&"decay_archive_key": {
-		"goal": "Arşiv kapısı mühürlü; kilitte çiçek motifi var.",
-		"orientation": "Bahçedeki çiçeğin ışığına bak; çiçek anısı kilidi açar.",
-		"explicit": "Bahçede çiçeği aç, siluetle konuş; anı günlüğe işlenir."
+		"goal": "Arşiv kapısı mühürlü; anahtarı Shilda'da.",
+		"orientation": "Bahçede Shilda bekliyor; onunla konuş.",
+		"explicit": "Taş bankın yanındaki Shilda ile konuş; kapıyı o açar."
 	},
 	&"library_hall_shelves": {
 		"goal": "Raflardaki üç kitap sırayla çekilmeli.",
@@ -403,9 +373,9 @@ const HINTS: Dictionary = {
 		"explicit": "Önce saat, sonra çiçek, en son mühür kitabını çek."
 	},
 	&"library_witnesses": {
-		"goal": "Üç tanık aynı anda mührün yanında olmalı.",
-		"orientation": "Beden bir plakada, yankı öbüründe, sen mühürde dur.",
-		"explicit": "Dikende öl, sunağı aç, plakaya bas, mühre koş: saat, çiçek, mühür."
+		"goal": "Üç tanığı dinle: saat, çiçek, mühür.",
+		"orientation": "Her tanık bir rakam söyler; sıra saat, çiçek, mühür.",
+		"explicit": "Üç tanığı dinle, mühre 2-5-1 gir."
 	},
 	&"library_clockroom": {
 		"goal": "Kadran üç akrebin sırasını bekliyor.",
@@ -421,16 +391,6 @@ const HINTS: Dictionary = {
 		"goal": "Aynalı zeminde sağ ile sol yer değiştiriyor.",
 		"orientation": "Zeminde kırmızı şeritler var. Yönler ters; atlayarak geç.",
 		"explicit": "Yönler ters; kırmızı şeritlerden atla, kalkanlı gölgeye vurma."
-	},
-	&"mirrors_dual_echo": {
-		"goal": "Yankı aynadaki gibi ters gider: sen sağa gidersen o sola gider.",
-		"orientation": "Plaka ve kol solda; yankın ulaşsın diye sen sağa yürü.",
-		"explicit": "Dikende öl, sunakta kaydet, sağa yürü; yankı plakayı ve kolu tutar."
-	},
-	&"mirrors_dual_weight": {
-		"goal": "Dikenli plakaya sürekli bir beden basmalı.",
-		"orientation": "Dikene değ, bedenin plakanın üstünde kalsın.",
-		"explicit": "Dikene iki kez dokun; beden plakayı tutarken kapı açık kalır."
 	},
 	&"mirrors_gallery_plate_1": {
 		"goal": "Galerideki ilk plaka bir ağırlık bekliyor.",
@@ -453,24 +413,19 @@ const HINTS: Dictionary = {
 		"explicit": "Siluetin peşinden sağ uca yürü, sonra yankıya dokun."
 	},
 	&"mirrors_unbroken_mimic": {
-		"goal": "Yansıma bir yol izliyor; yankın da aynı yolu izlemeli.",
-		"orientation": "Yansımanın yürüyüşünü izle; yankın aynı noktalardan geçmeli.",
-		"explicit": "Sunakta kaydet; yankı alçak, yüksek, alçak noktadan sırayla geçsin."
+		"goal": "Kırılmayan ayna kapalı; yankı plakası bir ağırlık bekliyor.",
+		"orientation": "Yankı Sunağı'na dokun; yankın senin yürüdüğün yolu tekrarlar.",
+		"explicit": "Sunağa dokun, yankı plakasına yürü; yankın plakaya basınca ayna açılır."
 	},
 	&"core_entry_echo": {
 		"goal": "Kristale giden yolu bir kapı kesiyor.",
 		"orientation": "Sunak yankını kaydeder; kapı bir plakanın ağırlığına bağlı.",
 		"explicit": "Sunağa dokun, plakaya yürü, yankın plakadayken kapıdan geç."
 	},
-	&"core_ascent": {
-		"goal": "Son merdiven iki yetenek ve bir yankı istiyor.",
-		"orientation": "Mührü Ruh Kesimi'yle, perdeyi Gölge Atılması'yla geç.",
-		"explicit": "Mührü kes, perdeden atıl; yankın plakada, sen kapıda."
-	},
 	&"core_threshold_crossed": {
 		"goal": "Kırmızı bulut canlıyı yer; geçit bulutun ötesinde.",
-		"orientation": "Ölü beden laneti emer. Buluttaki kırmızı kristallerle iki beden bırak.",
-		"explicit": "Soldaki kristalde öl, sonraki kristalde de aynısını yap ve geç."
+		"orientation": "Ölü beden laneti emer. Bulutun kenarındaki kırmızı kristal yol açar.",
+		"explicit": "Bulutun kenarındaki kristalde öl; bedenin sisin ortasını açar, geç."
 	},
 	&"core_seal_bond_1": {
 		"goal": "Mührün üç bağı var; hepsi Ruh Kesimi ile kesilir.",
@@ -493,19 +448,19 @@ const HINTS: Dictionary = {
 		"explicit": "Çekirdeğin merkezine yaklaş, Ruh Kesimi ile mührü kır."
 	},
 	&"core_defense": {
-		"goal": "Çekirdek kristali dalga dalga gölge çağırıyor.",
+		"goal": "Çekirdek kristali son gölge dalgasını çağırıyor.",
 		"orientation": "Gölgeler iki uçtan kristale yürür. Kristalin başında dur, onları kes.",
-		"explicit": "Kristale dokun, üç dalgayı kes. Kristal beş darbe taşır."
+		"explicit": "Kristale dokun, gelen dört gölgeyi kes; kristal üç darbe taşır."
 	},
 	&"core_bloom_order": {
-		"goal": "Üç taş uyanmadan çiçek konuşmaz.",
-		"orientation": "Taçlardaki noktaları say; taşların sırası o sayılarda saklı.",
-		"explicit": "Perdeyi Gölge Atılması ile aş; sıra dört, bir, iki."
+		"goal": "Perdeyi aşınca bahçenin ortasındaki kırmızı çiçeğe git.",
+		"orientation": "Shilda çiçeğin yanında bekliyor; onunla yüzleş.",
+		"explicit": "Kırmızı çiçekte Shilda ile yüzleş ve kararını söyle; çekirdek kapısı açılır."
 	},
 	&"core_bloom_weight": {
-		"goal": "Taşlar uyanmadan önce kırmızı perde aşılmalı.",
+		"goal": "Önce kırmızı perdeyi aş.",
 		"orientation": "Perde yürüyerek geçilmez; Gölge Atılması gerekir.",
-		"explicit": "Kırmızı perdeden Gölge Atılması ile geç, sonra taçlara dokun."
+		"explicit": "Perdeye koş ve Gölge Atılması ile içinden geç."
 	},
 	&"core_vault_order": {
 		"goal": "Hafıza kasası karanlık. Üç sütun bir tarih sırası istiyor.",
@@ -527,16 +482,6 @@ const HINTS: Dictionary = {
 		"orientation": "İkinci mühür, ilki kesilmeden sana açılmaz.",
 		"explicit": "Ruh Kesimi ile ikinci mührü de kes."
 	},
-	&"library_reading_cabin": {
-		"goal": "Hücrenin kabini mor mührün ardında kapalı.",
-		"orientation": "Mor mührü kes, kabine gir.",
-		"explicit": "Ruh Kesimi ile kabin mührünü kes."
-	},
-	&"library_reading_cell": {
-		"goal": "Kabin açıldı, duvardaki çentikler seni bekliyor.",
-		"orientation": "Çentikler günü gününe sayılmış.",
-		"explicit": "Kabinin içindeki çentik duvarını oku."
-	},
 	&"mirrors_labyrinth_crossed": {
 		"goal": "Uçurumun karşısı tavandaki aynada görünüyor.",
 		"orientation": "Mavi yansıma gerçek taş. Soluk kırmızı olan sahte.",
@@ -548,9 +493,9 @@ const HINTS: Dictionary = {
 		"explicit": "Sunağa dokun, üç perdeden ve boşluktan atılarak geç."
 	},
 	&"experiment_intake": {
-		"goal": "Terazinin iki kefesi de dolmalı.",
-		"orientation": "Önce ruh mührünü kes; sonra iki taşı iki kefeye it.",
-		"explicit": "Mührü Ruh Kesimi'yle aç; sol ve sağ taşı iki kefeye it."
+		"goal": "Terazi kapısı kapalı; kefeye bir ağırlık gerek.",
+		"orientation": "Ağırlık taşını sağdaki terazinin plakasına it.",
+		"explicit": "Ağırlık taşını sağdaki plakaya it; terazi kapısı açılır."
 	},
 	&"experiment_authority": {
 		"goal": "Mührün üç hanesi başka odalardaki kayıtlarda.",
@@ -567,140 +512,15 @@ const HINTS: Dictionary = {
 		"orientation": "Sis lanet biriktirir: içinde kalırsan ölürsün, ceset laneti emer.",
 		"explicit": "Sise gir, lanetten öl; cesedin yanından geçip rafa zıpla."
 	},
-	&"experiment_conduit": {
-		"goal": "Üç damar kesilmeden enerji akmıyor.",
-		"orientation": "Kayıttaki sırayı oku; damarlar o sırayla kesilir.",
-		"explicit": "Önce ortadaki, sonra soldaki, en son sağdaki damarı kes."
-	},
-	&"awakening_bellroom_corpse": {
-		"goal": "Üç plaka aynı anda tutulmalı; ilki beden ister.",
-		"orientation": "Dikene dokun, bedenin plakada kalsın.",
-		"explicit": "Dikende öl; bedenin ilk plakayı tutsun."
-	},
-	&"awakening_bellroom_echo": {
-		"goal": "Yankı ikinci plakayı tutmalı.",
-		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydet, orta plakada sekiz saniye dur; yankı orada kalır."
-	},
-	&"awakening_bellroom_stand": {
-		"goal": "Üçüncü plakaya sen bas.",
-		"orientation": "Yankı yürürken öteki plakada dur.",
-		"explicit": "Yankıyı başlat, sonra sağdaki plakada dur; üçü birlikte kapıyı açar."
-	},
-	&"awakening_bellroom": {
-		"goal": "Çanlar defterdeki sırayla çalar.",
-		"orientation": "Bir sayfa ilk ve son çanı, öteki ortadakini söyler.",
-		"explicit": "Gün çanı, sonra Yas çanı, en son Gece çanı."
-	},
-	&"decay_rootworks_corpse": {
-		"goal": "Üç ağırlık gerekir; ilki beden.",
-		"orientation": "Dikene dokun; bedenin soldaki plakada kalsın.",
-		"explicit": "Dikende öl; bedenin ilk plakayı tutsun."
-	},
-	&"decay_rootworks_stone": {
-		"goal": "İkinci ağırlık taş.",
-		"orientation": "Taşı plakaya doğru it; yürüyerek ya da dokunarak olur.",
-		"explicit": "Taşı sağdaki plakaya it; orada kalsın."
-	},
-	&"decay_rootworks_water": {
-		"goal": "Üçüncü ağırlığı yukarıdaki levha verir.",
-		"orientation": "Salın vanası suyu yükseltir; ikinci seviyede yan çıkıntıya atla.",
-		"explicit": "Vanaya dokun; sal yükselince sağ çıkıntıdaki levhaya çıkıp dur."
-	},
-	&"decay_rootworks": {
-		"goal": "Defter üç adımın sırasını söyler.",
-		"orientation": "Defteri oku; bir bitkinin büyüme adımları sırayı verir.",
-		"explicit": "Su, Kök, Çiçek sırasıyla dokun."
-	},
-	&"library_archive_vault_corpse": {
-		"goal": "Kasa üç şey ister; ilki beden.",
-		"orientation": "Dikene dokun; bedenin soldaki plakada kalsın.",
-		"explicit": "Dikende öl; bedenin ilk plakayı tutsun."
-	},
-	&"library_archive_vault_echo": {
-		"goal": "İkinci ağırlık yankıdan gelir.",
-		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydet, sağ plakada sekiz saniye dur; yankı orada kalır."
-	},
-	&"library_archive_vault_dials": {
-		"goal": "Kadranlar ay numarası ister.",
-		"orientation": "Defterin sayfaları Mühür, Kayıt ve Son için birer ay söyler.",
-		"explicit": "Mühür 4, Kayıt 11, Son 7."
-	},
-	&"library_archive_vault": {
-		"goal": "Raflar tarih sırasıyla açılır.",
-		"orientation": "Kadranlardaki ayları hatırla; her ay bir rafa karşılık gelir.",
-		"explicit": "Mühür Rafı, Son Raf, Kayıt Rafı."
-	},
-	&"experiment_twin_lab_corpse": {
-		"goal": "Tartı iki ağırlık ister; ilki beden.",
-		"orientation": "Dikene dokun; bedenin soldaki kefede kalsın.",
-		"explicit": "Dikende öl; bedenin ilk kefeyi tutsun."
-	},
-	&"experiment_twin_lab_echo": {
-		"goal": "İkinci ağırlık yankıdan gelir.",
-		"orientation": "Sunağa dokun, kefeye yürü ve orada bekle.",
-		"explicit": "Sunakta kaydet, sağ kefede sekiz saniye dur; yankı orada kalır."
-	},
-	&"experiment_twin_lab_seal": {
-		"goal": "Mühür yalnız bir kesimle çözülür.",
-		"orientation": "Tartı açıkken mührü Ruh Kesimi'yle kır.",
-		"explicit": "Beden ve yankı kefedeyken mührün önünde Ruh Kesimi'ni kullan."
-	},
-	&"experiment_twin_lab": {
-		"goal": "İşlem föydeki sırayla ilerler.",
-		"orientation": "Föydeki işlem adımlarını oku; masalar o sırayı bekler.",
-		"explicit": "Tartı, Kesim Masası, Dosya Masası."
-	},
-	&"mirrors_inverse_hall_mimic": {
-		"goal": "Yansımanın yolu yankıyla yürünür.",
-		"orientation": "Sunağa dokun; yankın yansımanın geçtiği noktalardan geçsin.",
-		"explicit": "Sunakta kaydet; ters yönde sağa yürü, orta platforma çık ve in."
-	},
-	&"mirrors_inverse_hall_cross": {
-		"goal": "Salonun sonunda bir taş plaka var.",
-		"orientation": "Salonun en sağına yürü; plaka ayak bekler.",
-		"explicit": "Salonun en sağındaki taş plakaya bas."
-	},
-	&"mirrors_inverse_hall": {
-		"goal": "Aynalar notlardaki sırayla yanar.",
-		"orientation": "Notlardaki aynaları oku; yanma sırası orada yazılı.",
-		"explicit": "Önce Ana Ayna, sonra Yansıma, en son Gölge Aynası."
-	},
-	&"core_last_record_corpse": {
-		"goal": "Kasa dört şey ister; ilki beden.",
-		"orientation": "Dikene dokun; bedenin soldaki plakada kalsın.",
-		"explicit": "Dikende öl; bedenin ilk plakayı tutsun."
-	},
-	&"core_last_record_echo": {
-		"goal": "İkinci ağırlık yankıdan gelir.",
-		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydı başlat, sağdaki plakada sekiz saniye dur."
-	},
-	&"core_last_record_seal": {
-		"goal": "Mühür yalnız bir kesimle çözülür.",
-		"orientation": "Beden ve yankı plakadayken mührü Ruh Kesimi'yle kır.",
-		"explicit": "Mührün önünde Ruh Kesimi'ni kullan."
-	},
-	&"core_last_record_cross": {
-		"goal": "Kırmızı çizginin ötesinde bir plaka var.",
-		"orientation": "Gölge Atılması çizgiden geçer; Ayna Tapınağı'nda öğrenilir.",
-		"explicit": "Çizgiye Gölge Atılması ile dal ve ötedeki plakaya bas."
-	},
-	&"core_last_record": {
-		"goal": "Sayfalar kayıtların sırasıyla çevrilir.",
-		"orientation": "Sayfa başlıklarını oku; kayıtlar yaşandıkları sırayla dizilir.",
-		"explicit": "Gözlem Sayfası, Kayıt Sayfası, Veda Sayfası."
-	},
 	&"memory_uyanis": {
-		"goal": "Nöbet odasında kırık bir anı parçalanmış.",
-		"orientation": "Parçaları oku; tarihler ve neden-sonuç sırayı verir.",
-		"explicit": "Önce kayıt defteri, sonra anahtar akşamı, sonra ertesi sabah."
+		"goal": "Nöbet odasında S.'nin günlüğünden bir sayfa var.",
+		"orientation": "Mor ışıklı defteri bul ve oku.",
+		"explicit": "Nöbet odasının solundaki günlük sayfasını oku."
 	},
 	&"memory_decay": {
-		"goal": "Sarmaşığın yanında kırık bir anı dağınık duruyor.",
-		"orientation": "Parçaları oku; tarihler ve neden-sonuç sırayı verir.",
-		"explicit": "Mart, Nisan, Mayıs 1923 sırasıyla dokun."
+		"goal": "Sarmaşık koridorunda S.'nin günlüğünden bir sayfa var.",
+		"orientation": "Mor ışıklı defteri bul ve oku.",
+		"explicit": "Sarmaşık kapısının sağındaki günlük sayfasını oku."
 	},
 	&"memory_kutuphane": {
 		"goal": "Saat odasında kırık bir anı dağınık duruyor.",
@@ -717,65 +537,10 @@ const HINTS: Dictionary = {
 		"orientation": "Parçaları oku; tarihler ve neden-sonuç sırayı verir.",
 		"explicit": "Mart, Mayıs, Haziran 1927 sırasıyla dokun."
 	},
-	&"awakening_s_room_corpse": {
-		"goal": "Raf dört şey ister; ilki beden.",
-		"orientation": "Dikene dokun; bedenin soldaki plakada kalsın.",
-		"explicit": "Dikende öl; bedenin ilk plakayı tutsun."
-	},
-	&"awakening_s_room_echo": {
-		"goal": "İkinci ağırlık yankıdan gelir.",
-		"orientation": "Sunağa dokun, plakaya yürü ve orada bekle.",
-		"explicit": "Sunakta kaydı başlat, plakada sekiz saniye dur."
-	},
-	&"awakening_s_room_seal": {
-		"goal": "Mühür yalnız bir kesimle çözülür.",
-		"orientation": "Beden ve yankı plakadayken mührü Ruh Kesimi'yle kır.",
-		"explicit": "Mührün önünde Ruh Kesimi'ni kullan."
-	},
-	&"awakening_s_room_cross": {
-		"goal": "Kırmızı çizginin ötesinde bir plaka var.",
-		"orientation": "Gölge Atılması çizgiden geçer; Ayna Tapınağı'nda öğrenilir.",
-		"explicit": "Çizgiye Gölge Atılması ile dal, ötedeki plakada dur."
-	},
 	&"awakening_s_room": {
-		"goal": "Beş sayfa yıl sırasıyla çevrilir.",
-		"orientation": "Duvardaki başlıkların yanında yıllar yazılı; onlara bak.",
-		"explicit": "İlk Gün, Sera, Yasak Raf, Yanlış Sayı, Geç Yansıma."
-	},
-	&"trial_awakening_bellroom": {
-		"goal": "Çanlar ters çalıyor; çan plakasında bir beden kalmalı.",
-		"orientation": "Dikende ölüp bedenini plakada bırak; çanlar bu kez ters çalar.",
-		"explicit": "Dikende öl, sunağı aç; sonra Gece, Gün, Yas çanlarına bas."
-	},
-	&"trial_decay_rootworks": {
-		"goal": "Taş plakada kalmalı; köklerin sırası bu kez değişti.",
-		"orientation": "Önce taşı plakaya it; sunaktaki kayıt yeni sırayı söyler.",
-		"explicit": "Taşı plakaya oturt, sunağa dokun, Kök, Su, Çiçek sırasıyla bas."
-	},
-	&"trial_library_archive_vault": {
-		"goal": "Önce Mühür kadranı kayıtta yazan aya çevrilir; sonra raflar.",
-		"orientation": "Sunaktaki kaydı oku; kadranın ayı ve rafların sırası orada.",
-		"explicit": "Kadranı 3'e çevir, sunağı aç; Kayıt, Mühür, Kayıt, Son raflarına bas."
-	},
-	&"trial_experiment_twin_lab": {
-		"goal": "Terazi hataları sayıyor; her yanlış dokunuş süreden yiyor.",
-		"orientation": "Sunaktaki föyü oku; acele edersen süre erir.",
-		"explicit": "Sunağa dokun, sonra Kesim, Tartı, Dosya masalarına sırayla dokun."
-	},
-	&"trial_mirrors_inverse_hall": {
-		"goal": "İkinci adımdan sonra ayna seni sunağa geri çağırıyor.",
-		"orientation": "Sunağa dönüş sıranın ortasında; aynaların adı notlarda.",
-		"explicit": "Gölge ve Yansıma'ya bas, sunağa dönüp dokun; en son Ana Ayna."
-	},
-	&"trial_core_last_record": {
-		"goal": "Veda sayfasından önce mühür bir kez daha kesilmeli.",
-		"orientation": "Sayfaları kayıttaki sırayla çevir; Veda'dan önce mührü kes.",
-		"explicit": "Üç sayfadan sonra mühürde Ruh Kesimi yap, sonra Veda sayfasına dokun."
-	},
-	&"experiment_observation": {
-		"goal": "Camın ardındaki yankı yürümeden not okunmaz.",
-		"orientation": "Projektör iki anahtar ister: plakayı yankın tutsun, sen kolu çek.",
-		"explicit": "Sunağa dokun, plakada bekle; yankı plakadayken kolu çek, camı izle."
+		"goal": "Rafta S.'nin defteri duruyor.",
+		"orientation": "Duvardaki izler deftere çıkıyor; rafa git.",
+		"explicit": "Raftaki S.'nin defterini baştan sona oku."
 	},
 	&"experiment_cell_a": {
 		"goal": "A hücresinin kapısı kapalı; içeride bir kayıt var.",
@@ -793,44 +558,35 @@ const HINTS: Dictionary = {
 		"explicit": "Üçüncü dikene iki kez dokun; C hücresindeki kaydı oku."
 	},
 	&"experiment_cells_seen": {
-		"goal": "Hücre A ve B kayıtları okunmadan sağ kapı açılmaz.",
-		"orientation": "Her hücrenin kapısını plakadaki bedenle açıp kaydı oku.",
-		"explicit": "A ve B hücrelerindeki kayıtları oku; sağ kapı açılır."
+		"goal": "Deneğin dosyasını okumadan sağ kapı açılmaz.",
+		"orientation": "Hücre kapısını plakadaki bedenle açıp dosyayı oku.",
+		"explicit": "Hücreyi açıp Denek 14 dosyasını oku; sağ kapı açılır."
 	}
 }
 
 
 ## Oda -> sırayla bakılacak çözülmemiş bulmaca. Günlük ipucu bunu kullanır.
 const ROOM_PUZZLES: Dictionary = {
-	"awakening": [&"awakening_weight", &"awakening_corpse_plate"],
+	"awakening": [&"awakening_corpse_plate"],
 	"awakening_balcony": [&"awakening_balcony_crossed"],
-	"awakening_crypt": [&"awakening_crypt_pages", &"awakening_crypt_bed"],
 	"awakening_passage": [&"awakening_passage_rings"],
-	"awakening_seal": [&"awakening_seal_weight", &"awakening_seal_second", &"awakening_memory_code"],
-	"awakening_vigil": [&"awakening_vigil_trace", &"memory_uyanis"],
-	"decay_vines": [&"decay_vines", &"memory_decay"],
+	"awakening_vigil": [&"awakening_vigil_trace"],
+	"decay_vines": [&"decay_vines"],
 	"decay_weight": [&"decay_weight_latch", &"decay_weight_corpse"],
 	"decay_greenhouse": [&"decay_greenhouse"],
 	"decay_shilda_wall": [&"decay_shilda_wall_broken"],
-	"decay_garden": [&"decay_garden_bloom"],
-	"decay_catacombs": [&"decay_catacomb_seal"],
-	"decay_cistern": [&"decay_cistern"],
+	"decay_garden": [&"decay_garden_trust"],
 	"library_hall": [&"library_hall_shelves"],
 	"library_witness": [&"library_witnesses"],
-	"library_clockroom": [&"library_clockroom", &"memory_kutuphane"],
+	"library_clockroom": [&"library_clockroom"],
 	"library_page": [&"library_page_order"],
-	"library_upper_stacks": [&"library_shelf_order"],
 	"library_forbidden_wing": [&"soul_seal_forbidden", &"soul_seal_forbidden_2"],
-	"library_reading_cell": [&"library_reading_cabin", &"library_reading_cell"],
-	"experiment_cells": [&"experiment_cell_a", &"experiment_cell_b", &"experiment_cell_c", &"experiment_cells_seen"],
+	"experiment_cells": [&"experiment_cell_a", &"experiment_cells_seen"],
 	"experiment_authority": [&"experiment_authority"],
 	"experiment_intake": [&"experiment_intake"],
-	"experiment_circuit": [&"experiment_circuit", &"memory_deney"],
+	"experiment_circuit": [&"experiment_circuit"],
 	"experiment_quarantine": [&"experiment_quarantine_done"],
-	"experiment_core_conduit": [&"experiment_conduit"],
-	"experiment_observation": [&"experiment_observation"],
 	"mirrors_reverse": [&"mirrors_reverse_crossed"],
-	"mirrors_dual": [&"mirrors_dual_echo", &"mirrors_dual_weight", &"memory_aynalar"],
 	"mirrors_gallery": [&"mirrors_gallery_plate_1", &"mirrors_gallery_plate_2", &"mirrors_gallery_plate_3"],
 	"mirrors_unbroken": [&"mirrors_unbroken_mimic"],
 	"mirrors_labyrinth": [&"mirrors_labyrinth_crossed"],
@@ -839,15 +595,8 @@ const ROOM_PUZZLES: Dictionary = {
 	"core_bloom_garden": [&"core_bloom_weight", &"core_bloom_order"],
 	"core_memory_vault": [&"core_vault_order"],
 	"core_threshold": [&"core_threshold_crossed"],
-	"core_ascent": [&"core_ascent"],
 	"core_seal_chamber": [&"core_seal_bond_1", &"core_seal_bond_2", &"core_seal_bond_3"],
-	"awakening_bellroom": [&"awakening_bellroom_corpse", &"awakening_bellroom_echo", &"awakening_bellroom_stand", &"awakening_bellroom"],
-	"decay_rootworks": [&"decay_rootworks_corpse", &"decay_rootworks_stone", &"decay_rootworks_water", &"decay_rootworks"],
-	"library_archive_vault": [&"library_archive_vault_corpse", &"library_archive_vault_echo", &"library_archive_vault_dials", &"library_archive_vault"],
-	"experiment_twin_lab": [&"experiment_twin_lab_corpse", &"experiment_twin_lab_echo", &"experiment_twin_lab_seal", &"experiment_twin_lab"],
-	"mirrors_inverse_hall": [&"mirrors_inverse_hall_mimic", &"mirrors_inverse_hall_cross", &"mirrors_inverse_hall"],
-	"core_last_record": [&"core_last_record_corpse", &"core_last_record_echo", &"core_last_record_seal", &"core_last_record_cross", &"core_last_record"],
-	"awakening_s_room": [&"awakening_s_room_corpse", &"awakening_s_room_echo", &"awakening_s_room_seal", &"awakening_s_room_cross", &"awakening_s_room"],
+	"awakening_s_room": [&"awakening_s_room"],
 	"core": [&"core_entry_echo", &"core_seal", &"core_defense"],
 }
 
@@ -858,33 +607,81 @@ const LEGACY_ROOM_DONE: Dictionary = {
 	"decay_weight": [&"decay_weight_latch"],
 	"decay_greenhouse": [&"decay_greenhouse"],
 	"decay_garden": [&"decay_archive_key"],
-	"decay_cistern": [&"decay_cistern"],
-	"decay_catacombs": [&"decay_catacomb_seal"],
 	"awakening_passage": [&"awakening_memory_code"],
-	"awakening_seal": [&"awakening_memory_code"],
 }
 
 
 ## Günlük açılınca kademe artar: 1 hedef, 2 yön, 3 açık cevap. Üçten sonra artmaz.
+## Oyuncunun elle açtığı kademe (reveal_next_hint_tier) bundan düşükse onu geçer.
 func journal_hint_for_active_room() -> Dictionary:
 	var room := String(RoomManager.get_active_room_id())
-	var list: Array = ROOM_PUZZLES.get(room, [])
-	var pid := &""
-	for legacy in LEGACY_ROOM_DONE.get(room, []):
-		if is_solved(StringName(String(legacy))):
-			return {}
-	for candidate in list:
-		var id := StringName(String(candidate))
-		if not is_solved(id):
-			pid = id
-			break
+	var pid := _active_unsolved_puzzle_for_room(StringName(room))
 	if pid == &"":
 		return {}
 	var visits: Dictionary = GameState.player_progress_knowledge.get("hint_visits", {})
 	var n := mini(int(visits.get(room, 0)) + 1, 3)
 	visits[room] = n
 	GameState.player_progress_knowledge["hint_visits"] = visits
+	var manual := _manual_tier(pid)
+	if manual >= n:
+		return journal_hint_for_room(StringName(room))
 	return {"title": "Bu oda", "body": get_current_hint(pid, n)}
+
+
+# --- Elle açılan ipucu kademeleri (world_memory_state["hint_manual"]: puzzle id -> 1..3) ---
+
+func _manual_dict() -> Dictionary:
+	var d: Variant = GameState.world_memory_state.get("hint_manual", null)
+	if not d is Dictionary:
+		d = {}
+		GameState.world_memory_state["hint_manual"] = d
+	return d
+
+
+func _manual_tier(pid: StringName) -> int:
+	return clampi(int(_manual_dict().get(String(pid), 1)), 1, 3)
+
+
+## Odanın şu anki ipucu kademesi: 1 hedef, 2 yön, 3 açık cevap; bulmaca yoksa / oda bittiyse 0.
+## Ayar (GameSettings.max_hint_tier) üst sınırdır.
+func get_hint_tier_for_room(room_id: StringName) -> int:
+	var pid := _active_unsolved_puzzle_for_room(room_id)
+	if pid == &"":
+		return 0
+	return mini(_manual_tier(pid), maxi(1, GameSettings.max_hint_tier()))
+
+
+## Oyuncu "bir ipucu daha" istedi: kademe 1→2→3 (ayarın izin verdiği kadar), kalıcı saklanır.
+## Elle istenen 3. kademe ölüm/hata kapısını beklemez (oyuncunun açık isteği).
+func reveal_next_hint_tier(room_id: StringName) -> Dictionary:
+	var pid := _active_unsolved_puzzle_for_room(room_id)
+	if pid == &"":
+		return {}
+	var cap := clampi(GameSettings.max_hint_tier(), 1, 3)
+	var next := mini(_manual_tier(pid) + 1, cap)
+	_manual_dict()[String(pid)] = next
+	GameState.knowledge_changed.emit(&"world")
+	SaveManager.request_resume_save()
+	return journal_hint_for_room(room_id)
+
+
+## Oda ipucu (sayaç artırmadan): {title, body, tier, max_tier, puzzle_id, room_id}. Bulmaca yoksa {}.
+func journal_hint_for_room(room_id: StringName) -> Dictionary:
+	var room := RoomManager.resolve_room_id(room_id)
+	var pid := _active_unsolved_puzzle_for_room(room)
+	if pid == &"":
+		return {}
+	var tier := get_hint_tier_for_room(room)
+	var h := get_hints(pid)
+	var key: String = ["goal", "goal", "orientation", "explicit"][clampi(tier, 1, 3)]
+	return {
+		"title": "Bu oda",
+		"body": String(h.get(key, "")),
+		"tier": tier,
+		"max_tier": clampi(GameSettings.max_hint_tier(), 1, 3),
+		"puzzle_id": pid,
+		"room_id": room,
+	}
 
 
 ## Ölüm döngüsü yardımı: odanın çözülmemiş ilk bulmacası için yön veya açılmış çözüm.

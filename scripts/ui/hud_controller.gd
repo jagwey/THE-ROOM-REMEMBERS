@@ -48,8 +48,11 @@ var _btn_home: Dictionary = {}
 var _action_drop: bool = false
 var _sword_press_ms: int = -1
 var _sword_charged: bool = false
+var _sword_charge_ratio: float = 0.0
+var _sword_charge_ring: Control
 const SOUL_HOLD_MS := 350
 const SOUL_CHARGE_TINT := Palette.PALE_LILAC * 2.0
+const TOAST_SOUL_SLASH_MOBILE := "Kılıç tuşuna basılı tutup bırak = Ruh Kesimi"
 ## Dünyaya dokunuş = etkileşim: parmak indeksi -> [hedef, başlangıç konumu, ms]. Bırakışta çözülür.
 var _world_taps: Dictionary = {}
 const TAP_SLOP := 14.0
@@ -128,6 +131,9 @@ func _ready() -> void:
 	for bn in _buttons_by_name:
 		var b: Control = _buttons_by_name[bn]
 		_btn_home[bn] = Vector4(b.offset_left, b.offset_top, b.offset_right, b.offset_bottom)
+	## Atıl düğmesi: Zıpla'nın (184..260, 128..204) üstünde temiz konumda, çakışmadan.
+	_btn_home[&"dash"] = Vector4(192.0, 52.0, 256.0, 116.0)
+	_setup_mobile_action_decorators()
 	_setup_direction_buttons()
 	apply_button_scale()
 	safe_area.resized.connect(apply_button_scale)
@@ -613,10 +619,10 @@ func _update_control_visibility() -> void:
 	joystick_thumb.visible = not use_arrows
 	for arrow in _arrows:
 		arrow.visible = use_arrows
-	## v1.20.6: yalnız Kılıç (basılı: Ruh Kesimi) + Zıpla. Atıl = sağ yarıda kaydırma, etkileşim = nesneye dokunma,
-	## diyalog = herhangi bir yere dokunma. Ayrı Saldırı/Atıl/Yetenek/El düğmesi yok.
+	## Mobil kontroller: Kılıç (basılı: Ruh Kesimi), Zıpla ve ability_shadow_dash açılınca Atıl.
+	## Sağ yarıda yatay kaydırma jesti opsiyonel Atıl kısayolu olarak çalışmaya devam eder.
 	btn_attack.visible = false
-	btn_dash.visible = false
+	btn_dash.visible = touch and not blocked and _has_shadow_dash()
 	btn_skill.visible = false
 	btn_jump.visible = touch and not blocked
 	btn_interact.visible = touch and not blocked
@@ -624,7 +630,9 @@ func _update_control_visibility() -> void:
 	_set_header_hidden(layer != UiGate.Layer.NONE or dialogue_panel.visible)
 	btn_journal.visible = layer == UiGate.Layer.NONE and not dialogue_panel.visible
 	_update_guidance_visibility()
-	buttons_root.modulate.a = 1.0 if btn_interact.visible or btn_jump.visible else 0.0
+	buttons_root.modulate.a = 1.0 if btn_interact.visible or btn_jump.visible or btn_dash.visible else 0.0
+	if _sword_charge_ring != null:
+		_sword_charge_ring.queue_redraw()
 	## Göz açma sinematiği: kalp/hedef/düğme hiçbiri görünmez.
 	## Günlük (kitap) açıkken de HUD gizli; günlük kendi kapat düğmesini taşır.
 	var vis_layer := UiGate.current_layer()
@@ -754,10 +762,69 @@ func _set_action_drop(v: bool) -> void:
 	_action_drop = v
 	btn_interact.texture_normal = _interact_tex if v else _attack_tex
 	btn_interact.cooldown = 0.0 if v else maxf(_attack_cooldown, _skill_cooldown if _has_soul_slash() else 0.0)
+	if _sword_charge_ring != null:
+		_sword_charge_ring.queue_redraw()
 
 
 func _has_soul_slash() -> bool:
 	return bool(GameState.player_progress_knowledge.get("ability_soul_slash", false))
+
+
+func _has_shadow_dash() -> bool:
+	return bool(GameState.player_progress_knowledge.get("ability_shadow_dash", false))
+
+
+func _setup_mobile_action_decorators() -> void:
+	if btn_interact != null and btn_interact.get_node_or_null("SoulChargeRing") == null:
+		_sword_charge_ring = Control.new()
+		_sword_charge_ring.name = "SoulChargeRing"
+		_sword_charge_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_sword_charge_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sword_charge_ring.draw.connect(_draw_sword_charge_ring)
+		btn_interact.add_child(_sword_charge_ring)
+	if btn_dash != null and btn_dash.get_node_or_null("DashCaption") == null:
+		var cap := Label.new()
+		cap.name = "DashCaption"
+		cap.text = "Atıl"
+		cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		cap.offset_top = -15.0
+		cap.offset_bottom = -1.0
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTheme.apply_outlined(cap, 10, true, Palette.IVORY)
+		btn_dash.add_child(cap)
+
+
+func _draw_sword_charge_ring() -> void:
+	if _sword_charge_ring == null or _action_drop:
+		return
+	var sz := _sword_charge_ring.size
+	if sz.x <= 4.0 or sz.y <= 4.0:
+		return
+	var c := sz * 0.5
+	var r := minf(sz.x, sz.y) * 0.5 - 2.0
+	if _sword_charge_ratio > 0.01:
+		_sword_charge_ring.draw_arc(c, r, 0.0, TAU, 40, Color(Palette.VOID, 0.55), 4.0, false)
+		var start := -PI * 0.5
+		var end := start + TAU * _sword_charge_ratio
+		var col := Palette.ATTENTION if _sword_charged else Palette.PALE_LILAC
+		_sword_charge_ring.draw_arc(c, r, start, end, 48, col, 3.5, false)
+		if _sword_charged:
+			_sword_charge_ring.draw_arc(c, r - 3.0, 0.0, TAU, 40, Color(Palette.IVORY, 0.85), 1.5, false)
+	elif _has_soul_slash():
+		_sword_charge_ring.draw_arc(c, r, 0.0, TAU, 36, Color(Palette.PALE_LILAC, 0.35), 1.5, false)
+
+
+func _check_soul_slash_tip() -> void:
+	if not _has_soul_slash():
+		return
+	if not (_touch_seen or MobileInputManager.is_touch_ui()):
+		return
+	if bool(GameState.player_progress_knowledge.get("soul_slash_touch_tip_shown", false)):
+		return
+	GameState.player_progress_knowledge["soul_slash_touch_tip_shown"] = true
+	queue_toast(TOAST_SOUL_SLASH_MOBILE, 3.5)
 
 
 func _set_sword_charged(v: bool) -> void:
@@ -765,18 +832,28 @@ func _set_sword_charged(v: bool) -> void:
 		MobileInputManager.haptic(&"ui")
 	_sword_charged = v
 	if not v:
+		_sword_charge_ratio = 0.0
 		btn_interact.modulate = Color(Color.WHITE, btn_interact.modulate.a)
+	if _sword_charge_ring != null:
+		_sword_charge_ring.queue_redraw()
 
 
-## Kılıç basılı tutuluyor: Ruh Kesimi dolumu (düğme morumsu parlar; dolunca tam parlak + titreşim).
+## Kılıç basılı tutuluyor: Ruh Kesimi dolumu (düğme morumsu parlar + şarj halkası dolar; dolunca tam parlak + titreşim).
 func _tick_sword_charge() -> void:
 	if not _action_pressed_attack or not _has_soul_slash():
+		if _sword_charge_ratio > 0.0:
+			_sword_charge_ratio = 0.0
+			if _sword_charge_ring != null:
+				_sword_charge_ring.queue_redraw()
 		return
 	var k := clampf(float(Time.get_ticks_msec() - _sword_press_ms) / float(SOUL_HOLD_MS), 0.0, 1.0)
+	_sword_charge_ratio = k
 	if k >= 1.0 and not _sword_charged:
 		_set_sword_charged(true)
 	var tint: Color = SOUL_CHARGE_TINT if _sword_charged else Color.WHITE.lerp(SOUL_CHARGE_TINT, k * 0.55)
 	btn_interact.modulate = Color(tint, btn_interact.modulate.a)
+	if _sword_charge_ring != null:
+		_sword_charge_ring.queue_redraw()
 
 
 ## Ekran noktasının altındaki etkileşim nesnesi (menzildeki adaylar + parlayan tüm nesneler).
@@ -943,7 +1020,7 @@ func set_button_cooldown(button_name: StringName, ratio: float) -> void:
 	if key == &"attack":
 		_attack_cooldown = ratio
 	elif key == &"dash":
-		btn_jump.dash_cooldown = ratio
+		btn_jump.dash_cooldown = 0.0 if btn_dash.visible else ratio
 	elif key == &"skill":
 		_skill_cooldown = ratio
 	if (key == &"attack" or key == &"skill") and not _action_drop:
@@ -1236,10 +1313,9 @@ func apply_button_scale() -> void:
 			b.offset_top = ch - (ch - h.y) * bs
 			b.offset_bottom = ch - (ch - h.w) * bs
 			continue
-		elif bn == &"dash" and safe_area != null:
-			## Bağlam ipucu yazısı (ortalı, ~92 px yarıçap) ile Dash'in arasında 2 px pay bırak.
-			var roomx := safe_area.size.x * 0.5 + buttons_root.offset_left + cw - 94.0
-			bs = minf(s, maxf(roomx / maxf(1.0, cw - h.x), 0.86))
+		elif bn == &"dash":
+			## Zıpla üstünde sabit dikey yığın: sağ-alt köşeye göre ölçeklenir.
+			bs = s
 		b.offset_left = cw - (cw - h.x) * bs
 		b.offset_right = cw - (cw - h.z) * bs
 		b.offset_top = ch - (ch - h.y) * bs
@@ -1486,7 +1562,7 @@ func _update_guidance_visibility() -> void:
 	if not _objective:
 		return
 	var playable := UiGate.current_layer() == UiGate.Layer.NONE and not dialogue_panel.visible
-	_soul_label.visible = playable and not _soul_label.text.is_empty()
+	_soul_label.visible = false
 	_trial_strip.visible = playable and _trial_active
 	_objective.visible = playable and not _trial_active
 	var early_rooms: bool = GameState.player_progress_knowledge.get("rooms_visited", []).size() <= 2
@@ -1561,9 +1637,9 @@ func _setup_guidance() -> void:
 func _refresh_souls(_arg: Variant = null) -> void:
 	if _soul_label == null:
 		return
-	var rid := String(RoomManager.get_active_room_id())
-	var t := SoulManager.hud_text(rid)
-	_soul_label.text = t
+	## Sağ üst Ruhlar sayacı kaldırıldı (node gizli ve temiz kalır).
+	_soul_label.text = ""
+	_soul_label.visible = false
 	_update_guidance_visibility()
 	_fit_room_header()
 
@@ -1612,9 +1688,13 @@ func _process(delta: float) -> void:
 	else:
 		_hide_chooser()
 		if target:
-			## Dokunmatikte hedef adı dokunulabilir çipte (el simgesi); klavyede "E · ad" yazısı.
+			## Dokunmatikte hedef adı dokunulabilir çipte (el simgesi); klavyede yüzen etiketle çift yazıyı önle.
 			if touch_hint:
 				chip_target = target
+			elif target.is_in_group("echo_altar"):
+				_context_hint.text = ""
+			elif _has_world_label(target):
+				_context_hint.text = "E · Etkileş"
 			else:
 				_context_hint.text = "E · " + _target_label(target)
 	## Beden sırttayken kılıç düğmesi "Bırak" olur.
@@ -1623,6 +1703,18 @@ func _process(delta: float) -> void:
 		_context_hint.text = FAR_HINT_TEXT
 		chip_target = null
 	_set_hint_chip(chip_target)
+
+
+func _has_world_label(target: Node2D) -> bool:
+	if target == null:
+		return false
+	var nl := target.get_node_or_null(NodePath(InteractGlowLib.LABEL_NAME)) as Control
+	if nl != null and nl.visible and nl.modulate.a > 0.1:
+		return true
+	var dl := target.get_node_or_null("DoorLabel") as Control
+	if dl != null and dl.visible:
+		return true
+	return false
 
 
 func _target_label(target: Node2D) -> String:
@@ -1777,7 +1869,7 @@ func _hint_chip_hit(pos: Vector2) -> bool:
 ## kontrol saydamlaşır; basılıyken tam görünür. Saydamken de dokunuşları alır.
 func _tick_control_fade(delta: float) -> void:
 	var ctrls: Array[Control] = []
-	for c in [btn_interact, btn_jump, joystick_root]:
+	for c in [btn_interact, btn_jump, btn_dash, joystick_root]:
 		if c != null and c.is_visible_in_tree():
 			ctrls.append(c)
 	for a in _arrows:
@@ -1816,11 +1908,15 @@ func _friendly_target(node_name: String) -> String:
 		return "Geçidi kullan"
 	if "seal" in n:
 		return "Mührü incele"
+	if "altar" in n:
+		return "Yankı Sunağı"
 	if "echo" in n:
-		return "Yankıyı dinle"
+		return "Ses İzi"
 	if "stone" in n:
 		return "Ağırlığı it"
-	if "lever" in n or "reset" in n:
+	if "reset" in n:
+		return "Taşı Sıfırla"
+	if "lever" in n:
 		return "Kolu çek"
 	if "plate" in n:
 		return "Plakaya bas"
@@ -1833,20 +1929,21 @@ func _friendly_target(node_name: String) -> String:
 	if "shrine" in n:
 		return "Anıya dokun"
 	if "record" in n or "nook" in n:
-		return "Kaydı dinle"
+		return "Anı Kaydı"
 	if "thorn" in n:
-		return "Dikeni incele"
+		return "Kan Dikeni"
 	if "corpse" in n or "body" in n:
 		return "Bedeni incele"
 	if "scroll" in n or "page" in n or "book" in n:
 		return "Sayfayı oku"
 	if "flower" in n:
-		return "Çiçeği incele"
-	return "İncele / konuş"
+		return "Kırmızı Çiçek"
+	return "İncele"
 
 
 func _update_control_visibility_arg(_a = null) -> void:
 	_update_control_visibility()
+	_check_soul_slash_tip()
 
 
 ## --- Oda başlığı ---
@@ -1880,7 +1977,7 @@ func _fit_room_header() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 	var left := hearts_row.position.x + hearts_row.size.x + 6.0
-	var right := safe_area.size.x - (216.0 if not _soul_label.text.is_empty() else GUIDE_RIGHT_RESERVE)
+	var right := safe_area.size.x - GUIDE_RIGHT_RESERVE
 	var available := clampf(right - left, 120.0, HEADER_MAX_W)
 	var fsize := UiTheme.SPEAKER
 	while fsize > 11 and header_needed_width(_header_label.text, font, fsize) > available:

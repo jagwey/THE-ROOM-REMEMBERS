@@ -22,7 +22,7 @@ const POSSESSION_SAFE_CURSE := 50.0
 const PossessionOverlay := preload("res://scripts/ui/possession_overlay.gd")
 
 var curse: float = 0.0
-var visible_meter: bool = false ## 50+ görüldüyse küçük mühür açık kalır
+var visible_meter: bool = false ## lanet 0'ın üstüne çıktığı an küçük mühür görünür
 var band: int = Band.CONTROL
 var possessing: bool = false
 ## Yeni oyun / başlığa dönüşte artar: sahne yenilenince asılı kalan ele geçirme coroutine'i bayatlar (BUG-002).
@@ -54,7 +54,20 @@ func add_curse(amount: float, reason: StringName = &"") -> void:
 		var key := String(reason)
 		if not touched.has(key):
 			touched.append(key)
+	if reason == &"strike_keeper":
+		_note_keeper_strike()
 	set_curse(curse + amount)
+
+
+## Shilda'ya vuruş: gizli sayaç yerine açık geri bildirim (fısıltı + kalıcı sayaç).
+## Final varyantını bahçedeki açık seçim (final_choice_together) belirler; vuruş onu sessizce silmez.
+func _note_keeper_strike() -> void:
+	var n := int(GameState.get_world_flag(&"keeper_strikes", 0)) + 1
+	GameState.set_world_flag(&"keeper_strikes", n)
+	if n == 1:
+		curse_whisper.emit("Shilda'ya vurdum. Lanet bunu sevdi; o sevmedi.")
+	else:
+		curse_whisper.emit("Yine vurdum. Shilda'nın güveni sarsılıyor; bahçede onunla konuşmalıyım.")
 
 
 func clear_curse(amount: float) -> void:
@@ -71,7 +84,7 @@ func set_curse(value: float) -> void:
 	curse = clampf(value, 0.0, CURSE_MAX)
 	curse_changed.emit(curse)
 	_update_band(prev)
-	if curse >= BAND_FIRST_SIGNS:
+	if curse > 0.0:
 		visible_meter = true
 	if curse >= CURSE_MAX:
 		_begin_possession()
@@ -80,6 +93,8 @@ func set_curse(value: float) -> void:
 ## Kayıt yüklemesi: değer ele geçirilmeyi tetiklemez (en çok 99), bant sessizce eşitlenir.
 func restore_curse(value: float) -> void:
 	curse = clampf(value, 0.0, CURSE_MAX - 1.0)
+	if curse > 0.0:
+		visible_meter = true
 	curse_changed.emit(curse)
 	var new_band := band_for(curse)
 	if new_band != band:

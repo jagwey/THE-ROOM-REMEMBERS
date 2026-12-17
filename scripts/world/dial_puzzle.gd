@@ -18,7 +18,7 @@ var _trial_index: int = -1
 
 
 class Dial extends Area2D:
-	const TURN_LOCK_MS := 100
+	const TURN_LOCK_MS := 80
 	var owner_puzzle: Node
 	var index: int = 0
 	var stand: Sprite2D
@@ -29,13 +29,26 @@ class Dial extends Area2D:
 		var direction := Vector2.UP.rotated(TAU * hour / 12.0)
 		## Kadranın merkezi dokuda (25,25); akrep tam piksel adımlarıyla ilerler.
 		var center := Vector2(0, -6)
+		## 12 saat çentiği (3/6/9/12 daha belirgin): okunabilirlik artar.
+		for h in 12:
+			var tick_dir := Vector2.UP.rotated(TAU * float(h) / 12.0)
+			var major := (h % 3) == 0
+			var tick_pos := center + (tick_dir * 13.0).round()
+			var tick_sz := Vector2(2, 2) if major else Vector2(1, 1)
+			var tick_col := Color(Palette.IVORY, 0.72) if major else Color(Palette.PALE_LILAC, 0.42)
+			stand.draw_rect(Rect2(tick_pos - tick_sz * 0.5, tick_sz), tick_col)
+		var aligned: bool = owner_puzzle != null and owner_puzzle.has_method("is_dial_aligned") and bool(owner_puzzle.call("is_dial_aligned", index))
+		var hand_col := Palette.SOLVED_GREEN if aligned else Palette.ATTENTION
 		for step in range(1, 12):
 			var pixel := center + (direction * step).round()
-			stand.draw_rect(Rect2(pixel, Vector2(2, 2)), Palette.ATTENTION)
+			stand.draw_rect(Rect2(pixel, Vector2(2, 2)), hand_col)
 		stand.draw_rect(Rect2(center - Vector2.ONE, Vector2(3, 3)), Palette.IVORY)
 
 	func get_interact_cooldown_ms() -> int:
 		return TURN_LOCK_MS
+
+	func get_glow_kind() -> StringName:
+		return &"normal"
 
 	func get_interact_label() -> String:
 		if owner_puzzle and owner_puzzle.has_method("get_dial_label"):
@@ -47,7 +60,8 @@ class Dial extends Area2D:
 		if now - _last_turn_ms < TURN_LOCK_MS:
 			return
 		_last_turn_ms = now
-		owner_puzzle.call("turn", index)
+		var step := -1 if (Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("ui_down")) else 1
+		owner_puzzle.call("turn", index, step)
 
 
 func _ready() -> void:
@@ -78,10 +92,24 @@ func _ready() -> void:
 		d.add_child(d.stand)
 		var lbl := Label.new()
 		lbl.name = "DialValue"
-		lbl.position = Vector2(-60, -67)
-		lbl.size = Vector2(120, 20)
+		lbl.position = Vector2(-60, -69)
+		lbl.size = Vector2(120, 22)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiTheme.apply_label(lbl, UiTheme.HINT)
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		UiTheme.apply_outlined(lbl, UiTheme.HINT, false, Palette.IVORY)
+		var scrim := StyleBoxFlat.new()
+		scrim.bg_color = Color("#19141F", 0.82)
+		scrim.border_width_left = 1
+		scrim.border_width_top = 1
+		scrim.border_width_right = 1
+		scrim.border_width_bottom = 1
+		scrim.border_color = Color(Palette.ROSE_BRONZE, 0.72)
+		scrim.content_margin_left = 4.0
+		scrim.content_margin_right = 4.0
+		scrim.content_margin_top = 1.0
+		scrim.content_margin_bottom = 1.0
+		scrim.anti_aliasing = false
+		lbl.add_theme_stylebox_override("normal", scrim)
 		d.add_child(lbl)
 		add_child(d)
 		_dials.append(d)
@@ -134,28 +162,56 @@ func end_trial() -> void:
 		_refresh(i)
 
 
-func turn(index: int) -> void:
+func is_dial_aligned(index: int) -> bool:
+	if _solved:
+		return true
+	if _trial_index >= 0 or index < 0 or index >= _values.size() or index >= targets.size():
+		return false
+	return _values[index] == targets[index]
+
+
+func _step_value(cur: int, step: int) -> int:
+	if step < 0:
+		return 12 if cur <= 1 else cur - 1
+	return 1 if cur >= 12 else cur + 1
+
+
+func _pulse_dial(index: int) -> void:
+	if index < 0 or index >= _dials.size():
+		return
+	var d := _dials[index] as Dial
+	if d and d.stand:
+		var tw := d.create_tween()
+		tw.tween_property(d.stand, "scale", Vector2(1.09, 0.94), 0.05).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(d.stand, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func turn(index: int, step: int = 1) -> void:
 	if index < 0 or index >= _values.size():
 		return
 	if _trial_index >= 0:
 		if index != _trial_index:
 			return
-		_values[index] = 1 if _values[index] >= 12 else _values[index] + 1
+		_values[index] = _step_value(_values[index], step)
 		_refresh(index)
+		_pulse_dial(index)
 		var tam := get_node_or_null("/root/AudioManager")
 		if tam:
 			tam.play_sfx(&"plate_press")
 		return
 	if _solved:
 		return
-	_values[index] = 1 if _values[index] >= 12 else _values[index] + 1
+	_values[index] = _step_value(_values[index], step)
 	_refresh(index)
+	_pulse_dial(index)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
-		am.play_sfx(&"plate_press")
+		var pitch := 1.16 if is_dial_aligned(index) else (0.92 if step < 0 else 1.0)
+		am.play_sfx(&"clock_tick", -4.0, pitch)
 	for i in targets.size():
 		if _values[i] != targets[i]:
-			if _values[index] == 12: PuzzleManager.register_fail(&"library_clockroom" if puzzle_id == &"library_clock_dials" else puzzle_id)
+			if _values[index] == 12:
+				PuzzleManager.register_fail(&"library_clockroom" if puzzle_id == &"library_clock_dials" else puzzle_id)
 			return
 	_solve()
 
@@ -187,12 +243,20 @@ func _refresh(i: int) -> void:
 		return
 	var prefix := ""
 	if i < labels.size() and labels[i] != "":
-		prefix = labels[i] + " "
+		prefix = labels[i] + " · "
+	var aligned := is_dial_aligned(i)
 	(_dials[i] as Dial).stand.queue_redraw()
-	(_value_labels[i] as Label).text = "%s%d" % [prefix, _values[i]]
+	var lbl := _value_labels[i] as Label
+	lbl.text = "%s%d%s" % [prefix, _values[i], " ✓" if aligned and _trial_index < 0 else ""]
 	if _trial_index == i:
 		(_dials[i] as Node2D).modulate = Palette.ATTENTION
+		lbl.add_theme_color_override("font_color", Palette.ATTENTION)
 	elif _solved:
 		(_dials[i] as Node2D).modulate = Palette.SOLVED_GREEN
+		lbl.add_theme_color_override("font_color", Palette.SOLVED_GREEN)
+	elif aligned:
+		(_dials[i] as Node2D).modulate = Color(1.06, 1.04, 0.98, 1.0)
+		lbl.add_theme_color_override("font_color", Palette.ATTENTION)
 	else:
 		(_dials[i] as Node2D).modulate = Color(1, 1, 1, 1)
+		lbl.add_theme_color_override("font_color", Palette.IVORY)

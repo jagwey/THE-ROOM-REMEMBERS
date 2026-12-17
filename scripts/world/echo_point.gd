@@ -19,13 +19,21 @@ func _ready() -> void:
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+func get_glow_kind() -> StringName:
+	return &"memory"
+
+
+func get_interact_label() -> String:
+	return "Ses İzi"
+
+
 func on_interact(_by: Node) -> void:
 	if _busy or EchoManager.active_echo != &"":
 		return
 	if once_per_life:
 		var key := "echo_point_%s" % String(echo_id)
 		if bool(GameState.character_current_life_knowledge.get(key, false)):
-			DialogueManager.say("Noroi", "Yankı suskun.")
+			DialogueManager.say("Noroi", "Ses izi suskun.")
 			return
 	_busy = true
 	await EchoManager.play_echo(echo_id)

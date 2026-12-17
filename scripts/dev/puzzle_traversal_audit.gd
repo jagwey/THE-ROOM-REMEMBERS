@@ -1,6 +1,6 @@
 extends "res://scripts/dev/traversal_bot_audit.gd"
 ## Bulmaca AÇIKKEN gezinme: traversal_bot_audit botu (gerçek Player fiziği) ile, çukurla bölünmüş odalarda
-## oyunun kendi mekanikleri kurulmuş halde (ceset basamağı/köprü, Raf Tahtası, sal seviyesi, Gölge Atılması)
+## oyunun kendi mekanikleri kurulmuş halde (ceset köprüsü, kaset platformu, Gölge Atılması; Paket B+ 31 oda)
 ## uçtan uca ulaşılabilirlik ve DÖNÜŞ yolunu doğrular. Çalıştır:
 ## TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/puzzle_traversal_audit.gd
 ## Satırlar: PTRAV PASS/FAIL ...  Sonunda "PTRAV done failures=N".
@@ -35,21 +35,20 @@ func _run() -> void:
 	_gate.set_story(false)
 	player = current_scene.get_node("Player")
 
-	# 1) Balkon: iki ceset basamağı (sütun dibi 618, dönüş için 770).
-	await _scenario("awakening_balcony", &"default", Vector2.ZERO, "steps", false,
-		["Door_awakening_crypt", "StepThornFar", "BalconyRail"], "balkon: yakın taraftan kapıya (basamak cesedi)")
-	await _scenario("awakening_balcony", &"from_awakening_crypt", Vector2.ZERO, "steps", false,
-		["Telescope", "Door_awakening", "NookFrag"], "balkon: kapıdan dönüş (iki basamak)")
-	await _scenario("awakening_balcony", &"default", Vector2.ZERO, "near_only", false,
-		["Door_awakening_crypt"], "balkon: yalnız yakın basamakla ileri geçiş")
+	# 1) Balkon (Paket B): zemin boşluğu 580..800, BridgeThorn ceset köprüsü (anchor 690).
+	await _scenario("awakening_balcony", &"default", Vector2.ZERO, "hold:BridgeThorn", false,
+		["Door_awakening_passage", "Telescope"], "balkon: köprüyle geçide")
+	await _scenario("awakening_balcony", &"default", Vector2(880, 288), "hold:BridgeThorn", false,
+		["Door_awakening", "BridgeThorn", "Photo"], "balkon: geçitten dönüş (köprü durur)")
+	await _scenario("awakening_balcony", &"default", Vector2.ZERO, "none", true,
+		["Door_awakening_passage"], "balkon: köprü yokken geçide ulaşılamaz (beklenen)")
 
-	# 2) Katakomb: köprü cesedi (Thorn hold_corpse, anchor 898).
-	await _scenario("decay_catacombs", &"default", Vector2.ZERO, "hold:Thorn", false,
-		["CatacombSeal", "NookRecord"], "katakomb: köprüyle karşı yakaya")
-	await _scenario("decay_catacombs", &"default", Vector2(1130, 288), "hold:Thorn", false,
-		["Door_decay_vines", "Thorn", "FlowerSource"], "katakomb: karşı yakadan dönüş (köprü durur)")
-	await _scenario("decay_catacombs", &"default", Vector2(1130, 288), "none", true,
-		["Thorn"], "katakomb: köprü yokken karşı yakadan Thorn'a ulaşılamaz (beklenen) -> çukur ölümü yolu")
+	# 2) Emekli odalar (Paket B+): katakomb, üst raflar, sarnıç kayıtlı olmamalı (compat).
+	for retired in [&"decay_catacombs", &"library_upper_stacks", &"decay_cistern"]:
+		var gone: bool = not rm._rooms.has(retired) and rm.has_method("resolve_room_id") and rm._rooms.has(rm.resolve_room_id(retired))
+		if not gone:
+			failures += 1
+		print("PTRAV %s emekli oda kayıtsız ve aktif odaya yönlenir: %s" % ["PASS" if gone else "FAIL", retired])
 
 	# 3) Ayna Labirenti: BridgeThorn hold köprüsü.
 	await _scenario("mirrors_labyrinth", &"default", Vector2.ZERO, "hold:BridgeThorn", false,
@@ -57,33 +56,19 @@ func _run() -> void:
 	await _scenario("mirrors_labyrinth", &"from_mirrors_shrine", Vector2.ZERO, "hold:BridgeThorn", false,
 		["Hint", "Door_mirrors_unbroken", "BridgeThorn"], "labirent: tapınaktan dönüş (köprü durur)")
 
-	# 4) Kütüphane Üst Raflar: sıra çözülünce tahta iner, yüksek kapı.
-	await _scenario("library_upper_stacks", &"default", Vector2.ZERO, "solve:library_shelf_order", false,
-		["Door_library_forbidden_wing"], "raflar: tahta inince yüksek kapı")
-	await _scenario("library_upper_stacks", &"from_library_forbidden_wing", Vector2.ZERO, "solve:library_shelf_order", false,
-		["Door_library_page", "Librarian"], "raflar: yasak kanattan dönüş")
-
-	# 5) Karantina: kaset platformu çukuru kapatır.
+	# 4) Karantina: kaset platformu çukuru (1040..1160) kapatır; Paket B'de çıkış Ters Aynalar'a.
 	await _scenario("experiment_quarantine", &"default", Vector2.ZERO, "solve:experiment_quarantine_done", false,
-		["Door_experiment_core_conduit", "Cassette"], "karantina: çukur platformla, çekirdek kapısı")
-	await _scenario("experiment_quarantine", &"from_experiment_core_conduit", Vector2.ZERO, "solve:experiment_quarantine_done", false,
-		["Door_experiment_authority", "Sign"], "karantina: çekirdekten dönüş")
+		["Door_mirrors_reverse", "Cassette"], "karantina: çukur platformla, aynalar kapısı")
+	await _scenario("experiment_quarantine", &"default", Vector2(1200, 288), "solve:experiment_quarantine_done", false,
+		["Door_experiment_authority", "Sign"], "karantina: aynalar tarafından dönüş")
 
-	# 6) Ayna Tapınağı: Gölge Atılması ile bariyerler + çukur.
+	# 5) Ayna Tapınağı: Gölge Atılması ile bariyerler (540/640/740) + çukur (780..860).
 	_gs.player_progress_knowledge["ability_shadow_dash"] = true
 	await _scenario("mirrors_shrine", &"default", Vector2.ZERO, "none", false,
 		["Door_mirrors_1927", "Trial", "Shard2"], "tapınak: atılmayla bariyer+çukur, kapıya")
-	await _scenario("mirrors_shrine", &"default", Vector2(800, 288), "none", false,
+	await _scenario("mirrors_shrine", &"default", Vector2(960, 288), "none", false,
 		["Door_mirrors_labyrinth", "ShadowDash"], "tapınak: karşı yakadan dönüş")
 	_gs.player_progress_knowledge["ability_shadow_dash"] = false
-
-	# 7) Sarnıç: sal seviyeleri (oyuncu salda başlar; vanalarla yükselir).
-	await _scenario("decay_cistern", &"default", Vector2.ZERO, "raft:2", false,
-		["Page2", "NookFrag"], "sarnıç: sal 2. seviye -> Sayfa2 ve sağ taraf")
-	await _scenario("decay_cistern", &"default", Vector2.ZERO, "raft:3", false,
-		["Page3", "DrainThorn"], "sarnıç: sal 3. seviye -> Sayfa3 ve sol taraf")
-	await _scenario("decay_cistern", &"default", Vector2(900, 288), "raft:1", false,
-		["Door_decay_weight", "DrainThorn"], "sarnıç: sağ yakadan 1. seviye salla dönüş")
 
 	print("PTRAV done failures=", failures)
 	quit(1 if failures > 0 else 0)

@@ -173,5 +173,5 @@ func _check_canon_final() -> void:
 	check(src.contains("Göğsümdeki sıcaklık gitti") and src.contains("Kalkıyorum. Onu bulacağım."), "canon final: apart closing present")
 	var watched_count := RegEx.create_from_string(r"(?i)bırakmadım,\s*izledim").search_all(src).size()
 	check(watched_count == 1, "canon final: 'bırakmadım, izledim' appears exactly once", watched_count)
-	check(src.contains("Hepsini getirdin.") and src.contains("Hepsini getirmedin."), "canon final: _souls_verdict has both texts")
+	check(src.contains("Hepsini getirdin.") and not src.contains("Hepsini getirmedin.") and src.contains("kapı aralık"), "canon final (Paket B): _souls_verdict neutral, no 'Hepsini getirmedin' blame")
 	check(not src.to_lower().contains("geri dönemezsin"), "canon final: K-18 no absolute 'geri dönemezsin'")

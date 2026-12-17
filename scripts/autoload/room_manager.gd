@@ -14,61 +14,62 @@ const AUTOSAVE_MARKERS := [
 const LEFT_SPAWN_MIN_X := 150.0
 
 ## Kalıcı oda sırası (01..N) ve Türkçe başlıklar — HUD oda başlığı bu tablodan okur.
+## Paket B (Dalga 1A): 47 → 36 oda; Dalga 2A: 36 → 31 oda (30 ana yol + 1 gizli yan oda).
+## Emekli odalar RETIRED_ROOM_FALLBACK ile eski kayıtlarda yönlendirilir.
 const ROOM_ORDER: PackedStringArray = [
-	"awakening", "awakening_balcony", "awakening_crypt", "awakening_passage", "awakening_seal", "awakening_vigil",
-	"decay_vines", "decay_weight", "decay_greenhouse", "decay_shilda_wall", "decay_garden", "decay_catacombs", "decay_cistern",
-	"library_hall", "library_witness", "library_clockroom", "library_page", "library_upper_stacks", "library_forbidden_wing", "library_reading_cell",
-	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_authority", "experiment_quarantine", "experiment_core_conduit", "experiment_observation",
-	"mirrors_reverse", "mirrors_dual", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_shrine", "mirrors_1927",
-	"core_threshold", "core_ascent", "core_seal_chamber", "core_memory_vault", "core_bloom_garden", "core",
-	"awakening_bellroom",
-	"decay_rootworks",
-	"library_archive_vault",
-	"experiment_twin_lab",
-	"mirrors_inverse_hall",
-	"core_last_record",
-	"awakening_s_room",
+	"awakening", "awakening_balcony", "awakening_passage", "awakening_vigil", "awakening_s_room",
+	"decay_vines", "decay_weight", "decay_greenhouse", "decay_shilda_wall", "decay_garden",
+	"library_hall", "library_witness", "library_clockroom", "library_page", "library_forbidden_wing",
+	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_authority", "experiment_quarantine",
+	"mirrors_reverse", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_shrine", "mirrors_1927",
+	"core_threshold", "core_seal_chamber", "core_memory_vault", "core_bloom_garden", "core",
 ]
-## Oyun sırası (PROGRESS_ORDER): yan odalar bağlı oldukları odanın hemen ardından gelir (Kök Damarları = Solmuş
-## Bahçe'den sonra). Ana yol odaları sürekli ODA 01..37, yan odalar merkez kodlu ODA 02A / 01A biçimindedir.
-## ROOM_ORDER ve PROGRESS_ORDER kayıt/denetim uyumluluğu için sabit kalır.
+## Oyun sırası (PROGRESS_ORDER): 30 ana yol odası (ODA 01..30) + 1 gizli yan oda (merkez kodlu: ODA 01A).
 const PROGRESS_ORDER: PackedStringArray = [
-	"awakening", "awakening_balcony", "awakening_crypt", "awakening_passage", "awakening_seal", "awakening_vigil", "awakening_bellroom",
-	"decay_vines", "decay_catacombs", "decay_weight", "decay_cistern", "decay_greenhouse", "decay_shilda_wall", "decay_garden", "decay_rootworks",
-	"library_hall", "library_witness", "library_clockroom", "library_page", "library_upper_stacks", "library_archive_vault", "library_forbidden_wing", "library_reading_cell",
-	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_twin_lab", "experiment_authority", "experiment_quarantine", "experiment_core_conduit", "experiment_observation",
-	"mirrors_reverse", "mirrors_dual", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_inverse_hall", "mirrors_shrine", "mirrors_1927",
-	"core_threshold", "core_ascent", "core_seal_chamber", "core_memory_vault", "core_last_record", "core_bloom_garden", "core",
-	"awakening_s_room",
+	"awakening", "awakening_balcony", "awakening_passage", "awakening_vigil", "awakening_s_room",
+	"decay_vines", "decay_weight", "decay_greenhouse", "decay_shilda_wall", "decay_garden",
+	"library_hall", "library_witness", "library_clockroom", "library_page", "library_forbidden_wing",
+	"experiment_cells", "experiment_intake", "experiment_circuit", "experiment_authority", "experiment_quarantine",
+	"mirrors_reverse", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_shrine", "mirrors_1927",
+	"core_threshold", "core_seal_chamber", "core_memory_vault", "core_bloom_garden", "core",
 ]
 ## Ana yolun dışındaki (çıkmaz) yan odalar → bağlı oldukları ana yol odası. İlerleme derinliği hesabında
 ## yan oda, merkez odasıyla aynı derinlikte sayılır (yan odada kayıt, ilerideki kapıları çözülmüş saymaz).
 const SIDE_ROOM_HUB := {
-	"awakening_crypt": "awakening_balcony", "awakening_bellroom": "awakening_vigil", "awakening_s_room": "awakening",
-	"decay_catacombs": "decay_vines", "decay_cistern": "decay_weight", "decay_rootworks": "decay_garden",
-	"library_archive_vault": "library_upper_stacks", "experiment_twin_lab": "experiment_circuit",
-	"mirrors_inverse_hall": "mirrors_labyrinth", "core_last_record": "core_memory_vault",
+	"awakening_s_room": "awakening",
+}
+## Emekli (kaldırılmış) oda → yerine geçen oda. Eski kayıt ve eski kapı hedefleri buraya yönlenir.
+const RETIRED_ROOM_FALLBACK := {
+	"awakening_seal": "awakening_passage",
+	"awakening_bellroom": "awakening_vigil",
+	"awakening_crypt": "awakening_balcony",
+	"decay_catacombs": "decay_vines",
+	"decay_cistern": "decay_weight",
+	"decay_rootworks": "decay_garden",
+	"library_upper_stacks": "library_page",
+	"library_archive_vault": "library_forbidden_wing",
+	"library_reading_cell": "library_forbidden_wing",
+	"experiment_twin_lab": "experiment_circuit",
+	"experiment_core_conduit": "experiment_quarantine",
+	"experiment_observation": "experiment_authority",
+	"mirrors_dual": "mirrors_reverse",
+	"mirrors_inverse_hall": "mirrors_labyrinth",
+	"core_last_record": "core_memory_vault",
+	"core_ascent": "core_threshold",
 }
 const ROOM_TITLES_TR := {
-	"awakening": "Uyanış", "awakening_balcony": "Gözlem Balkonu", "awakening_crypt": "İlk Bedenler Mahzeni",
-	"awakening_passage": "Kırık Geçit", "awakening_seal": "Mühürlü Eşik", "awakening_vigil": "Nöbet Odası",
+	"awakening": "Uyanış", "awakening_balcony": "Gözlem Balkonu",
+	"awakening_passage": "Kırık Geçit", "awakening_vigil": "Nöbet Odası", "awakening_s_room": "S.'nin Odası",
 	"decay_vines": "Sarmaşık Yolu", "decay_weight": "Ağırlık Salonu", "decay_greenhouse": "Sera", "decay_garden": "Solmuş Bahçe",
-	"decay_catacombs": "Kemik Mahzeni", "decay_shilda_wall": "Çatlak Duvar", "decay_cistern": "Sarnıç",
+	"decay_shilda_wall": "Çatlak Duvar",
 	"library_hall": "Hafıza Kütüphanesi", "library_witness": "Üç Tanık", "library_clockroom": "Saatler Odası", "library_page": "Unutulmuş Sayfa",
-	"library_upper_stacks": "Üst Raflar", "library_forbidden_wing": "Yasak Kanat", "library_reading_cell": "Okuma Hücresi",
+	"library_forbidden_wing": "Yasak Kanat",
 	"experiment_cells": "Gözlem Hücreleri", "experiment_intake": "Kabul Odası", "experiment_circuit": "Yankı Devresi", "experiment_authority": "Yetki Masası",
-	"experiment_quarantine": "Karantina Mahzeni", "experiment_core_conduit": "Ruh Damarları Kanalı", "experiment_observation": "Gözlem Camı",
-	"mirrors_reverse": "Ayna Geçidi", "mirrors_dual": "İki Yankı", "mirrors_gallery": "Bedenler Galerisi", "mirrors_unbroken": "Kırılmayan Ayna",
+	"experiment_quarantine": "Karantina Mahzeni",
+	"mirrors_reverse": "Ayna Geçidi", "mirrors_gallery": "Bedenler Galerisi", "mirrors_unbroken": "Kırılmayan Ayna",
 	"mirrors_labyrinth": "Yansıma Labirenti", "mirrors_shrine": "Ayna Tapınağı", "mirrors_1927": "1927 Gecesi",
-	"core_threshold": "Son Eşik", "core_ascent": "Son Merdiven", "core_seal_chamber": "Mühür Odası", "core_memory_vault": "Hafıza Kasası",
+	"core_threshold": "Son Eşik", "core_seal_chamber": "Mühür Odası", "core_memory_vault": "Hafıza Kasası",
 	"core_bloom_garden": "Çiçek Bahçesi", "core": "Çekirdek",
-	"awakening_bellroom": "Sessiz Çanlar",
-	"decay_rootworks": "Kök Damarları",
-	"library_archive_vault": "Kayıt Mahzeni",
-	"experiment_twin_lab": "İkiz Laboratuvarı",
-	"mirrors_inverse_hall": "Ters Salon",
-	"core_last_record": "Son Kayıt",
-	"awakening_s_room": "S.'nin Odası",
 }
 
 ## Oda meta: bounds, isimli spawn, checkpoint (spawn yoksa), atmosfer klasörü, sahne kökü.
@@ -144,14 +145,44 @@ func get_active_room_bounds() -> Rect2:
 	return b
 
 
+## Emekli oda id'sini yerine geçen odaya çevirir (zincirleme güvenli); emekli değilse aynen döner.
+func resolve_room_id(room_id: StringName) -> StringName:
+	var rid := String(room_id)
+	var guard := 0
+	while RETIRED_ROOM_FALLBACK.has(rid) and guard < 8:
+		rid = String(RETIRED_ROOM_FALLBACK[rid])
+		guard += 1
+	return StringName(rid)
+
+
+func is_retired_room(room_id: Variant) -> bool:
+	return RETIRED_ROOM_FALLBACK.has(String(room_id))
+
+
+## Emekli bir odayı hedefleyen geçiş (eski kayıt / eski hızlı yolculuk) için gerçek hedef + spawn:
+## RETIRED_ROOM_FALLBACK. Spawn: hedefte "from_<çıkış>" varsa o, yoksa "from_<emekli>", yoksa varsayılan.
+## (Dalga 1A geçici RETIRED_DOOR_BRIDGE kaldırıldı: 31 aktif odanın tüm kapıları doğrudan aktif odalara bağlı.)
+func _bridge_retired_target(from_room: StringName, target_room: StringName, target_spawn: StringName) -> Array:
+	if not RETIRED_ROOM_FALLBACK.has(String(target_room)):
+		return [target_room, target_spawn]
+	var dest := resolve_room_id(target_room)
+	var spawn := &"default"
+	var spawns: Dictionary = _rooms.get(dest, {}).get("spawns", {})
+	for cand in [StringName("from_%s" % String(from_room)), StringName("from_%s" % String(target_room))]:
+		if spawns.has(cand):
+			spawn = cand
+			break
+	return [dest, spawn]
+
+
 ## Oyun sırasındaki konum (0 tabanlı, PROGRESS_ORDER); bilinmeyen oda -1.
 func progress_index(room_id: Variant) -> int:
-	return PROGRESS_ORDER.find(String(room_id))
+	return PROGRESS_ORDER.find(String(resolve_room_id(StringName(String(room_id)))))
 
 
 ## Ana yol ilerleme derinliği: yan oda merkez odasının derinliğini alır; bilinmeyen oda -1.
 func progress_depth(room_id: Variant) -> int:
-	var rid := String(room_id)
+	var rid := String(resolve_room_id(StringName(String(room_id))))
 	return progress_index(String(SIDE_ROOM_HUB.get(rid, rid)))
 
 
@@ -160,7 +191,7 @@ func is_side_room(room_id: Variant) -> bool:
 	return SIDE_ROOM_HUB.has(String(room_id))
 
 
-## Ana yol oda numarası (1..37, SIDE_ROOM_HUB dışındakiler); yan oda veya bilinmeyen için 0.
+## Ana yol oda numarası (1..30 — 31 oda eksi 1 yan oda, SIDE_ROOM_HUB dışındakiler); yan oda veya bilinmeyen için 0.
 func main_path_number(room_id: Variant) -> int:
 	var rid := String(room_id)
 	if SIDE_ROOM_HUB.has(rid):
@@ -174,7 +205,7 @@ func main_path_number(room_id: Variant) -> int:
 	return 0
 
 
-## Oyuncuya gösterilen oda kodu: ana yol "01".."37", yan oda "<merkez>A"/"B" (ör. "02A", "01A"), bilinmeyen "??".
+## Oyuncuya gösterilen oda kodu: ana yol "01".."30", yan oda "<merkez>A" (ör. "01A"), bilinmeyen "??".
 func get_room_code(room_id: Variant) -> String:
 	var rid := String(room_id)
 	if SIDE_ROOM_HUB.has(rid):
@@ -193,7 +224,7 @@ func get_room_code(room_id: Variant) -> String:
 	return "??" if num <= 0 else "%02d" % num
 
 
-## "ODA 01 · Uyanış" (ana yol 01..37) veya "ODA 02A · İlk Bedenler Mahzeni" (yan dal); bilinmeyen "ODA ?? · <id>".
+## "ODA 01 · Uyanış" (ana yol 01..30) veya "ODA 01A · S.'nin Odası" (yan dal); bilinmeyen "ODA ?? · <id>".
 func get_room_number_and_title(room_id: StringName) -> String:
 	var code := get_room_code(room_id)
 	var title := String(ROOM_TITLES_TR.get(String(room_id), String(room_id).replace("_", " ").capitalize()))
@@ -245,6 +276,12 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 	var from_room := _current
 	var target_room: StringName = door.target_room_id
 	var target_spawn: StringName = door.target_spawn_id
+	var face_key := from_room
+	if is_retired_room(target_room):
+		face_key = target_room ## varış odasındaki kapı hâlâ emekli odayı gösteriyor
+		var bridged := _bridge_retired_target(from_room, target_room, target_spawn)
+		target_room = bridged[0]
+		target_spawn = bridged[1]
 	var door_x: float = (door as Node2D).global_position.x if door is Node2D else 0.0
 	var tw := tree.create_tween()
 	if player:
@@ -274,7 +311,7 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 		return
 	enter_room(target_room, target_spawn)
 	if is_instance_valid(player):
-		_face_from_arrival_door(player, from_room)
+		_face_from_arrival_door(player, face_key)
 		player.modulate = Color.WHITE
 		if player is CharacterBody2D:
 			(player as CharacterBody2D).velocity = Vector2.ZERO
@@ -338,6 +375,7 @@ func _abort_travel(player: Node, fade: CanvasLayer, door: Node = null) -> void:
 
 ## Hızlı seyahat (defter haritası): boş dönerse gidilebilir, değilse oyuncuya gösterilecek neden.
 func fast_travel_block_reason(room_id: StringName) -> String:
+	room_id = resolve_room_id(room_id)
 	if room_id == _current:
 		return "Zaten buradasın."
 	if not _rooms.has(room_id):
@@ -358,6 +396,7 @@ func fast_travel_block_reason(room_id: StringName) -> String:
 
 ## Ziyaret edilmiş bir odaya kararma ile ışınlanır (oda girişinde doğar). Engel varsa false.
 func fast_travel(room_id: StringName) -> bool:
+	room_id = resolve_room_id(room_id)
 	if fast_travel_block_reason(room_id) != "":
 		return false
 	var DoorScript = load("res://scripts/world/room_transition.gd")
@@ -425,6 +464,10 @@ func set_room_layer(body: CollisionObject2D, layer: int) -> void:
 
 
 func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_room_checkpoint: bool = true) -> void:
+	if is_retired_room(room_id):
+		var bridged := _bridge_retired_target(_current, room_id, spawn_id)
+		room_id = bridged[0]
+		spawn_id = bridged[1]
 	if not _rooms.has(room_id):
 		push_warning("RoomManager.enter_room: unknown room %s" % String(room_id))
 		return
@@ -504,9 +547,11 @@ func enter_room(room_id: StringName, spawn_id: StringName = &"default", apply_ro
 func _deactivate_all_rooms() -> void:
 	for k in _rooms.keys():
 		var entry: Dictionary = _rooms[k]
-		var root: Node2D = entry["root"] as Node2D
-		if root == null:
+		## Serbest bırakılmış kök (sahne değişimi / test teardown) üzerinde `as` dönüşümü hata verir.
+		var raw: Variant = entry.get("root")
+		if not is_instance_valid(raw) or not (raw is Node2D):
 			continue
+		var root: Node2D = raw
 		root.visible = false
 		root.process_mode = Node.PROCESS_MODE_DISABLED
 		_set_room_physics(root, false)
@@ -515,9 +560,15 @@ func _deactivate_all_rooms() -> void:
 
 func apply_initial_room(room_id: StringName, spawn_id: StringName = &"default", teleport_to_spawn: bool = true) -> void:
 	## İlk yüklemede sinyal dökme — sadece durum kur. Kayıt yüklendiyse teleport false (konum zaten cp).
+	room_id = resolve_room_id(room_id)
 	if not _rooms.has(room_id):
 		push_warning("RoomManager.apply_initial_room: unknown %s" % String(room_id))
 		return
+	## Eski kayıt emekli bir odadaydı (SaveManager göçü): eski koordinat yeni odada anlamsız -> oda varsayılanı.
+	var life: Dictionary = GameState.character_current_life_knowledge
+	if bool(life.get("retired_room_migrated", false)):
+		life.erase("retired_room_migrated")
+		GameState.set_checkpoint(get_room_default_checkpoint(room_id), room_id)
 	_deactivate_all_rooms()
 	_current = room_id
 	GameState.character_current_life_knowledge["room"] = room_id
@@ -668,27 +719,10 @@ func _setup_m3_mechanics(room_id: StringName, root: Node2D) -> void:
 
 	var rid := String(room_id)
 
-	# 1. Cracked Mirror setup (F28)
-	const MIRROR_POSITIONS := {
-		"awakening_balcony": Vector2(140, 288),
-		"decay_garden": Vector2(362, 288),
-		"library_hall": Vector2(255, 288),
-		"experiment_cells": Vector2(598, 288),
-		"mirrors_reverse": Vector2(280, 288),
-	}
-	if MIRROR_POSITIONS.has(rid):
-		var pos: Vector2 = MIRROR_POSITIONS[rid]
-		var mirror_scene := load("res://scenes/props/cracked_mirror.tscn") as PackedScene
-		if mirror_scene:
-			var mirror := mirror_scene.instantiate() as Area2D
-			mirror.mirror_id = room_id
-			mirror.position = pos
-			root.add_child(mirror)
+	# 1. Cracked Mirror (F28) Paket B ile kaldırıldı: hızlı seyahat yalnız Günlük -> Harita sekmesinden.
 
 	# 2. Walking Shades setup (F22)
 	const WALKING_SHADES := {
-		"decay_garden": [Vector2(515, 288)],
-		"decay_catacombs": [Vector2(260, 288), Vector2(690, 288)],
 		"experiment_cells": [Vector2(422, 288)],
 	}
 	if WALKING_SHADES.has(rid):

@@ -599,7 +599,7 @@ func _run_tier_3_combinations() -> void:
 	else:
 		record_check(3, 14, "T3-03 Save/Load full state fidelity roundtrip", false, "SaveManager null or missing methods")
 
-	# T3-04: Room collision isolation across all 47 rooms
+	# T3-04: Room collision isolation across all 31 active rooms
 	var leaked_colliders: Array = []
 	rm.enter_room(&"awakening", &"default")
 	await create_timer(0.1).timeout
@@ -610,7 +610,7 @@ func _run_tier_3_combinations() -> void:
 		for c in other_room.find_children("*", "CollisionObject2D", true, false):
 			if c.collision_layer != 0:
 				leaked_colliders.append("%s:%s" % [rid, c.name])
-	record_check(3, 7, "T3-04 Inactive room collision isolation (46 rooms)", leaked_colliders.is_empty(), "leaked colliders count: %d" % leaked_colliders.size())
+	record_check(3, 7, "T3-04 Inactive room collision isolation (30 rooms)", leaked_colliders.is_empty(), "leaked colliders count: %d" % leaked_colliders.size())
 
 	# T3-05: Fast travel & Region Title Card synchronization
 	var region_rooms: Array = ["awakening", "decay_garden", "library_hall", "experiment_cells", "mirrors_reverse", "core"]
@@ -709,19 +709,14 @@ func _run_tier_4_scenarios() -> void:
 		ledge_detail = "jump=%.1f block=%.1f hole=%.1f gap=%.0f spin=%.2f clear=%.1f enter=%s exit=%s" % [jump_h, above_floor, hole, gap, spin, clearance, enter_clear, exit_clear]
 	record_check(4, 6, "T4-05 Passage block is jumpable and thorn ring has a safe gap", ledge_ok, ledge_detail)
 
-	var stacks: Node = (rm._rooms[&"library_upper_stacks"] as Dictionary)["root"]
-	var shelf_door: Node2D = null
-	for d in stacks.find_children("*", "Area2D", true, false):
+	var page_room: Node = (rm._rooms[&"library_page"] as Dictionary)["root"]
+	var fwd_fw: Node2D = null
+	for d in page_room.find_children("*", "Area2D", true, false):
 		if d.get("target_room_id") == &"library_forbidden_wing":
-			shelf_door = d
+			fwd_fw = d
 			break
-	var door_on_shelf := false
-	if shelf_door:
-		var plats: PackedVector3Array = stacks.get("platforms")
-		for p in plats:
-			if absf(shelf_door.position.y - p.y) <= 2.0 and shelf_door.position.x >= p.x and shelf_door.position.x <= p.x + p.z:
-				door_on_shelf = true
-	record_check(4, 30, "T4-06 Upper stacks goal door sits on a shelf", door_on_shelf, "door y=%s" % (shelf_door.position.y if shelf_door else "missing"))
+	var retired_stacks_ok: bool = rm.is_retired_room(&"library_upper_stacks") and rm.resolve_room_id(&"library_upper_stacks") == &"library_page"
+	record_check(4, 30, "T4-06 Library page connects directly to forbidden wing (upper_stacks retired)", fwd_fw != null and retired_stacks_ok, "fwd=%s retired=%s" % [fwd_fw != null, retired_stacks_ok])
 
 	rm.enter_room(&"mirrors_labyrinth", &"default")
 	await create_timer(0.05).timeout
@@ -733,17 +728,17 @@ func _run_tier_4_scenarios() -> void:
 			break
 	record_check(4, 30, "T4-07 Labyrinth has no shielded shade at entry", shade == null, "shade=%s" % (shade.position if shade else "none"))
 
-	# T4-03: Complete 40-room topology and reachable path graph
+	# T4-03: Complete 31-room Paket B+ topology and reachable path graph
 	var missing_rooms: Array = []
 	for rid in rm._rooms.keys():
 		if not rm.has_room(rid):
 			missing_rooms.append(rid)
-	record_check(4, 30, "T4-03 47-room topology and scene instantiation", rm._rooms.size() == 47 and missing_rooms.is_empty(), "all 47 rooms registered and reachable (%d)" % rm._rooms.size())
+	record_check(4, 30, "T4-03 31-room Paket B+ topology and scene instantiation", rm._rooms.size() == 31 and rm.ROOM_ORDER.size() == 31 and missing_rooms.is_empty(), "all 31 rooms registered and reachable (%d)" % rm._rooms.size())
 
-	# T4-08: Kilitler açılınca Uyanış'tan Çekirdek'e ve tüm yan odalara kapılarla ulaşılır.
+	# T4-08: Kilitler açılınca Uyanış'tan Çekirdek'e ve S.'nin Odası'na kapılarla ulaşılır.
 	var snap_puz: Dictionary = (gs.world_memory_state.get("puzzles", {}) as Dictionary).duplicate(true)
 	var snap_prog: Dictionary = gs.player_progress_knowledge.duplicate(true)
-	for ab in ["ability_soul_slash", "ability_shadow_dash", "ability_dash", "ability_double_jump"]:
+	for ab in ["ability_soul_slash", "ability_dash", "ability_double_jump"]:
 		gs.player_progress_knowledge[ab] = true
 	var walk_unreached: Array = []
 	for rid_w in rm.ROOM_ORDER:
@@ -751,16 +746,16 @@ func _run_tier_4_scenarios() -> void:
 		for dw in room_w.find_children("*", "Area2D", true, false):
 			if "required_puzzle" in dw and "target_room_id" in dw and String(dw.required_puzzle) != "":
 				pm.mark_solved(StringName(dw.required_puzzle))
-	## awakening_s_room yan kapısı 8 geri dönüş kaydı ister: 7 ile kilitli, 8 ile açılır.
-	gs.player_progress_knowledge["nooks"] = _fake_nooks(7)
-	var seen7: Dictionary = _walk_door_graph(rm)
-	gs.player_progress_knowledge["nooks"] = _fake_nooks(8)
+	## awakening_s_room yan kapısı Gölge Atılması (ability_shadow_dash) ister.
+	gs.player_progress_knowledge["ability_shadow_dash"] = false
+	var seen_no_dash: Dictionary = _walk_door_graph(rm)
+	gs.player_progress_knowledge["ability_shadow_dash"] = true
 	var walk_seen: Dictionary = _walk_door_graph(rm)
 	for rid_w in rm.ROOM_ORDER:
 		if not walk_seen.has(String(rid_w)):
 			walk_unreached.append(String(rid_w))
 	record_check(4, 30, "T4-08 Unlocked doors connect Awakening to Core and all side rooms", walk_unreached.is_empty() and walk_seen.has("core"), "unreached=%s" % [walk_unreached])
-	record_check(4, 30, "T4-08b S room locked with 7 nooks, opens with 8", not seen7.has("awakening_s_room") and walk_seen.has("awakening_s_room"), "7 nooks reach=%s, 8 nooks reach=%s" % [seen7.has("awakening_s_room"), walk_seen.has("awakening_s_room")])
+	record_check(4, 30, "T4-08b S room locked without shadow dash, opens with shadow dash", not seen_no_dash.has("awakening_s_room") and walk_seen.has("awakening_s_room"), "no_dash=%s, with_dash=%s" % [seen_no_dash.has("awakening_s_room"), walk_seen.has("awakening_s_room")])
 	gs.world_memory_state["puzzles"] = snap_puz
 	gs.player_progress_knowledge = snap_prog
 	pm.sync_from_world()

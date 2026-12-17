@@ -194,17 +194,18 @@ func _journal_badge() -> void:
 	check(not gs.journal_any_unseen(), "badge cleared in memory (precondition)")
 	check(sm.load_committed(false), "reload")
 	check(gs.journal_unseen("notlar") == 1, "unseen count survives reload")
-	## Günlük sekmesi: açınca söner, diğer sekmelerde "•" görünür.
+	## Paket B: Günlük 3 sekme (Günlük / Harita / Menü); notlar+izler Günlük'e katlı.
+	## Haritadayken Günlük sekmesi "•" gösterir; Günlük açılınca rozet söner.
 	var journal: Node = (load("res://scenes/ui/journal.tscn") as PackedScene).instantiate()
 	root.add_child(journal)
 	await process_frame
-	journal._show_section("gunluk")
-	check(journal.tab_notlar.text.ends_with("•"), "notlar tab shows dot while unseen (%s)" % journal.tab_notlar.text)
-	check(not journal.tab_gunluk.text.ends_with("•"), "gunluk tab has no dot")
+	journal._show_section("harita")
+	check(journal.tab_gunluk.text.ends_with("•"), "gunluk tab shows dot while notes unseen (%s)" % journal.tab_gunluk.text)
+	check(not journal.tab_notlar.visible and not journal.tab_izler.visible, "3-tab journal: notlar/izler tabs hidden")
 	journal._show_section("notlar")
+	check(journal._section == "gunluk", "notlar folds into gunluk")
 	check(gs.journal_unseen("notlar") == 0 and not gs.journal_any_unseen(), "opening tab clears badge")
-	journal._show_section("gunluk")
-	check(not journal.tab_notlar.text.ends_with("•"), "dot gone after tab seen")
+	check(not journal.tab_gunluk.text.ends_with("•"), "dot gone after tab seen")
 	journal.queue_free()
 	## Eski kayıt (anahtar yok) sahte rozet üretmez.
 	gs.player_progress_knowledge.erase("journal_seen")

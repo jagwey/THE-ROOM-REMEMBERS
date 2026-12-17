@@ -1,6 +1,6 @@
 extends Node
-## Tanık odası — kısa EchoManager kayıtları (_ready).
-## Yankılar yalnız ipucu verir: saat, çiçek ve mühür birer rakam söyler (2, 5, 1).
+## Tanık odası — 3 tanık Ses İzi (Saat=2, Çiçek=5, Mühür=1) ve doğrudan Mühür Kilidi (2-5-1).
+## Erken EchoAltar veya BloodThorn zorunluluğu yok; sıfır HUD/Günlük çelişkisi.
 
 
 func _ready() -> void:
@@ -14,7 +14,7 @@ func _ready() -> void:
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Saat",
-			"body": "Saatin sözü: iki.",
+			"body": "Saatin sözü: iki (2).",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -27,7 +27,7 @@ func _ready() -> void:
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Çiçek",
-			"body": "Çiçeğin sözü: beş.",
+			"body": "Çiçeğin sözü: beş (5).",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -40,7 +40,7 @@ func _ready() -> void:
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Mühür",
-			"body": "Mührün sözü: bir.",
+			"body": "Mührün sözü: bir (1).",
 			"kind": "evidence",
 		},
 		"memory_code": "",

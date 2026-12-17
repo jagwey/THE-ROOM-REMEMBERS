@@ -119,7 +119,7 @@ func _run() -> void:
 	player._stagger_timer = 0.0
 
 	## 3) A: library_hall mührü konumunda commit; B: başka oda + bayrak/dünya değişikliği.
-	var seal_pos: Vector2 = rm._rooms[&"library_hall"].spawns[&"seal_library_hall"]
+	var seal_pos: Vector2 = rm._rooms[&"library_hall"].spawns.get(&"seal_library_hall", rm._rooms[&"library_hall"].spawns[&"default"])
 	player.global_position = seal_pos
 	gs.set_story_flag(&"first_warning_heard")
 	gs.set_story_flag(&"first_death_completed", false) ## ele geçirme bunu ASLA açmamalı: assert gerçekten sınasın

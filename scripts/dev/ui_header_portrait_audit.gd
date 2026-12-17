@@ -26,13 +26,13 @@ func _run() -> void:
 		return
 	var rm := root.get_node("RoomManager")
 	var gs := root.get_node("GameState")
-	# Oda numaraları/başlıkları (ana yol 01..37 + yan dallar 01A/02A)
+	# Oda numaraları/başlıkları (Paket B+: ana yol 01..30 + yan dal 01A)
 	check(rm.get_room_number_and_title(&"awakening") == "ODA 01 · Uyanış", "awakening title")
 	check(rm.get_room_number_and_title(&"awakening_s_room") == "ODA 01A · S.'nin Odası", "s_room title")
 	check(rm.get_room_number_and_title(&"awakening_balcony") == "ODA 02 · Gözlem Balkonu", "balcony title")
-	check(rm.get_room_number_and_title(&"awakening_crypt") == "ODA 02A · İlk Bedenler Mahzeni", "crypt title")
 	check(rm.get_room_number_and_title(&"awakening_passage") == "ODA 03 · Kırık Geçit", "passage title")
-	check(rm.get_room_number_and_title(&"awakening_seal") == "ODA 04 · Mühürlü Eşik", "seal title")
+	check(rm.get_room_number_and_title(&"awakening_vigil") == "ODA 04 · Nöbet Odası", "vigil title")
+	check(rm.is_retired_room(&"awakening_crypt") and rm.is_retired_room(&"awakening_seal"), "retired crypt/seal fallback active")
 	var missing: PackedStringArray = []
 	var seen := {}
 	var defs: Dictionary = load("res://scripts/main.gd").get_script_constant_map()["ROOM_DEFS"]
@@ -154,10 +154,12 @@ func _keeper_feet_row(spr: AnimatedSprite2D) -> int:
 	return 0
 
 
-## Floor top y under world x (Floor* StaticBody2D rectangles built by BuiltRoom / the scene).
-func _floor_top_at(room: Node, x: float) -> float:
+## Floor or Platform top y under world x (Floor* / Platform* StaticBody2D built by BuiltRoom / scene).
+func _floor_top_at(room: Node, x: float, near_y: float = 288.0) -> float:
+	var best := NAN
+	var best_dy := INF
 	for c in room.get_children():
-		if c is StaticBody2D and String(c.name).begins_with("Floor"):
+		if c is StaticBody2D and (String(c.name).begins_with("Floor") or String(c.name).begins_with("Platform")):
 			var cs: CollisionShape2D = null
 			for k in c.get_children():
 				if k is CollisionShape2D:
@@ -165,8 +167,12 @@ func _floor_top_at(room: Node, x: float) -> float:
 			if cs and cs.shape is RectangleShape2D:
 				var half: Vector2 = (cs.shape as RectangleShape2D).size * 0.5
 				if absf(x - c.global_position.x) <= half.x:
-					return c.global_position.y - half.y
-	return NAN
+					var top: float = c.global_position.y - half.y
+					var dy := absf(top - near_y)
+					if dy < best_dy:
+						best_dy = dy
+						best = top
+	return best
 
 
 func _keeper_spawn_checks() -> void:
@@ -182,8 +188,10 @@ func _keeper_spawn_checks() -> void:
 	var bad: Array = []
 	var bad_feet: Array = []
 	var n := 0
-	for f in DirAccess.get_files_at("res://scenes/rooms"):
-		if not f.ends_with(".tscn"):
+	var rm := root.get_node("RoomManager")
+	for rid in rm.ROOM_ORDER:
+		var f := "%s.tscn" % String(rid)
+		if not ResourceLoader.exists("res://scenes/rooms/" + f):
 			continue
 		var room := (load("res://scenes/rooms/" + f) as PackedScene).instantiate()
 		root.add_child(room)
@@ -193,7 +201,7 @@ func _keeper_spawn_checks() -> void:
 			if not String(m.name).begins_with("keeper_"):
 				continue
 			n += 1
-			var fl := _floor_top_at(room, m.global_position.x)
+			var fl := _floor_top_at(room, m.global_position.x, m.global_position.y)
 			if is_nan(fl):
 				bad.append("%s/%s: no floor under x" % [f, m.name])
 				continue
@@ -234,7 +242,7 @@ func _medallion_checks() -> void:
 	hud.queue_free()
 
 
-const ALLOWED_SPEAKERS := ["", "???", "X?", "X", "Sistem", "Kayıt", "Shilda", "Noroi", "Arşivci", "Yansıma", "Yankı", "Ses", "Çekirdek", "GameState.keeper_speaker_name()"]
+const ALLOWED_SPEAKERS := ["", "???", "X?", "X", "Sistem", "Kayıt", "Shilda", "Noroi", "Arşivci", "Yansıma", "Yankı", "Ses", "Çekirdek", "S.'nin Günlüğü", "S.'nin Defteri", "GameState.keeper_speaker_name()"]
 
 
 ## Verilen alt dizgeyi içeren fonksiyon adları (üst düzey func satırına göre).

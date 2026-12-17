@@ -16,7 +16,7 @@ static var _force_title: bool = false
 var _title_screen: Control
 var _journal: CanvasLayer
 var _book_menu: Control
-const TOUCH_HELP := "Solda hareket. Sağda Kılıç (basılı: Ruh Kesimi) ve Zıpla. Etkileşim için nesneye dokun, atılmak için sağ yarıda kaydır."
+const TOUCH_HELP := "Solda hareket. Sağda Kılıç (basılı: Ruh Kesimi), Zıpla ve açılınca Atıl. Etkileşim için nesneye dokun; sağ yarıda kaydırarak da atılabilirsin."
 var _help_scroll: ScrollContainer
 var _menu_help: VBoxContainer
 var _settings_host: Control
@@ -340,19 +340,9 @@ func _build_touch_picker() -> void:
 
 
 func _request_start(action: Callable) -> void:
-	if _touch_picker.visible:
-		return
-	if not MobileInputManager.is_touch_ui() or GameSettings.touch_layout_chosen:
-		_title_screen.close(action)
-		return
-	_after_picker = action
-	_picker_jump.button_pressed = GameSettings.touch_up_to_jump
-	_refresh_picker_jump_text()
-	_layout_buttons[GameSettings.touch_layout].set_pressed_no_signal(true)
-	_select_picker_layout(GameSettings.touch_layout)
-	move_child(_touch_picker, -1)
-	_touch_picker.show()
-	_focus(_layout_buttons[_picker_layout])
+	if _touch_picker != null and _touch_picker.visible:
+		_close_touch_picker()
+	_title_screen.close(action)
 
 
 func _refresh_picker_jump_text() -> void:

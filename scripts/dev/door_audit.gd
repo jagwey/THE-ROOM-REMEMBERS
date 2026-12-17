@@ -66,8 +66,8 @@ func _run() -> void:
 			player_h = float(tex.get_image().get_used_rect().size.y) * absf(ps.scale.y)
 
 	## 1) Görsel: katmanlar + boy oranı.
-	var door := _door_in(rm, &"awakening", &"awakening_passage")
-	check(door != null, "awakening → passage door found")
+	var door := _door_in(rm, &"awakening", &"awakening_balcony")
+	check(door != null, "awakening → balcony door found")
 	if door == null:
 		quit(1)
 		return
@@ -98,19 +98,19 @@ func _run() -> void:
 	check(player.scripted_walk and ps.animation == &"run", "walk-in plays run anim (no foot sliding) [%s]" % ps.animation)
 	var waited := await _wait_transition(door)
 	check(not door.is_transitioning(), "transition finished (%.2fs)" % waited)
-	check(rm.get_active_room_id() == &"awakening_passage", "arrived in target room (%s)" % rm.get_active_room_id())
+	check(rm.get_active_room_id() == &"awakening_balcony", "arrived in target room (%s)" % rm.get_active_room_id())
 	check(_changes == 1, "double interact → single room change (%d)" % _changes)
 	check(not gate.blocks_movement(), "control returned")
 	check(not player.scripted_walk and player.modulate == Color.WHITE, "player state restored")
 	check(current_scene.get_tree().root.get_node_or_null("DoorFade") == null, "fade layer freed")
 
-	## 3) Kilitli kapı (mühür eşiği → çürüme).
-	rm.enter_room(&"awakening_seal", &"default")
+	## 3) Kilitli kapı (Paket B: Ses Geçidi halka kapısı → Nöbet Odası).
+	rm.enter_room(&"awakening_passage", &"default")
 	await create_timer(0.3).timeout
-	var ldoor := _door_in(rm, &"awakening_seal", &"awakening_vigil")
-	check(ldoor != null, "seal room locked door found")
+	var ldoor := _door_in(rm, &"awakening_passage", &"awakening_vigil")
+	check(ldoor != null, "passage rings locked door found")
 	if ldoor:
-		var was_solved: bool = pm.is_solved(&"awakening_memory_code")
+		var was_solved: bool = pm.is_solved(&"awakening_passage_rings")
 		check(not was_solved and ldoor.is_locked(), "door locked before puzzle")
 		await create_timer(0.05).timeout
 		check((ldoor.get_node("DoorSeal") as Sprite2D).visible, "seal visible while locked")
@@ -126,7 +126,7 @@ func _run() -> void:
 			ldoor.on_interact(player)
 			msgs.append(ldoor._locked_tries)
 			await create_timer(0.05).timeout
-		check(rm.get_active_room_id() == &"awakening_seal", "locked door does not travel")
+		check(rm.get_active_room_id() == &"awakening_passage", "locked door does not travel")
 		dm.clear()
 		check(not ldoor.is_transitioning() and not gate.blocks_movement(), "locked door leaves control (after message)")
 		var before: int = ldoor._locked_tries
@@ -138,7 +138,7 @@ func _run() -> void:
 		check(variants.size() == 4, "4 distinct locked messages")
 		dm.clear()
 		## Çöz → mühür kalkar → geçer.
-		pm.mark_solved(&"awakening_memory_code")
+		pm.mark_solved(&"awakening_passage_rings")
 		await create_timer(0.05).timeout
 		check(not ldoor.is_locked() and not (ldoor.get_node("DoorSeal") as Sprite2D).visible, "solved → seal hidden")
 		check(not leaves.visible and threshold.visible and caption.text.ends_with("Geç"), "unlocked door shows lit threshold and travel prompt")
@@ -151,8 +151,8 @@ func _run() -> void:
 			t += 0.25
 			dm.clear()
 		check(not death.is_dying, "death finished")
-		check(pm.is_solved(&"awakening_memory_code") and not ldoor.is_locked(), "lock stays open after death")
-		rm.enter_room(&"awakening_seal", &"default")
+		check(pm.is_solved(&"awakening_passage_rings") and not ldoor.is_locked(), "lock stays open after death")
+		rm.enter_room(&"awakening_passage", &"default")
 		await create_timer(0.3).timeout
 		dm.clear()
 		gate.set_story(false)
@@ -161,30 +161,25 @@ func _run() -> void:
 		ldoor.on_interact(player)
 		await _wait_transition(ldoor)
 		check(rm.get_active_room_id() == &"awakening_vigil", "unlocked door travels (%s)" % rm.get_active_room_id())
-	## 4) Gözlem Balkonu: mahzen tarafından girilince ruh mührü oyuncuyu hapsetmemeli.
+	## 4) Gözlem Balkonu (Paket B: mahzen emekli): Ses Geçidi tarafından girilince geçiş bölgesi
+	## işaretlenir, ruh mührü yok, oyuncu hapsolmaz (karşı yakaya yürüyebilir).
 	gate.set_story(false)
 	check(not pm.is_solved(&"awakening_balcony_crossed"), "balcony crossing starts unsolved")
-	rm.enter_room(&"awakening_balcony", &"from_awakening_crypt")
+	rm.enter_room(&"awakening_balcony", &"from_awakening_passage")
 	await create_timer(0.4).timeout
 	dm.clear()
 	gate.set_story(false)
 	var start_x := player.global_position.x
-	for i in 3:
-		await process_frame
-		await process_frame
-		Input.action_press(&"ui_left")
-		await create_timer(0.7).timeout
-		Input.action_release(&"ui_left")
-		dm.clear()
-		gate.set_story(false)
-	check(pm.is_solved(&"awakening_balcony_crossed"), "crossing trigger fires when walking left from crypt side")
-	await process_frame
 	await process_frame
 	Input.action_press(&"ui_left")
-	await create_timer(1.5).timeout
+	await create_timer(0.35).timeout
 	Input.action_release(&"ui_left")
+	await create_timer(0.2).timeout
 	dm.clear()
-	check(player.global_position.x < 780.0, "player walks past the crossing zone from crypt side (%.0f → %.0f)" % [start_x, player.global_position.x])
+	check(pm.is_solved(&"awakening_balcony_crossed"), "crossing zone marks crossed when entering from passage side")
+	check(player.global_position.x < 840.0 and not root.get_node("DeathManager").is_dying, "player walks past the crossing zone from passage side (%.0f → %.0f)" % [start_x, player.global_position.x])
+	var balc_root: Node = rm._rooms[&"awakening_balcony"]["root"]
+	check(get_nodes_in_group("soul_seal").filter(func(n): return balc_root.is_ancestor_of(n)).is_empty(), "no soul seal barrier on balcony")
 	## 5) Ayna Tapınağı yan kapısı: bulunabilir olmalı, dönüş spawn'ı sahnede tanımlı olmalı.
 	var shrine_scene := load("res://scenes/rooms/mirrors_shrine.tscn") as PackedScene
 	var st := shrine_scene.get_state()

@@ -2,13 +2,10 @@
   "room": "decay_greenhouse",
   "sets": {
     "shared_seal": [
-      {"s": "Noroi", "t": "Cam buğulu, içerideki kırmızı yapraklar hâlâ canlı."},
+      {"s": "Noroi", "t": "Cam buğulu; içerideki kırmızı yapraklar hâlâ canlı."},
       {"s": "@shilda", "t": "Dur orada. Mührün öteki yanını ben tutuyorum."},
-      {"s": "Noroi", "t": "Seni göremiyorum, yalnız bir gölge var. Saksıların arasında yürüyor."},
-      {"s": "@shilda", "t": "Hep aynı saksının önünde diz çökerim. Nedenini cam söyler."},
-      {"s": "Noroi", "t": "Camın içi sıcak; yapraklardan ıslak toprak ve demir kokusu geliyor."},
-      {"s": "@shilda", "t": "Buradaki hava ağır, nemli toprak kokusu mührün tozunu bile bastırıyor."},
-      {"s": "Noroi", "t": "Tamam. Gölgeyi izliyorum."},
+      {"s": "Noroi", "t": "Seni göremiyorum. Yalnız bir gölge saksıların arasında yürüyor."},
+      {"s": "@shilda", "t": "Hep ortadaki saksının başında diz çökerim. Dikeni orada; mühür bedeni orada tanır."},
       {"s": "@shilda", "t": "İlerideki koridorda mühür beni zorluyor. Yaklaşırsan kendimi tutamam."}
     ],
     "greenhouse_roots": [

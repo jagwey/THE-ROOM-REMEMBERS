@@ -1,19 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/nook_record.gd" id="nook_rec"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
-[ext_resource type="Script" path="res://scripts/world/echo_point.gd" id="echo"]
 [ext_resource type="Script" path="res://scripts/world/crossing_zone.gd" id="cross"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
-
-[sub_resource type="RectangleShape2D" id="Interact"]
-size = Vector2(40, 48)
-
-[sub_resource type="RectangleShape2D" id="Pillar"]
-size = Vector2(20, 64)
 
 [sub_resource type="RectangleShape2D" id="PlateShape"]
 size = Vector2(40, 16)
@@ -28,148 +20,60 @@ region_id = &"awakening"
 room_width = 960.0
 bg_region = "awakening"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_crypt", "spawn": "from_awakening_balcony", "mark": true}]
-floor_gaps = PackedVector2Array(660.0, 724.0)
+doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_passage", "spawn": "from_awakening_balcony", "title": "Ses Geçidi"}]
+floor_gaps = PackedVector2Array(580.0, 800.0)
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(760, 288)
+position = Vector2(860, 288)
 
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Telescope" type="Area2D" parent="Interactive"]
-position = Vector2(300.0, 288.0)
+position = Vector2(200.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"balcony_view"
 texture_path = "res://assets/props/telescope.png"
 sprite_scale = 0.9
-lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Bir an gözümün önünde belirdi: beyaz önlüklü, yüzü kazınmış biri emir veriyor.", "Shilda|Orası dışarı değil. Burayı tutan boşluk bu.", "Noroi|Sağdaki taş kopmuş. Bedenim basamak olursa sütunlardan karşıya geçerim.")
-post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl.", "Noroi|Sağdaki taş kopmuş. Bedenim basamak olursa sütunlardan karşıya geçerim.")
+lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Mercekte bir iz: eski bir ben, bedenini uçuruma bırakıp üstünden karşıya geçmiş.", "Shilda|Orası dışarı değil. Burayı tutan boşluk bu.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
 evidence_title = "Gözlem Balkonu"
-evidence_body = "Dürbünün ötesinde tesis, karanlık bir boşlukta asılı duruyor. Dışarısı yok. Gözümde yüzü kazınmış bir yetkili beliriyor."
+evidence_body = "Dürbünün ötesinde tesis, karanlık bir boşlukta asılı duruyor. Eski bir ben bedenini köprü yapıp karşıya geçmiş."
 evidence_section = "izler"
 focus_zoom = true
 
 [node name="Photo" type="Area2D" parent="Interactive"]
-position = Vector2(445.0, 288.0)
+position = Vector2(350.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"balcony_photo"
 texture_path = "res://assets/props/photograph.png"
-lines = PackedStringArray("Noroi|Yırtık bir fotoğraf: iki kişi, biri ben, ötekinin yüzü silinmiş.", "Noroi|Arkasında bir not var: “Sesini kaybetmeyeceğim.”", "Noroi|Köşede silik bir tarih damgası var, yılı okunmuyor.")
-evidence_title = "Silinmiş Yüz"
-evidence_body = "Fotoğrafta yanımdaki kişinin yüzü silinmiş. Arkasındaki not: “Sesini kaybetmeyeceğim.”"
+lines = PackedStringArray("Noroi|Yırtık bir fotoğraf: iki kişi, biri ben, ötekinin yüzü silinmiş.", "Noroi|Arkasında: “1927. Sayım bitmedi. Sesini kaybetmeyeceğim.” İmza tek harf: S.", "Noroi|Benden önce de biri sayılmış. Yataklar boş değildi.")
+evidence_title = "Silinmiş Yüz · 1927"
+evidence_body = "Fotoğrafta yanımdaki kişinin yüzü silinmiş. Arkasında: “1927. Sayım bitmedi. Sesini kaybetmeyeceğim.” İmza: S."
 evidence_section = "notlar"
 
-[node name="BalconyTelescope" type="Area2D" parent="Interactive"]
-position = Vector2(390, 268)
-script = ExtResource("echo")
-echo_id = &"balcony_telescope"
+[node name="BridgeThorn" type="Area2D" parent="Interactive"]
+position = Vector2(510, 290)
+script = ExtResource("thorn")
+anchor_x = 690.0
+anchor_y = 288.0
+hold_corpse = true
+bridge_plank_width = 80.0
+puzzle_hint = &"awakening_balcony_crossed"
+body_line = "Boşluk atlanmaz. Bedenim uçurumun ortasına düşerse köprü olur."
+solved_line = "Diken durdu. Köprü yerinde kalıyor."
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BalconyTelescope"]
-shape = SubResource("Interact")
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/BalconyTelescope"]
-texture_filter = 0
-centered = true
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BridgeThorn"]
+shape = SubResource("PlateShape")
 
 [node name="CrossedZone" type="Area2D" parent="Interactive"]
-position = Vector2(800, 270)
+position = Vector2(850, 270)
 script = ExtResource("cross")
 puzzle_id = &"awakening_balcony_crossed"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CrossedZone"]
 shape = SubResource("Cross")
-
-[node name="PillarNear" type="StaticBody2D" parent="."]
-position = Vector2(646, 256)
-collision_layer = 1
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PillarNear"]
-shape = SubResource("Pillar")
-
-[node name="ColorRect" type="ColorRect" parent="PillarNear"]
-offset_left = -10.0
-offset_top = -32.0
-offset_right = 10.0
-offset_bottom = 32.0
-color = Color(0.17, 0.14, 0.19, 1)
-
-[node name="PillarFar" type="StaticBody2D" parent="."]
-position = Vector2(738, 256)
-collision_layer = 1
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PillarFar"]
-shape = SubResource("Pillar")
-
-[node name="ColorRect" type="ColorRect" parent="PillarFar"]
-offset_left = -10.0
-offset_top = -32.0
-offset_right = 10.0
-offset_bottom = 32.0
-color = Color(0.17, 0.14, 0.19, 1)
-
-[node name="StepThornNear" type="Area2D" parent="Interactive"]
-position = Vector2(600, 290)
-script = ExtResource("thorn")
-anchor_x = 618.0
-puzzle_hint = &"balcony_step_near"
-body_line = "Sütun benden uzun. Bedenim dibine düşerse basamak olur."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/StepThornNear"]
-shape = SubResource("PlateShape")
-
-[node name="StepThornFar" type="Area2D" parent="Interactive"]
-position = Vector2(820, 290)
-script = ExtResource("thorn")
-anchor_x = 770.0
-puzzle_hint = &"balcony_step_far"
-body_line = "Dönüşte de bir basamak gerek. Bedenim sütunun dibinde kalır."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/StepThornFar"]
-shape = SubResource("PlateShape")
-
-[node name="BalconyRail" type="Area2D" parent="Interactive"]
-position = Vector2(770, 288)
-script = ExtResource("lore")
-lore_id = &"balcony_rail"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.45
-dialogue_room = &"awakening_balcony"
-dialogue_set = &"balcony_rail"
-repeat_line = "Noroi|Soğuk korkuluk. Aşağıda yalnız sis var."
-
-[node name="NookFrag" type="Area2D" parent="Interactive"]
-position = Vector2(200.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_balcony_a"
-role = "fragment"
-ability = "dash"
-nook_id = "balcony"
-texture_path = "res://assets/props/photograph.png"
-sprite_scale = 0.55
-lines = PackedStringArray("Noroi|Korkuluktaki eski kaşkolda kâğıt: “1927, nöbet S.'de.”", "Noroi|Kâğıt ortadan kesilmiş. Öteki yarısı balkonun ucunda olmalı.")
-evidence_title = "Kaşkol Notu"
-evidence_body = "Kaşkolun cebinde 1927 nöbetini S.'ye veren bir kâğıt var; yarısı balkonun ucunda."
-evidence_section = "izler"
-
-[node name="NookRecord" type="Area2D" parent="Interactive"]
-position = Vector2(545.0, 288.0)
-script = ExtResource("nook_rec")
-lore_id = &"nook_balcony_b"
-role = "record"
-ability = "dash"
-nook_id = "balcony"
-frag_id = "nook_balcony_a"
-need_line = "Mektup yarım; önce korkuluktaki kaşkolun cebine bakmalıyım."
-texture_path = "res://assets/props/ledger.png"
-sprite_scale = 0.7
-lines = PackedStringArray("Noroi|Balkon kenarında gönderilmemiş bir mektup; çocukça, eğik bir el yazısı.", "Kayıt|“Anne, burada gökyüzü yok ama tavan ışıkları gece gibi parlıyor.”", "Noroi|Kenara başka bir kalemle tek harf düşülmüş: S.", "Shilda|Mektup hiç gönderilmedi; kâğıt hâlâ korkuluğun soğuğunu taşıyor.")
-evidence_title = "Balkon Mektubu"
-evidence_body = "Bir deneğin gönderilmemiş mektubu: “Anne, burada gökyüzü yok ama tavan ışıkları gece gibi parlıyor.” Kenarda tek harf: S."
-evidence_section = "izler"
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(600,150)

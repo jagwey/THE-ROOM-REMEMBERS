@@ -369,7 +369,7 @@ func _refresh_card() -> void:
 	if not completed and (not SaveManager.has_save() or visited.size() <= 1 and int(gs.player_progress_knowledge.get("deaths", 0)) == 0):
 		_card_line("YENİ UYANIŞ", UiTheme.BODY, true, Palette.IVORY)
 		_card_line("Hiçbir şey hatırlamıyorsun.\nOda ise her şeyi hatırlıyor.", UiTheme.HINT, false, Palette.IVORY)
-		_card_line("Saatine bak, plakaya bas, ilerle.", UiTheme.HINT, false, Palette.PALE_LILAC)
+		_card_line("Saatine bak, karanlığı dinle, yolunu aç.", UiTheme.HINT, false, Palette.PALE_LILAC)
 		return
 	var rid := String(gs.character_current_life_knowledge.get("room", &"awakening"))
 	var titles: Dictionary = RoomTransitionScript.ROOM_TITLES

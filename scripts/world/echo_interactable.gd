@@ -23,7 +23,7 @@ func get_glow_kind() -> StringName:
 
 
 func get_interact_label() -> String:
-	return "Yankı Taşı" if echo_id == &"awakening_rift_echo" else "Yankı"
+	return "Ses İzi"
 
 
 func on_interact(_by: Node) -> void:

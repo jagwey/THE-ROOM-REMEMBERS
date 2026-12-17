@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
@@ -6,13 +6,9 @@
 [ext_resource type="Script" path="res://scripts/world/encounter_zone.gd" id="enc"]
 [ext_resource type="Script" path="res://scripts/world/curse_cloud.gd" id="cloud"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
-[ext_resource type="Script" path="res://scripts/world/echo_point.gd" id="echo"]
 
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
-
-[sub_resource type="RectangleShape2D" id="Gate"]
-size = Vector2(24, 120)
 
 [node name="DecayShildaWall" type="Node2D"]
 script = ExtResource("room")
@@ -21,7 +17,7 @@ region_id = &"decay"
 room_width = 1440.0
 bg_region = "decay"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "decay_greenhouse", "spawn": "from_decay_shilda_wall"}, {"x": 1120.0, "to": "awakening_crypt", "spawn": "from_decay_shilda_wall", "req": "decay_shilda_wall_broken", "msg": "Mahzen yolu taşla kapalı. Çatlak duvarı yıkmalıyım."}, {"x": 1400.0, "to": "decay_garden", "spawn": "from_weight", "req": "decay_shilda_wall_broken", "msg": "Koridor kapalı. Çatlak duvarı gölgenin darbesiyle yıkmalıyım."}]
+doors = [{"x": 40.0, "to": "decay_greenhouse", "spawn": "from_decay_shilda_wall"}, {"x": 1400.0, "to": "decay_garden", "spawn": "from_decay_shilda_wall", "req": "decay_shilda_wall_broken", "msg": "Koridor kapalı. Çatlak duvarı gölgenin darbesiyle yıkmalıyım."}]
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -38,16 +34,6 @@ script = ExtResource("wall")
 wall_id = &"decay_shilda_wall"
 shortcut_flag = &"shortcut_decay_crypt"
 
-[node name="FlowerRoom" type="Area2D" parent="Interactive"]
-position = Vector2(840, 288.0)
-script = ExtResource("echo")
-echo_id = &"shilda_flowers_echo"
-
-[node name="Sprite2D" type="Sprite2D" parent="Interactive/FlowerRoom"]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/FlowerRoom"]
-shape = SubResource("Interact")
-
 [node name="CurseCloud" type="Area2D" parent="Interactive"]
 position = Vector2(340, 300)
 script = ExtResource("cloud")
@@ -56,7 +42,7 @@ curse_per_second = 45.0
 safe_radius = 120.0
 
 [node name="WallThorn" type="Area2D" parent="Interactive"]
-position = Vector2(170, 290)
+position = Vector2(190, 290)
 script = ExtResource("thorn")
 anchor_x = 340.0
 puzzle_hint = &"shilda_wall_cloud_thorn"
@@ -66,23 +52,12 @@ body_line = "Bulutu yürüyerek geçersem lanet dolar. Burada ölürsem cesedim 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/WallThorn"]
 shape = SubResource("Interact")
 
-[node name="DeathFlowers" type="Area2D" parent="Interactive"]
-position = Vector2(1260, 288.0)
-script = ExtResource("lore")
-lore_id = &"shilda_flowers"
-texture_path = "res://assets/props/red_flower.png"
-sprite_scale = 0.8
-lines = PackedStringArray("Noroi|Duvarın ardında sıra sıra kurumuş kırmızı çiçekler.", "Noroi|Her birinin yanına bir sayı kazınmış. Son sayı: {deaths}.", "Shilda|Her ölümünde bir tane. Unutmamak için.")
-evidence_title = "Ölüm Çiçekleri"
-evidence_body = "Her ölüm için bir çiçek saklanmış. Son sayı: {deaths}."
-evidence_section = "izler"
-
 [node name="WallMarks" type="Area2D" parent="Interactive"]
-position = Vector2(660, 288)
+position = Vector2(720, 288)
 script = ExtResource("lore")
 lore_id = &"wall_marks"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.45
 dialogue_room = &"decay_shilda_wall"
 dialogue_set = &"wall_marks"
-repeat_line = "Noroi|Duvarda tırnak izleri var. Hepsi aynı yüksekliğe çıkıyor."
+repeat_line = "Noroi|Darbe gelince çatlak duvarın önünde durmalıyım; vuruş duvarı yıkar."
