@@ -1,11 +1,11 @@
 extends SceneTree
 ## Hafıza Mührü (Sessiz Mühür) — Paket B+ geriye uyumluluk denetimi.
-## Paket B memory_seal_point katmanını kesti (12 mühür; kalanlar yalnız emekli odalarda). Denetim: aktif 31 odada
-## mühür düğümü/betiği yok; mühür taşıyan emekli odalar aktif odaya çözülür; eski kayıt (discovered_seals emekli
-## odalarla dolu) çökmeden yüklenir ve seal listesi temiz kalır; oyuncu metninde "Sessiz Mühür" yok.
+## Arınma mühürleri yalnız decay_shilda_wall ve experiment_circuit odalarında bulunur.
+## Emekli mühür odaları ve eski discovered_seals kayıtları yüklenebilmeli.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/memory_seal_audit.gd
 const Lib := preload("res://scripts/dev/retired_compat_lib.gd")
 const SEAL_ROOMS := ["awakening_crypt", "decay_catacombs", "experiment_core_conduit"]
+const PURIFICATION_ROOMS := ["decay_shilda_wall", "experiment_circuit"]
 var lib
 
 
@@ -14,6 +14,23 @@ func _initialize() -> void:
 	OS.set_environment("TORIMON_NO_AUTO_DIALOGUE", "1")
 	OS.set_environment("TORIMON_SMOKE", "")
 	call_deferred("_run")
+
+
+static func check_purification_rooms(audit: Lib) -> void:
+	var found: Array[String] = []
+	for rid in audit.active_rooms():
+		var room := audit.room_root(rid)
+		if room == null:
+			audit.check(false, "%s room loaded for seal check" % rid)
+			continue
+		for n in room.find_children("*", "", true, false):
+			var grouped := n.is_in_group(&"memory_seal_point")
+			var scripted := audit._script_file(n) == "memory_seal_point.gd"
+			if grouped or scripted or n.name.begins_with("MemorySeal") or n.name.begins_with("SealPoint"):
+				audit.check(grouped and scripted and n.get("room_id") == rid, "%s/%s seal group, script and room_id" % [rid, room.get_path_to(n)])
+				found.append(rid)
+	found.sort()
+	audit.check(found == PURIFICATION_ROOMS, "one seal in each purification room only, found %s" % str(found))
 
 
 func _run() -> void:
@@ -27,7 +44,7 @@ func _run() -> void:
 	for rid in SEAL_ROOMS:
 		await lib.check_retired_room(rid)
 	await lib.visit_all_rooms()
-	lib.check_absent("memory seal points", ["memory_seal_point"], ["memory_seal_point.gd"], ["MemorySeal", "SealPoint"])
+	check_purification_rooms(lib)
 	lib.check_scene_text_absent("Sessiz Mühür label", ["Sessiz Mühür"])
 	var gs: Node = lib.node("GameState")
 	for rid in SEAL_ROOMS:

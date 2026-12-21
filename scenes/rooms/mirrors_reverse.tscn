@@ -123,7 +123,7 @@ script = ExtResource("5")
 target_room_id = &"mirrors_gallery"
 target_spawn_id = &"from_mirrors_reverse"
 required_puzzle = &"mirrors_reverse"
-locked_message = "Aynalı zemini geçip karşı uca varmalıyım."
+locked_message = "Aynalı zemini geçmeden kapı açılmaz."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardGallery"]
 shape = SubResource("Hit")
@@ -314,8 +314,8 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("6")
 size = Vector2(360, 200)
-enter_line = "Burada sağ sola dönüyor, adımlarımı ters atmalıyım."
-exit_line = "Yansıma bıraktı beni. Ayaklarım yine bana ait."
+enter_line = "Burada sağla sol yer değiştirmiş. Adımlarım ters gidiyor."
+exit_line = "Geçti. Yeniden düzgün yürüyebiliyorum."
 
 [node name="HazardA" type="Area2D" parent="Interactive"]
 position = Vector2(430, 306)

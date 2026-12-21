@@ -14,19 +14,6 @@ func _ready() -> void:
 	if has_node("Sprite2D"):
 		$Sprite2D.texture = load("res://assets/layers/core_crystal.png")
 		$Sprite2D.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if not RoomManager.room_changed.is_connected(_on_room_changed):
-		RoomManager.room_changed.connect(_on_room_changed)
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(RoomManager) and RoomManager.room_changed.is_connected(_on_room_changed):
-		RoomManager.room_changed.disconnect(_on_room_changed)
-
-
-func _on_room_changed(_from: StringName, to: StringName) -> void:
-	## Girişteki eski Yankı Sunağı adımı kaldırıldığı için çekirdeğe girilince çözülmüş say.
-	if to == &"core" and not PuzzleManager.is_solved(&"core_entry_echo"):
-		PuzzleManager.mark_solved(&"core_entry_echo")
 
 
 func get_interact_label() -> String:

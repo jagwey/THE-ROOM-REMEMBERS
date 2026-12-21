@@ -60,9 +60,9 @@ func on_interact(_by: Node) -> void:
 		return
 	_busy = true
 	var first := not PuzzleManager.is_solved(&\"memory_aynalar\")
-	DialogueManager.say(\"S.'nin Günlüğü\", \"Mart–Haziran 1927. Aynalı galeride yansımam benden bir adım geç hareket etti; son kayda tarihi yazamadım.\")
+	DialogueManager.say(\"S.'nin Günlüğü\", \"Mart–Haziran 1927, yansımam bir adım gerimden geliyor. Son kayda tarih atamadım.\")
 	if first:
-		DialogueManager.say(GameState.keeper_speaker_name(), \"Aynada geç kalan bendim. Sen düzgün yürü, Noroi.\")
+		DialogueManager.say(GameState.keeper_speaker_name(), \"Camda geç kalan bendim. Sen durma, yürümeye devam et.\")
 	var ok: bool = await DialogueManager.dialogue_finished
 	_busy = false
 	if not ok:
@@ -72,7 +72,7 @@ func on_interact(_by: Node) -> void:
 	mem[\"aynalar\"] = true
 	GameState.player_progress_knowledge[\"memories\"] = mem
 	PuzzleManager.mark_solved(&\"memory_aynalar\")
-	LorePointScript.record_evidence(\"memory_aynalar\", \"S.'nin Günlüğü V · Geç Yansıma\", \"1927. Galerideki yansıma S.'den geç kaldı; son kayıt tarihsiz kaldı.\", \"notlar\")
+	LorePointScript.record_evidence(\"memory_aynalar\", \"S.'nin Günlüğü V · Geç Yansıma\", \"1927. Galerideki yansıma S.'den bir adım geç kaldı; son kayıt tarihsiz.\", \"notlar\")
 	if first:
 		var cnt: int = GameState.get_s_diary_count()
 		DialogueManager.say(\"Kayıt\", \"S.'nin Günlüğü %d/%d.\" % [cnt, GameState.S_DIARY_TOTAL])
@@ -87,7 +87,7 @@ room_width = 1280.0
 bg_region = "mirrors"
 checkpoint = Vector2(150, 288)
 default_spawn = Vector2(150, 288)
-doors = [{"x": 40.0, "to": "mirrors_reverse", "spawn": "from_mirrors_gallery"}, {"x": 1240.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_gallery", "req": "mirrors_gallery", "msg": "Önce ruh mührünü kesip taşı plakaya itmeliyim."}]
+doors = [{"x": 40.0, "to": "mirrors_reverse", "spawn": "from_mirrors_gallery"}, {"x": 1240.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_gallery", "req": "mirrors_gallery", "msg": "Ruh mührünü kesip taşı plakaya itmeden açılmaz."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -110,9 +110,9 @@ texture_path = "res://assets/layers/mirror.png"
 sprite_scale = 0.35
 dialogue_room = &"mirrors_gallery"
 dialogue_set = &"gallery_count"
-repeat_line = "Noroi|Her cama bir çentik. Hepsi benim ölümlerim."
-evidence_title = "Ölüm Çentikleri Aynası"
-evidence_body = "Shilda her düşüşümde aynaya tırnağıyla bir çentik atmış."
+repeat_line = "Noroi|Camın kenarına her düşüşüm için bir çentik kazımış."
+evidence_title = "Aynadaki Çentikler"
+evidence_body = "Shilda her düşüşümde aynanın kenarına tırnağıyla bir çentik çizmiş."
 evidence_section = "izler"
 
 [node name="GallerySeal" type="StaticBody2D" parent="Interactive"]
@@ -151,7 +151,7 @@ script = ExtResource("gate")
 puzzle_listen = &"mirrors_gallery_plate_2"
 puzzle_listen_all = PackedStringArray("mirrors_gallery_plate_2", "mirrors_gallery_plate_3")
 legacy_puzzle = &"mirrors_gallery"
-also_solve = PackedStringArray("mirrors_gallery", "mirrors_gallery_plate_1")
+also_solve = PackedStringArray("mirrors_gallery")
 ignore_world_flag = true
 latch_on_live = true
 

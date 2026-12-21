@@ -47,7 +47,7 @@ var _catalog: Dictionary = {
 			["Yankı", "Üç çatlak, bir nefes, dört kalp atışı."],
 			["Yankı", "Sayı: üç, bir, dört."],
 			["Noroi", "Yarıktan kendi sesim geliyor. Bu ölümden değil, bir öncekinden."],
-			["Noroi", "Unutmuşum ama oda unutmamış."],
+			["Noroi", "Ben unutmuşum; sesim burada kalmış."],
 		],
 		"journal": {
 			"section": "izler",
@@ -107,9 +107,11 @@ func _ensure_player_journal() -> void:
 		GameState.player_progress_knowledge["evidence"] = {}
 
 
-func play_echo(echo_id: StringName) -> void:
+## Döner: yankı diyaloğu sonuna kadar oynandıysa true; iptal / başka yankı / bayat nesil ise false.
+## (Eski `await play_echo(...)` çağrıları dönüşü yok sayabilir; geriye uyumlu.)
+func play_echo(echo_id: StringName) -> bool:
 	if active_echo != &"":
-		return
+		return false
 	_ensure_player_journal()
 	_play_gen += 1
 	var gen := _play_gen
@@ -139,7 +141,7 @@ func play_echo(echo_id: StringName) -> void:
 
 	if gen != _play_gen:
 		active_echo = &""
-		return
+		return false
 
 	## İptal softlock: uyanış yarığı yankısı kodunu ve günlüğü iptal sonrası da verir.
 	var grant_rewards: bool = first_time and (completed or echo_id == &"awakening_rift_echo")
@@ -158,6 +160,7 @@ func play_echo(echo_id: StringName) -> void:
 
 	active_echo = &""
 	echo_finished.emit(echo_id)
+	return completed
 
 
 func _write_journal(note: Dictionary, evidence_id: String, first_echo: bool) -> void:
@@ -188,7 +191,7 @@ func _write_journal(note: Dictionary, evidence_id: String, first_echo: bool) -> 
 			"evidence_id": evidence_id + "_log",
 			"section": "gunluk",
 			"title": "Yankı notu",
-			"body": String(note.get("title", "")) + " — oda hatırlıyor, ben unutmuşum.",
+			"body": String(note.get("title", "")) + ". Sesi tanıdım ama ne zaman bıraktığımı bilmiyorum.",
 			"kind": "inference",
 			"at_death": int(GameState.player_progress_knowledge.get("deaths", 0)),
 		})

@@ -2,36 +2,28 @@
   "room": "library_clockroom",
   "sets": {
     "clock_1927": [
-      {"s": "Noroi", "t": "Bu saat 1927'de durmuş. Akrep üçte kalmış."},
-      {"s": "Noroi", "t": "Cebimdeki saat burada 03:14'e kilitli — ibresi altıda duruyor."},
-      {"s": "@shilda", "t": "O gece bir ses kayboldu. Saatler hâlâ o dakikayı bekliyor."},
+      {"s": "Noroi", "t": "Bu duvar saati 1927'de, 03:14'te durmuş. Akrebi üçte kalmış."},
+      {"s": "Noroi", "t": "Burada saat 03:14’te kalmış, cep saatimin akrebiyse altıda."},
+      {"s": "@shilda", "t": "O gece tesisin bütün saatleri aynı dakikada durdu. Kurmayı denedim, yürümediler."},
       {"s": "Noroi", "t": "Yanındaki saat başka bir yılı gösteriyor."},
-      {"s": "@shilda", "t": "Ona da bak; üç kadran 1927, 1995 ve 03:14 sırasını bekler."}
+      {"s": "@shilda", "t": "Ona da bak."}
     ],
     "clock_1995": [
       {"s": "Noroi", "t": "Bu saat 1995'te durmuş, akrebi dokuzda kalmış."},
-      {"s": "Noroi", "t": "1995… Bu yıl bana tanıdık geliyor ama çıkaramıyorum."},
-      {"s": "@shilda", "t": "Saatler kendi kendine durmaz. O gün biri durdurdu."},
-      {"s": "Noroi", "t": "Kadranlar hazır: 1927 için üç, 1995 için dokuz, 03:14 için altı."}
-    ],
-    "clock_pendulum": [
-      {"s": "Noroi", "t": "Sarkaç tek yöne sarkıp kalmış, kararmış pirinci buz gibi. Geri dönemiyor."},
-      {"s": "Noroi", "t": "Saat durunca zaman gerçekten duruyor mu?"},
-      {"s": "@shilda", "t": "Dışarıda durmaz. Burada durur, içeridekiler de onunla."},
-      {"s": "Noroi", "t": "Sen ise hâlâ yürüyorsun. Ya da süzülüyorsun."},
-      {"s": "@shilda", "t": "Dışarıda sayılmam, içeride de. Arada bir yerdeyim."},
-      {"s": "Noroi", "t": "Fark ettim: bana kızmayı bıraktın."},
-      {"s": "@shilda", "t": "Sana değildi. Sadece burada birini daha görmek istemedim."}
+      {"s": "Noroi", "t": "1995. Bu yılı bir yerden biliyorum ama çıkaramıyorum."},
+      {"s": "@shilda", "t": "Dışarıdan getirdiler; içeri girdiği gün durdu."},
+      {"s": "Noroi", "t": "Benim saatim gibi."},
+      {"s": "Noroi", "t": "Kadranlardaki rakamlar… Ya akreplerin durduğu yerlerse?"}
     ],
     "clock_photo": [
       {"s": "Noroi", "t": "Camın altında tozlu bir fotoğraf. Sıradaki herkesin yüzü silinmiş."},
       {"s": "Kayıt", "t": "Fotoğrafın altı: «Araştırma Yardımcısı S., ön sıra.»"},
-      {"s": "Noroi", "t": "Ön sıradaki kadın sana benziyor."},
-      {"s": "@shilda", "t": "Fotoğraftakiler çoktan gitti. Saatler durduğundan beri kimse poz vermedi."},
-      {"s": "Noroi", "t": "En öndeki kadının elinde küçük bir defter var."},
-      {"s": "@shilda", "t": "O yıllarda öyle defterler herkesin cebindeydi; kapakları hep mürekkep olurdu."},
+      {"s": "Noroi", "t": "Yüzü seçilmiyor ama ön sıradaki kadının duruşu sana benziyor."},
+      {"s": "@shilda", "t": "Hepsi çoktan gitti."},
+      {"s": "Noroi", "t": "Elinde küçük bir defter tutuyor."},
+      {"s": "@shilda", "t": "O yıllarda herkesin cebinde öyle bir defter vardı."},
       {"s": "Noroi", "t": "Bu kadın kim?"},
-      {"s": "@shilda", "t": "Artık kimse değil. Yürü."}
+      {"s": "@shilda", "t": "Bırak onu. Yürüyelim."}
     ]
   }
 }

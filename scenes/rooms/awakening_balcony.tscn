@@ -20,7 +20,7 @@ region_id = &"awakening"
 room_width = 960.0
 bg_region = "awakening"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_passage", "spawn": "from_awakening_balcony", "title": "Ses Geçidi"}]
+doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_passage", "spawn": "from_awakening_balcony", "title": "Kırık Geçit"}]
 floor_gaps = PackedVector2Array(580.0, 800.0)
 
 [node name="Spawns" type="Node2D" parent="."]
@@ -34,12 +34,13 @@ position = Vector2(860, 288)
 position = Vector2(200.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"balcony_view"
+interact_label = "Kırık Dürbün"
 texture_path = "res://assets/props/telescope.png"
 sprite_scale = 0.9
-lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Tesis karanlık bir boşlukta asılı duruyor. Dışarısı yok.", "Noroi|Mercekte bir iz: eski bir ben, bedenini uçuruma bırakıp üstünden karşıya geçmiş.", "Shilda|Orası dışarı değil. Burayı tutan boşluk bu.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
-post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün; camın ötesinde zemin yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin ötesinde zemin yok.", "Noroi|Bina bir boşluğun ortasında duruyor. Etrafta hiçbir şey yok.", "Noroi|Mercekte bir görüntü kalmış. Uçuruma düşmüşüm, sonra kendi bedenimin üstünden geçmişim.", "Shilda|Bakma oraya. Altı boş, dibi yok.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin ötesinde zemin yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı gördüğüm her yıl için bir tane.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
 evidence_title = "Gözlem Balkonu"
-evidence_body = "Dürbünün ötesinde tesis, karanlık bir boşlukta asılı duruyor. Eski bir ben bedenini köprü yapıp karşıya geçmiş."
+evidence_body = "Dürbünün ötesinde zemin yok; bina bir boşluğun ortasında. Mercekte, kendi bedenimi köprü yapıp karşıya geçtiğim görüntü var."
 evidence_section = "izler"
 focus_zoom = true
 
@@ -48,9 +49,9 @@ position = Vector2(350.0, 288.0)
 script = ExtResource("lore")
 lore_id = &"balcony_photo"
 texture_path = "res://assets/props/photograph.png"
-lines = PackedStringArray("Noroi|Yırtık bir fotoğraf: iki kişi, biri ben, ötekinin yüzü silinmiş.", "Noroi|Arkasında: “1927. Sayım bitmedi. Sesini kaybetmeyeceğim.” İmza tek harf: S.", "Noroi|Benden önce de biri sayılmış. Yataklar boş değildi.")
-evidence_title = "Silinmiş Yüz · 1927"
-evidence_body = "Fotoğrafta yanımdaki kişinin yüzü silinmiş. Arkasında: “1927. Sayım bitmedi. Sesini kaybetmeyeceğim.” İmza: S."
+lines = PackedStringArray("Noroi|Yırtık bir fotoğraf. Biri benim, yanımdakinin yüzü silinmiş.", "Noroi|Arkasında tanıdık bir el yazısı: «Sesini kaybetmeyeceğim.»", "Noroi|Kimin sesinden bahsediyor, bilmiyorum. Fotoğrafın öbür yarısı yok.")
+evidence_title = "Silinmiş Yüz"
+evidence_body = "Fotoğrafta yanımdaki kişinin yüzü silinmiş. Arkasında tanıdık bir el yazısı var: «Sesini kaybetmeyeceğim.»"
 evidence_section = "notlar"
 
 [node name="BridgeThorn" type="Area2D" parent="Interactive"]
@@ -61,7 +62,7 @@ anchor_y = 288.0
 hold_corpse = true
 bridge_plank_width = 80.0
 puzzle_hint = &"awakening_balcony_crossed"
-body_line = "Boşluk atlanmaz. Bedenim uçurumun ortasına düşerse köprü olur."
+body_line = "Bu boşluk atlanmaz. Ortaya düşersem bedenim köprü olur."
 solved_line = "Diken durdu. Köprü yerinde kalıyor."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BridgeThorn"]

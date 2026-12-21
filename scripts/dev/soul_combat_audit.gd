@@ -438,8 +438,8 @@ func _hud_journal_ending() -> void:
 	var joined := "\n".join(lines)
 	check("Karantina" in joined and "1/3" in joined, "journal reports per-room status", joined)
 	var fs := FileAccess.get_file_as_string("res://scripts/story/final_sequence.gd")
-	check("Hepsini getirdin. Senden önce gelenler artık gidebilir." in fs, "ending: all-collected verdict line")
-	check("Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak." in fs, "ending: partial verdict line")
+	check("Hepsini getirdin. Senden önce kalanlar artık çıkabilir." in fs, "ending: all-collected verdict line")
+	check("Kurtardığın ruhlar serbest kaldı. Kalanlar için kapı aralık duracak." in fs, "ending: partial verdict line")
 	check(not ("sonsuza dek dolaşacak" in fs), "ending: no blame line for partial souls")
 	check(not soul.all_collected(), "all_collected false with partial ledger")
 	for r in soul.SOULS.keys():

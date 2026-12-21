@@ -38,6 +38,9 @@ const JOY_BASE_SIZE := 100.0
 ## Joystick ev konumu: güvenli alana göre sol-alt (ağır başparmak payı + jest çubuğu).
 const JOY_MARGIN_X := 26.0
 const JOY_MARGIN_Y := 30.0
+const CHIP_HIT_PAD := 6.0
+const PROMPT_GAP := CHIP_HIT_PAD + 6.0 # Düğmelerin dokunma payı
+const PROMPT_MIN_WIDTH := 96.0 # El simgesi, çerçeve ve kısaltılmış ad
 var _joy_radius: float = JOY_RADIUS
 var _joy_accept: float = JOY_ACCEPT
 ## Düğme/joystick ölçeği için ev (başlangıç) ofsetleri: ad -> Vector4(left, top, right, bottom).
@@ -132,7 +135,7 @@ func _ready() -> void:
 		var b: Control = _buttons_by_name[bn]
 		_btn_home[bn] = Vector4(b.offset_left, b.offset_top, b.offset_right, b.offset_bottom)
 	## Atıl düğmesi: Zıpla'nın (184..260, 128..204) üstünde temiz konumda, çakışmadan.
-	_btn_home[&"dash"] = Vector4(192.0, 52.0, 256.0, 116.0)
+	_btn_home[&"dash"] = Vector4(192.0, 40.0, 256.0, 104.0)
 	_setup_mobile_action_decorators()
 	_setup_direction_buttons()
 	apply_button_scale()
@@ -333,30 +336,11 @@ func _apply_safe_area() -> void:
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
 		vp_size = Vector2(640, 360)
-	var safe: Rect2 = DisplayServer.get_display_safe_area()
-	var win: Vector2i = DisplayServer.window_get_size()
-	var ml := 0.0
-	var mt := 0.0
-	var mr := 0.0
-	var mb := 0.0
-	if win.x > 0 and win.y > 0 and safe.size.x > 0.0 and safe.size.y > 0.0:
-		# Bantlı keep-aspect: güvenli alanı pencere oranından viewport içeriğine map et.
-		var sx := float(vp_size.x) / float(win.x)
-		var sy := float(vp_size.y) / float(win.y)
-		ml = float(safe.position.x) * sx
-		mt = float(safe.position.y) * sy
-		mr = float(win.x - safe.end.x) * sx
-		mb = float(win.y - safe.end.y) * sy
-		# Anlamsız/boş güvenli alan → tam içerik
-		if ml + mr >= vp_size.x * 0.9 or mt + mb >= vp_size.y * 0.9:
-			ml = 0.0
-			mt = 0.0
-			mr = 0.0
-			mb = 0.0
-	safe_area.offset_left = clampf(ml, 0.0, 64.0)
-	safe_area.offset_top = clampf(mt, 0.0, 48.0)
-	safe_area.offset_right = -clampf(mr, 0.0, 64.0)
-	safe_area.offset_bottom = -clampf(mb, 0.0, 48.0)
+	var insets := MobileInputManager.safe_insets(vp_size)
+	safe_area.offset_left = insets.x
+	safe_area.offset_top = insets.y
+	safe_area.offset_right = -insets.z
+	safe_area.offset_bottom = -insets.w
 	if seal_root and seal_root.has_node("Dim"):
 		var sdim := seal_root.get_node("Dim") as ColorRect
 		sdim.anchor_left = 0.0
@@ -372,7 +356,7 @@ func _apply_safe_area() -> void:
 
 ## Masaüstünde tuş özeti; mobilde butonlar zaten görünür, ipucu gizli kalır.
 func _apply_default_hint() -> void:
-	hint_label.text = "WASD yürü · Z saldır · X atıl · E etkileş · I günlüğü aç" + (" •" if GameState.journal_any_unseen() else "")
+	hint_label.text = "WASD yürü · Space zıpla · Z saldır · X atıl · E etkileş · I günlük" + (" •" if GameState.journal_any_unseen() else "")
 	_update_guidance_visibility()
 
 
@@ -516,6 +500,7 @@ func _on_typing_finished() -> void:
 
 
 var _choice_box: VBoxContainer = null
+var _choice_scroll: ScrollContainer = null
 
 
 func _on_choices_shown(options: PackedStringArray) -> void:
@@ -540,25 +525,74 @@ func _on_choices_shown(options: PackedStringArray) -> void:
 
 
 ## Seçim kutusu: panelin üstüne sığıyorsa üstüne, sığmıyorsa (panel üst kenara yakın) altına; sağdaki
-## Etkileş düğmesine ve ekran/güvenli alan kenarına binmez.
+## Etkileş düğmesine ve ekran/güvenli alan (sa.end.y) kenarına binmez; taşarsa daraltır veya kaydırır.
 func _place_choice_box() -> void:
 	if _choice_box == null or not is_instance_valid(_choice_box):
 		return
 	var r := dialogue_panel.get_global_rect()
 	var sa := safe_area.get_global_rect()
-	_choice_box.size = Vector2(r.size.x, 0)
-	var h := _choice_box.size.y
-	var above_y := r.position.y - h - 6.0
-	var y := above_y
-	if above_y < sa.position.y + 4.0:
-		y = r.end.y + 6.0
+	var pad := 4.0
+	var gap := 6.0
+	var avail_above := maxf(0.0, r.position.y - gap - (sa.position.y + pad))
+	var avail_below := maxf(0.0, (sa.end.y - pad) - (r.end.y + gap))
+	_choice_box.add_theme_constant_override("separation", 4)
+	var count := _choice_box.get_child_count()
+	for ch in _choice_box.get_children():
+		if ch is Control:
+			(ch as Control).custom_minimum_size = Vector2(0, 40)
 	var right := r.end.x
+	var base_w := maxf(120.0, right - r.position.x)
+	_choice_box.size = Vector2(base_w, 0)
+	var nat_h := maxf(_choice_box.get_combined_minimum_size().y, _choice_box.size.y)
+	var place_above := nat_h <= avail_above or (nat_h > avail_below and avail_above > avail_below)
+	var avail_h := avail_above if place_above else avail_below
+	var use_scroll := false
+	var h := nat_h
+	if nat_h > avail_h and count > 0:
+		var sep := 2
+		_choice_box.add_theme_constant_override("separation", sep)
+		var max_btn_h := floorf((avail_h - float(maxi(0, count - 1) * sep)) / float(count))
+		if max_btn_h >= 28.0:
+			var btn_h := clampf(max_btn_h, 28.0, 40.0)
+			for ch in _choice_box.get_children():
+				if ch is Control:
+					(ch as Control).custom_minimum_size = Vector2(0, btn_h)
+			_choice_box.size = Vector2(base_w, 0)
+			h = minf(avail_h, maxf(_choice_box.get_combined_minimum_size().y, _choice_box.size.y))
+		else:
+			for ch in _choice_box.get_children():
+				if ch is Control:
+					(ch as Control).custom_minimum_size = Vector2(0, 28.0)
+			use_scroll = true
+			h = maxf(28.0, avail_h)
+	var y := (r.position.y - h - gap) if place_above else (r.end.y + gap)
+	y = clampf(y, sa.position.y + pad, maxf(sa.position.y + pad, sa.end.y - pad - h))
 	if btn_interact.visible:
 		var ib := btn_interact.get_global_rect()
 		if y + h > ib.position.y - 2.0 and y < ib.end.y + 2.0:
 			right = minf(right, ib.position.x - 6.0)
-	_choice_box.size = Vector2(maxf(120.0, right - r.position.x), 0)
-	_choice_box.global_position = Vector2(r.position.x, y)
+	var w := maxf(120.0, right - r.position.x)
+	if use_scroll:
+		if _choice_scroll == null or not is_instance_valid(_choice_scroll):
+			_choice_scroll = ScrollContainer.new()
+			_choice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			_choice_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+			$SafeArea.add_child(_choice_scroll)
+			if _choice_box.get_parent() != _choice_scroll:
+				_choice_box.reparent(_choice_scroll, false)
+		_choice_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_choice_scroll.size = Vector2(w, h)
+		_choice_scroll.global_position = Vector2(r.position.x, y)
+		_choice_box.custom_minimum_size = Vector2(w, 0)
+	else:
+		if _choice_scroll != null and is_instance_valid(_choice_scroll):
+			if _choice_box.get_parent() == _choice_scroll:
+				_choice_box.reparent($SafeArea, false)
+			_choice_scroll.queue_free()
+			_choice_scroll = null
+		_choice_box.custom_minimum_size = Vector2.ZERO
+		_choice_box.size = Vector2(w, h)
+		_choice_box.global_position = Vector2(r.position.x, y)
 
 
 func _refresh_choice_highlight(sel: int) -> void:
@@ -573,14 +607,19 @@ func _refresh_choice_highlight(sel: int) -> void:
 			var chosen_sb: StyleBox = b.get_theme_stylebox("panel", "Chosen")
 			b.add_theme_stylebox_override("normal", chosen_sb if chosen_sb != null else b.get_theme_stylebox("pressed"))
 			b.add_theme_color_override("font_color", Palette.IVORY)
+			if _choice_scroll != null and is_instance_valid(_choice_scroll):
+				_choice_scroll.ensure_control_visible(b)
 		else:
 			b.remove_theme_stylebox_override("normal")
 			b.remove_theme_color_override("font_color")
 
 
 func _hide_choices() -> void:
-	if _choice_box != null and is_instance_valid(_choice_box):
+	if _choice_scroll != null and is_instance_valid(_choice_scroll):
+		_choice_scroll.queue_free()
+	elif _choice_box != null and is_instance_valid(_choice_box):
 		_choice_box.queue_free()
+	_choice_scroll = null
 	_choice_box = null
 
 
@@ -635,8 +674,7 @@ func _update_control_visibility() -> void:
 		_sword_charge_ring.queue_redraw()
 	## Göz açma sinematiği: kalp/hedef/düğme hiçbiri görünmez.
 	## Günlük (kitap) açıkken de HUD gizli; günlük kendi kapat düğmesini taşır.
-	var vis_layer := UiGate.current_layer()
-	safe_area.visible = vis_layer != UiGate.Layer.CUTSCENE and vis_layer != UiGate.Layer.JOURNAL and vis_layer != UiGate.Layer.TITLE and vis_layer != UiGate.Layer.PAUSE_MENU
+	safe_area.visible = not UiGate.is_cutscene() and layer not in [UiGate.Layer.JOURNAL, UiGate.Layer.TITLE, UiGate.Layer.PAUSE_MENU]
 
 
 ## Görünür dokunmatik düğme + joystick tabanının ekran (viewport) dikdörtgenleri; kapı etiketi kaçınması için.
@@ -787,8 +825,8 @@ func _setup_mobile_action_decorators() -> void:
 		cap.name = "DashCaption"
 		cap.text = "Atıl"
 		cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		cap.offset_top = -15.0
-		cap.offset_bottom = -1.0
+		cap.offset_top = 1.0
+		cap.offset_bottom = 15.0
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -803,15 +841,15 @@ func _draw_sword_charge_ring() -> void:
 	if sz.x <= 4.0 or sz.y <= 4.0:
 		return
 	var c := sz * 0.5
-	var r := minf(sz.x, sz.y) * 0.5 - 2.0
+	var r := minf(sz.x, sz.y) * 0.5 + 2.0
 	if _sword_charge_ratio > 0.01:
-		_sword_charge_ring.draw_arc(c, r, 0.0, TAU, 40, Color(Palette.VOID, 0.55), 4.0, false)
+		_sword_charge_ring.draw_arc(c, r, 0.0, TAU, 40, Color(Palette.VOID, 0.9), 5.5, false)
 		var start := -PI * 0.5
 		var end := start + TAU * _sword_charge_ratio
 		var col := Palette.ATTENTION if _sword_charged else Palette.PALE_LILAC
 		_sword_charge_ring.draw_arc(c, r, start, end, 48, col, 3.5, false)
 		if _sword_charged:
-			_sword_charge_ring.draw_arc(c, r - 3.0, 0.0, TAU, 40, Color(Palette.IVORY, 0.85), 1.5, false)
+			_sword_charge_ring.draw_arc(c, r + 3.0, 0.0, TAU, 40, Color(Palette.IVORY, 0.85), 1.5, false)
 	elif _has_soul_slash():
 		_sword_charge_ring.draw_arc(c, r, 0.0, TAU, 36, Color(Palette.PALE_LILAC, 0.35), 1.5, false)
 
@@ -833,7 +871,7 @@ func _set_sword_charged(v: bool) -> void:
 	_sword_charged = v
 	if not v:
 		_sword_charge_ratio = 0.0
-		btn_interact.modulate = Color(Color.WHITE, btn_interact.modulate.a)
+		btn_interact.charge_tint = Color.WHITE
 	if _sword_charge_ring != null:
 		_sword_charge_ring.queue_redraw()
 
@@ -851,7 +889,7 @@ func _tick_sword_charge() -> void:
 	if k >= 1.0 and not _sword_charged:
 		_set_sword_charged(true)
 	var tint: Color = SOUL_CHARGE_TINT if _sword_charged else Color.WHITE.lerp(SOUL_CHARGE_TINT, k * 0.55)
-	btn_interact.modulate = Color(tint, btn_interact.modulate.a)
+	btn_interact.charge_tint = Color(tint, 1.0)
 	if _sword_charge_ring != null:
 		_sword_charge_ring.queue_redraw()
 
@@ -1028,6 +1066,8 @@ func set_button_cooldown(button_name: StringName, ratio: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if UiGate.is_cutscene():
+		return # Atlamayı sinematik yönetir. Gate açılırken tutulan tüm girişler bırakıldı.
 	# Dokunmatikte motor her dokunuşa ek bir "taklit fare" olayı üretir. Aynı dokunuş iki kez
 	# işlenirse diyaloğu kapatan dokunuş joystick'i de başlatıyordu (kendi kendine koşma).
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -1166,8 +1206,12 @@ func _recenter_joystick(screen_pos: Vector2) -> void:
 	var target := Vector2(
 		clampf(screen_pos.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x)),
 		clampf(screen_pos.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y)))
+	# Yüzen taban orta çizgiye yaklaşırken çipi ezmesin. Girdi başlangıcı parmakta kalır.
+	var max_center := buttons_root.global_position.x + btn_interact.position.x - 2.0 * PROMPT_GAP - PROMPT_MIN_WIDTH - _joy_radius
+	target.x = clampf(target.x, bounds.position.x, maxf(bounds.position.x, max_center))
 	var center_local: Vector2 = joystick_base.position + joystick_base.size * 0.5
 	joystick_root.global_position = target - center_local
+	_fit_touch_prompts()
 
 
 func _restore_joystick_home() -> void:
@@ -1175,6 +1219,7 @@ func _restore_joystick_home() -> void:
 	joystick_root.offset_top = _joy_home.y
 	joystick_root.offset_right = _joy_home.z
 	joystick_root.offset_bottom = _joy_home.w
+	_fit_touch_prompts()
 
 
 func _is_advance_press(event: InputEvent) -> bool:
@@ -1294,6 +1339,11 @@ func apply_button_scale() -> void:
 	## Küme sağ-alt köşeye göre ölçeklenir. Interact için üst sınır: üstteki diyalog panelinin alt kenarı + 2 px.
 	var cap := 99.0
 	if dialogue_panel != null and safe_area != null:
+		var half_width := minf(540.0, maxf(0.0, safe_area.size.x - 12.0)) * 0.5
+		if not is_equal_approx(dialogue_panel.offset_right, half_width):
+			dialogue_panel.offset_left = -half_width
+			dialogue_panel.offset_right = half_width
+			_sync_dialogue_metrics.call_deferred()
 		var h_i: Vector4 = _btn_home[&"interact"]
 		var room := safe_area.size.y + buttons_root.offset_top + ch - (dialogue_panel.offset_bottom + 2.0)
 		cap = maxf(room / maxf(1.0, ch - h_i.y), 0.86)
@@ -1340,6 +1390,7 @@ func apply_button_scale() -> void:
 	for i in _arrows.size():
 		_arrows[i].position = Vector2(i * (arrow_size + 8.0), js - arrow_size)
 		_arrows[i].size = Vector2(arrow_size, arrow_size)
+	_fit_touch_prompts()
 
 
 ## --- Hedef vurgusu (nabız) ---
@@ -1564,7 +1615,7 @@ func _update_guidance_visibility() -> void:
 	var playable := UiGate.current_layer() == UiGate.Layer.NONE and not dialogue_panel.visible
 	_soul_label.visible = false
 	_trial_strip.visible = playable and _trial_active
-	_objective.visible = playable and not _trial_active
+	_objective.visible = playable and not _trial_active and not _objective.text.is_empty()
 	var early_rooms: bool = GameState.player_progress_knowledge.get("rooms_visited", []).size() <= 2
 	hint_label.visible = _objective.visible and (_live_hint_timer != null or (early_rooms and not (_touch_seen or MobileInputManager.is_touch_ui())))
 
@@ -1574,7 +1625,7 @@ func notification_top() -> float:
 	for item in [_objective, hint_label, _trial_strip]:
 		if item.visible:
 			bottom = maxf(bottom, item.position.y + item.size.y)
-	return bottom + 5.0
+	return bottom + 10.0
 
 
 func _setup_guidance() -> void:
@@ -1585,6 +1636,11 @@ func _setup_guidance() -> void:
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTheme.apply_outlined(_objective, UiTheme.HINT, false, Palette.IVORY)
+	var scrim := StyleBoxFlat.new()
+	scrim.bg_color = Color("#09060A", 0.52)
+	scrim.expand_margin_left = 4.0
+	scrim.expand_margin_right = 4.0
+	_objective.add_theme_stylebox_override("normal", scrim)
 	safe_area.add_child(_objective)
 	_context_hint = Label.new()
 	# Alt orta: anchor ile ortali (genis ekranda da ortada).
@@ -1753,6 +1809,7 @@ func _refresh_chooser(cands: Array, selected: Node2D, touch_hint: bool) -> void:
 		lbl.add_theme_color_override("font_color", Palette.IVORY if on else Palette.PALE_LILAC)
 		row.theme_type_variation = &"Chosen" if on else &"Chooser"
 	_chooser.visible = true
+	_fit_touch_prompts()
 
 
 func _make_chooser_row() -> PanelContainer:
@@ -1816,11 +1873,41 @@ func _setup_hint_chip() -> void:
 	row.add_child(icon)
 	_hint_chip_label = Label.new()
 	_hint_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_chip_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_chip_label.clip_text = true
+	_hint_chip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint_chip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UiTheme.apply_outlined(_hint_chip_label, UiTheme.BODY, false, Palette.IVORY)
 	row.add_child(_hint_chip_label)
 	_hint_chip.visible = false
 	safe_area.add_child(_hint_chip)
+
+
+## Basış animasyonunun ölçeklediği görsel yerine düğmenin sabit yuvasını kullan.
+func _fit_touch_prompts() -> void:
+	if _chooser == null or _hint_chip == null:
+		return
+	var left := 0.0
+	var right := safe_area.size.x
+	if _touch_seen or MobileInputManager.is_touch_ui():
+		left = joystick_root.position.x + joystick_root.size.x
+		if GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS and not _arrows.is_empty():
+			var arrow := _arrows.back() as Control
+			left = joystick_root.position.x + arrow.position.x + arrow.size.x
+		left += PROMPT_GAP
+		right = buttons_root.position.x + btn_interact.position.x - PROMPT_GAP
+	var available := maxf(0.0, right - left)
+	var center := safe_area.size.x * 0.5
+	var width := minf(300.0, available)
+	_chooser.offset_left = clampf(center - width * 0.5, left, right - width) - center
+	_chooser.offset_right = _chooser.offset_left + width
+	if _hint_chip.visible:
+		var font := _hint_chip_label.get_theme_font("font")
+		var font_size := _hint_chip_label.get_theme_font_size("font_size")
+		var text_width := font.get_string_size(_hint_chip_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		width = minf(available, _hint_chip.get_combined_minimum_size().x + ceilf(text_width))
+		_hint_chip.offset_left = clampf(center - width * 0.5, left, right - width) - center
+		_hint_chip.offset_right = _hint_chip.offset_left + width
 
 
 ## Çipi hedefe göre göster/gizle; yeni hedef gelince iki kez parlayıp "dokun" der.
@@ -1837,6 +1924,7 @@ func _set_hint_chip(t: Node2D) -> void:
 		_hint_chip_label.text = txt
 		_hint_chip_text = txt
 		_hint_chip.visible = true
+		_fit_touch_prompts()
 		if _hint_chip_tween != null and _hint_chip_tween.is_valid():
 			_hint_chip_tween.kill()
 		_hint_chip.modulate = Color.WHITE
@@ -1847,9 +1935,6 @@ func _set_hint_chip(t: Node2D) -> void:
 
 
 ## Çipin dokunma alanı: görselden biraz büyük (>= ~9 mm yükseklik).
-const CHIP_HIT_PAD := 6.0
-
-
 func hint_chip_hit_rect() -> Rect2:
 	return _hint_chip.get_global_rect().grow(CHIP_HIT_PAD)
 

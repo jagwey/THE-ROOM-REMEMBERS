@@ -115,7 +115,7 @@ script = ExtResource("5")
 target_room_id = &"mirrors_labyrinth"
 target_spawn_id = &"from_mirrors_unbroken"
 required_puzzle = &"mirrors_unbroken"
-locked_message = "Önce yankı plakasına basıp Shilda ile yüzleşmeliyim."
+locked_message = "Yankı plakasına basıp Shilda ile konuşmadan kapı açılmaz."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardLabyrinth"]
 shape = SubResource("Hit")
@@ -128,8 +128,8 @@ monitoring = false
 monitorable = true
 script = ExtResource("altar")
 puzzle_id = &"mirrors_unbroken_mimic"
-intro_text = "Sunağa dokun, yankı plakasına yürü. Yankın plakaya basınca kırılmayan ayna açılır."
-solved_text = "Yankı plakayı tuttu. Kırılmayan Ayna'da Shilda seni bekliyor."
+intro_text = "Bu ayna sana açılmaz. Plakada yankını bekliyor."
+solved_text = "Yankı plakayı tuttu. Shilda kırılmayan aynanın önünde bekliyor."
 switch_kinds = PackedStringArray()
 switch_positions = PackedVector2Array()
 live_only = false
@@ -174,6 +174,7 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/UnbrokenBeat"]
 texture_filter = 0
+position = Vector2(0, -3)
 scale = Vector2(0.38, 0.38)
 texture = ExtResource("mirror_tex")
 centered = true

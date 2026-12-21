@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/mid.png" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/world/curse_cloud.gd" id="cloud"]
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
+[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -44,7 +45,7 @@ position = Vector2(860, 288)
 position = Vector2(860, 288)
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(750, 288)
+position = Vector2(340, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 288)
@@ -113,7 +114,7 @@ script = ExtResource("5")
 target_room_id = &"core_seal_chamber"
 target_spawn_id = &"from_threshold"
 required_puzzle = &"core_threshold"
-locked_message = "Bulutun karşı tarafına geçmeliyim."
+locked_message = "Sisin karşı tarafına geçmeden bu kapı açılmaz."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardSeal"]
 shape = SubResource("Hit")
@@ -135,15 +136,15 @@ texture_filter = 0
 centered = true
 
 [node name="CloudThornA" type="Area2D" parent="Interactive"]
-position = Vector2(400, 270)
+position = Vector2(430, 270)
 script = ExtResource("thorn")
 anchor_x = 560.0
 anchor_y = 288.0
 hold_corpse = true
 hold_id = &"core_threshold_cloud_a"
 puzzle_hint = &"core_threshold_crossed"
-solved_line = "Kristal söndü. Bedenim bulutu yardı, artık geçebilirim."
-body_line = "Bulutun kenarındaki kristale dokunursam bedenim sisin ortasını açar."
+solved_line = "Kristal söndü. Sisin ortası açıldı, artık geçebilirim."
+body_line = "Kenardaki kristale dokunursam bedenim burada kalır, sisin ortası açılır."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CloudThornA"]
 shape = SubResource("Interact")
@@ -333,6 +334,19 @@ position = Vector2(560, 288)
 script = ExtResource("cloud")
 size = Vector2(240, 150)
 safe_radius = 135.0
+
+[node name="ThresholdStone" type="Area2D" parent="Interactive"]
+position = Vector2(740, 288)
+script = ExtResource("lore")
+lore_id = &"threshold_stone"
+texture_path = "res://assets/props/memory_echo.png"
+sprite_scale = 0.5
+dialogue_room = &"core_threshold"
+dialogue_set = &"threshold_stone"
+repeat_line = "Noroi|Eşik taşının bir yarısı sıcak, öbürü buz gibi."
+evidence_title = "Eşik Taşı"
+evidence_body = "Çekirdek eşiğindeki ikiye bölünmüş taş: sıcak yarısı bana, soğuk yarısı Shilda'ya dönük."
+evidence_section = "izler"
 
 [node name="Crossed" type="Area2D" parent="Interactive"]
 position = Vector2(810, 288)

@@ -20,9 +20,12 @@ var _new_button: Button ## Yeni Oyun
 var _has_save: bool = false
 var _credits_panel: GothicModalPanel
 var _credits_scroll: CreditsScroll
-var _main_layout: Control
+var _main_layout: MarginContainer
+var _subtitle: Label
+var _menu_row: HBoxContainer
 var _settings_panel: GothicModalPanel
 var _card_box: VBoxContainer
+var _last_note: Label
 var _t: float = 0.0
 var _closing: bool = false
 
@@ -32,6 +35,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_background()
 	_build_layout()
+	resized.connect(_apply_safe_area)
+	_apply_safe_area()
 	hide()
 
 
@@ -40,6 +45,7 @@ func open(has_save: bool) -> void:
 	_has_save = has_save
 	_start_button.disabled = not has_save
 	_refresh_card()
+	_apply_safe_area()
 	_show_page(&"main")
 	modulate.a = 0.0
 	show()
@@ -136,17 +142,42 @@ func _build_background() -> void:
 	add_child(motes)
 
 
+func _apply_safe_area() -> void:
+	_layout_menu(MobileInputManager.safe_insets(size))
+
+
+func _layout_menu(insets: Vector4) -> void:
+	var available := size - Vector2(insets.x + insets.z, insets.y + insets.w)
+	var compact := available.y < 390.0
+	var short_view := available.y < 310.0
+	var vertical_pad := 3 if short_view else 6
+	var narrow := available.x < 540.0
+	var pad := 8 if narrow else 16
+	_main_layout.add_theme_constant_override("margin_left", ceili(insets.x) + pad)
+	_main_layout.add_theme_constant_override("margin_right", ceili(insets.z) + pad)
+	_main_layout.add_theme_constant_override("margin_top", ceili(insets.y) + (vertical_pad if compact else 20))
+	_main_layout.add_theme_constant_override("margin_bottom", ceili(insets.w) + (vertical_pad if compact else 12))
+	_menu_row.add_theme_constant_override("separation", 12 if narrow else 24)
+	_subtitle.visible = available.y >= 340.0
+	_title.add_theme_font_size_override("font_size", 22 if short_view else 30)
+	var main: VBoxContainer = _pages[&"main"]
+	main.add_theme_constant_override("separation", 3 if compact else 6)
+	for button in main.get_children():
+		button.custom_minimum_size.y = 34 if MobileInputManager.is_touch_ui() and not short_view and button != _update_button else 30
+	_card_box.add_theme_constant_override("separation", 0 if short_view else (2 if compact else 5))
+	if is_instance_valid(_last_note):
+		_last_note.max_lines_visible = 1 if short_view else 2
+		_last_note.clip_text = short_view
+		_last_note.autowrap_mode = TextServer.AUTOWRAP_OFF if short_view else TextServer.AUTOWRAP_WORD_SMART
+
+
 func _build_layout() -> void:
 	var margin := MarginContainer.new()
 	_main_layout = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 28)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 4)
+	root.add_theme_constant_override("separation", 2)
 	margin.add_child(root)
 
 	_title = Label.new()
@@ -155,6 +186,7 @@ func _build_layout() -> void:
 	UiTheme.apply_outlined(_title, 30, true)
 	root.add_child(_title)
 	var sub := Label.new()
+	_subtitle = sub
 	sub.text = "Sen unutursun. Oda hatırlar."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.apply_outlined(sub, UiTheme.HINT, false, Palette.PALE_LILAC)
@@ -166,15 +198,11 @@ func _build_layout() -> void:
 	line_box.add_child(line)
 	root.add_child(line_box)
 
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 8
-	root.add_child(spacer)
-
 	var center := CenterContainer.new()
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(center)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	_menu_row = row
 	center.add_child(row)
 
 	var column := VBoxContainer.new()
@@ -330,7 +358,6 @@ func _build_card() -> Control:
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	card.theme_type_variation = &"SaveCard"
 	_card_box = VBoxContainer.new()
-	_card_box.add_theme_constant_override("separation", 5)
 	card.add_child(_card_box)
 	return card
 
@@ -360,6 +387,7 @@ func focus_current_page() -> void:
 
 
 func _refresh_card() -> void:
+	_last_note = null
 	for c in _card_box.get_children():
 		c.queue_free()
 	var gs := GameState
@@ -387,13 +415,16 @@ func _refresh_card() -> void:
 	if last_note != "":
 		if last_note.length() > 36:
 			last_note = last_note.substr(0, 35) + "…"
-		_card_line("Son not: " + last_note, UiTheme.HINT, false, Palette.PALE_LILAC)
+		_last_note = _card_line("Son not: " + last_note, UiTheme.HINT, false, Palette.PALE_LILAC)
+		_last_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var endings: Array = gs.player_progress_knowledge.get("endings_seen", [])
 	if not endings.is_empty():
 		_card_line("Görülen son: %d" % endings.size(), UiTheme.HINT, false, Palette.IVORY)
 	var obj := gs.get_current_objective()
 	if not obj.is_empty():
-		_card_line("Hedef: " + obj, UiTheme.HINT, false, Palette.PALE_LILAC)
+		var objective := _card_line("Hedef: " + obj, UiTheme.HINT, false, Palette.PALE_LILAC)
+		objective.max_lines_visible = 2
+		objective.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 ## HUD ile aynı Türkçe kaynak (RoomManager.ROOM_TITLES_TR). Bilinmeyen kimlik İngilizce sızmasın diye "Uyanış"a düşer.
@@ -403,13 +434,14 @@ func _room_display_name(rid: String) -> String:
 	return String(titles.get(key, titles.get("awakening", "Uyanış")))
 
 
-func _card_line(text: String, size: int, bold: bool, color: Color) -> void:
+func _card_line(text: String, size: int, bold: bool, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 196
 	UiTheme.apply_outlined(l, size, bold, color)
 	_card_box.add_child(l)
+	return l
 
 
 func _click() -> void:

@@ -2,8 +2,8 @@
   "room": "decay_shilda_wall",
   "sets": {
     "wall_marks": [
-      {"s": "Noroi", "t": "Tırnak izleri sağdaki çatlak duvara uzanıyor."},
-      {"s": "@shilda", "t": "Saldırırsam çatlak duvarın önünde dur, son anda çekil. Darbem seni değil, duvarı bulsun.", "stern": true}
+      {"s": "Noroi", "t": "Tırnak izleri sağdaki çatlak duvara kadar gidiyor."},
+      {"s": "@shilda", "t": "O izler benim. Duvarın önünde bekle, tam vuracakken çekil.", "stern": true}
     ]
   }
 }

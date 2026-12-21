@@ -1,7 +1,5 @@
 class_name JournalMap
 extends Control
-const NookRecordScript := preload("res://scripts/world/nook_record.gd")
-const MemoryShrineScript := preload("res://scripts/world/memory_shrine.gd")
 ## "Harita & Mühürler": 6 bölgenin şematik, prosedürel gotik haritası (parşömen üstü koyu mürekkep).
 ## Veri: GameState (rooms_visited, corpses, flags, evidence) + PuzzleManager. Her çizimde taze okunur.
 
@@ -10,8 +8,8 @@ const RegionCard := preload("res://scripts/ui/region_title_card.gd")
 const GOLD := Palette.CRIMSON
 ## Bölge kimliği (oda id önekı) -> görünen ad, sıra, bölge mührü bulmacası.
 const REGIONS: Array = [
-	{"id": "awakening", "seal": &"awakening_memory_code"},
-	{"id": "decay", "seal": &"decay_vine_shortcut", "seal_alt": &"decay_vines"},
+	{"id": "awakening", "seal": &"awakening_vigil", "seal_alt": &"awakening_memory_code"},
+	{"id": "decay", "seal": &"decay_vines", "seal_alt": &"decay_vine_shortcut"},
 	{"id": "library", "seal": &"library_page_order"},
 	{"id": "experiment", "seal": &"experiment_authority"},
 	{"id": "mirrors", "seal": &"mirrors_unbroken"},
@@ -21,10 +19,7 @@ const REGIONS: Array = [
 const FUTURE_ROOMS: PackedStringArray = []
 
 ## Kısayol bayrağı -> bağladığı iki bölge (bayrak adında iki bölge geçmiyorsa).
-const SHORTCUT_LINKS := {
-	"shortcut_decay_crypt": ["decay", "awakening"],
-	"decay_vine_shortcut": ["decay", "library"],
-}
+const SHORTCUT_LINKS := {}
 
 var _rooms_by_region: Dictionary = {}
 ## Hızlı seyahat: ziyaret edilmiş oda düğümlerinin dokunma noktaları (her çizimde yenilenir).
@@ -204,9 +199,9 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	var shard1 := bool(flags.get("seal_shard_1", false))
 	var shard2 := bool(flags.get("seal_shard_2", false))
 	var hs := 13
-	var diary_count := int(GameState.call("get_s_diary_count")) if GameState.has_method("get_s_diary_count") else MemoryShrineScript.count()
+	var diary_count := GameState.get_s_diary_count()
 	var row1_text := "Mühür %d/2 · Keşif %d/%d" % [int(shard1) + int(shard2), visited_count, total_rooms]
-	var row2_text := "S.'nin Günlüğü %d/%d" % [diary_count, MemoryShrineScript.TOTAL]
+	var row2_text := "S.'nin Günlüğü %d/%d" % [diary_count, GameState.S_DIARY_TOTAL]
 	var s1 := hs
 	while s1 > 10 and 40.0 + _text_w(row1_text, s1) > lw:
 		s1 -= 1
@@ -477,8 +472,6 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 		var nr := r_side if side else r_dot
 		var nh := r_side_halo if side else r_halo
 		_dbg("node", String(reg["id"]), Rect2(c - Vector2(nh, nh), Vector2(nh, nh) * 2.0))
-		# ◇ stays in the upper-right corner of the node, clear of corpse counts.
-		var nook := String(NookRecordScript.ROOM_NOOKS.get(rid, ""))
 		if visited.has(rid):
 			_hits.append({"pos": c, "room": rid, "rect": rect})
 			if side:
@@ -509,8 +502,3 @@ func _draw_region(reg: Dictionary, rect: Rect2, visited: Array, corpses_by_room:
 				_side_node_mark(c, nr, nh, false, 0)
 			else:
 				draw_arc(c, nr, 0.0, TAU, 20, Color(INK, 0.3), 1.5)
-		if not nook.is_empty() and not NookRecordScript.has_nook(nook):
-			var radius := minf(3.0, spacing * 0.16)
-			var marker := c + Vector2(minf(nh, spacing * 0.5 - radius), -7.0)
-			draw_circle(marker, radius + 0.6, Palette.IVORY)
-			_diamond(marker, radius, false, GOLD, "nook:" + rid)

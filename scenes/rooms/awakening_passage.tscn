@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://torimon_awakening_passage"]
+[gd_scene load_steps=27 format=3 uid="uid://torimon_awakening_passage"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/mid.png" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/world/sequence_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/world/sequence_step.gd" id="step"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
+[ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Texture2D" path="res://assets/layers/rubble.png" id="9"]
 [ext_resource type="Texture2D" path="res://assets/layers/vines.png" id="10"]
 [ext_resource type="Texture2D" path="res://assets/layers/candlestick.png" id="11"]
@@ -152,7 +153,7 @@ modulate = Color(0.65, 0.58, 0.7, 0.68)
 
 [node name="Candlestick" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(520, 270)
+position = Vector2(450, 270)
 scale = Vector2(0.7, 0.7)
 texture = ExtResource("11")
 centered = true
@@ -217,8 +218,8 @@ shape = SubResource("TransitionHit")
 script = ExtResource("shrine")
 puzzle_id = &"awakening_passage_rings"
 order = PackedStringArray("3", "1", "4")
-fail_line = "Halkalar tutmadı. Yankının sırasını baştan denemeliyim."
-success_line = "Halkalar yerine oturdu. Geçidin kilidi çözüldü."
+fail_line = "Halkalar oturmadı. Yarıktaki sesin sırasıyla baştan denemeliyim."
+success_line = "Halkalar yerine oturdu. Geçit açıldı."
 
 [node name="Ring4" type="Area2D" parent="Interactive/RingShrine"]
 position = Vector2(380, 288)
@@ -251,11 +252,16 @@ pips = 3
 position = Vector2(1130, 290)
 script = ExtResource("thorn")
 anchor_x = 1200.0
-puzzle_hint = &"passage_step_high"
-body_line = "Basamak benden yüksek. Bedenim dibine düşerse çıkarım."
+puzzle_hint = &""
+body_line = "Basamak boyumu aşıyor. Dibinde ölürsem bedenimin üstünden çıkarım."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/StepThorn"]
 shape = SubResource("ThornShape")
+
+[node name="StepCleared" type="Area2D" parent="Interactive"]
+position = Vector2(1380, 288)
+script = ExtResource("reach")
+puzzle_id = &"passage_step_high"
 
 [node name="Hazards" type="Node2D" parent="."]
 

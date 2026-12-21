@@ -70,7 +70,7 @@ func _run() -> void:
 	check(named.size() == 5 and String(named[0][0]) == "Shilda", "adlı @shilda → Shilda", named)
 	gs.player_progress_knowledge["deaths"] = 4
 	var after_deaths: Array = data.get_set(&"awakening_vigil", &"meeting")
-	check(after_deaths.size() == 5 and String(after_deaths[0][1]).contains("duvar sayıyor"), "min_deaths varyantı", after_deaths)
+	check(after_deaths.size() == 5 and String(after_deaths[0][1]).contains("Yine sen"), "min_deaths varyantı", after_deaths)
 	var missing: Array = data.get_set(&"awakening_vigil", &"yok_boyle_set")
 	check(missing.is_empty(), "eksik set boş dizi")
 	var missing_file: Array = data.get_set(&"yok_boyle_oda", &"meeting")

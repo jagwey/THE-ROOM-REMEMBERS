@@ -173,8 +173,12 @@ func _check_text_regressions(texts: Dictionary) -> void:
 		if (all[p] as String).to_lower().contains("bırakmadım, izledim"):
 			watched_hits.append(sp)
 	check(watched_hits.is_empty(), "K-19: 'bırakmadım, izledim' only in final_sequence.gd %s" % str(watched_hits))
-	## Kanon A: shilda_past_discovered Perde 1'de (awakening_crypt) kurulmaz; itiraf experiment_authority'de.
-	check(not (texts.get("res://scenes/rooms/awakening_crypt.tscn", "") as String).contains("shilda_past_discovered"), "CANON-A: awakening_crypt.tscn shilda_past_discovered kurmaz")
+	## Kanon A: shilda_past_discovered Perde 1 (awakening*) odalarinda kurulmaz; itiraf experiment_authority'de.
+	var act1_past_hits: Array[String] = []
+	for p in texts.keys():
+		if String(p).begins_with("res://scenes/rooms/awakening") and (texts[p] as String).contains("shilda_past_discovered"):
+			act1_past_hits.append(String(p))
+	check(act1_past_hits.is_empty(), "CANON-A: awakening* odalari shilda_past_discovered kurmaz %s" % str(act1_past_hits))
 	check(sb_has_flag_in_authority(texts), "CANON-A: story_beat experiment_authority shilda_past_discovered kurar")
 	## Kanon B: 1995 okunakli olarak en erken library_*/experiment_* asamasinda; awakening_*/decay_* dosyalarinda gecmez.
 	var early_hits: Array[String] = []
@@ -336,18 +340,26 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 	check(flower_ok and not flower_bad, "CANON intake_flower_owner (shilda_claims=%s, contradicts=%s)" % [str(flower_ok), str(flower_bad)])
 
 	## Hall kaydi sirasi = Tanik yankilarinin sirasi (sahnede soldan saga, kayit sirasi).
-	var sb := str(game.get("res://scripts/story/story_beat.gd", ""))
+	var witness_sources := "\n".join([
+		str(game.get("res://scripts/story/story_beat.gd", "")),
+		str(game.get("res://scenes/rooms/library_hall.tscn", "")),
+		str(game.get("res://scenes/rooms/library_witness.tscn", "")),
+	])
 	var scene_order := _witness_scene_order(str(texts.get("res://scenes/rooms/library_witness.tscn", "")))
 	var reg_order: Array[String] = []
 	for m in RegEx.create_from_string(r'register_echo\("(witness_\w+)"').search_all(str(texts.get("res://scripts/story/library_witness_room.gd", ""))):
 		reg_order.append(WITNESS_WORDS.get(m.get_string(1), "?"))
 	var text_orders: Array = []
-	for line in sb.split("\n"):
-		var low := line.to_lower()
-		if low.contains("saat") and low.contains("çiçek") and low.contains("mühür"):
+	for line in witness_sources.split("\n"):
+		var low := line.to_lower().replace("ç", "c").replace("Ç", "c")
+		if low.contains(":"):
+			var after_colon := low.substr(low.find(":") + 1)
+			if after_colon.contains("saat") and after_colon.contains("cicek") and after_colon.contains("mühür"):
+				low = after_colon
+		if low.contains("saat") and low.contains("cicek") and low.contains("mühür"):
 			var w: Array = []
-			for word in ["saat", "çiçek", "mühür"]:
-				w.append([low.find(word), word])
+			for pair in [["saat", "saat"], ["cicek", "çiçek"], ["mühür", "mühür"]]:
+				w.append([low.find(pair[0]), pair[1]])
 			w.sort_custom(func(a, b): return a[0] < b[0])
 			text_orders.append(w.map(func(x): return x[1]))
 	var witness_ok := scene_order.size() == 3 and str(scene_order) == str(reg_order) and not text_orders.is_empty()
@@ -371,7 +383,7 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 	## Nobet Odasi tanismasindan once "Shilda" adi govde metninde gecmez (sabit "Shilda|" konusmaci oneki calisma aninda cozulur).
 	var s_hits: Array[String] = []
 	var s_files := _room_files(before_vigil)
-	for p in ["res://scripts/world/awakening_seal_echo_recall.gd", "res://scripts/story/awakening_room.gd"]:
+	for p in ["res://scripts/story/awakening_room.gd"]:
 		s_files.append(p)
 	var s_missing: Array[String] = []
 	for p in s_files:

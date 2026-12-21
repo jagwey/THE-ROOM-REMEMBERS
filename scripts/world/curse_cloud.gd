@@ -7,7 +7,7 @@ extends Area2D
 @export var curse_per_second: float = 50.0
 @export var safe_radius: float = 120.0
 
-const PUFF := preload("res://assets/props/curse_cloud_puff.png")
+var _mist: Array[Texture2D] = []
 
 var _player_inside: bool = false
 var _t: float = 0.0
@@ -31,11 +31,29 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name))
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	## Şaşırtmalı sıralar sınırları gösterir, faz farkı sisin ızgaraya dönüşmesini önler.
-	for y in range(8, int(size.y), 10):
-		for x in range(8 if y % 20 == 8 else 14, int(size.x), 12):
-			_puffs.append(Vector3(x - size.x * 0.5, -y, rng.randf() * TAU))
+	for i in 4:
+		_mist.append(_make_wisp(rng))
+	for y in range(14, int(size.y), 9):
+		for x in range(rng.randi_range(4, 10), int(size.x), 12):
+			var px := x - size.x * 0.5 + rng.randi_range(-3, 3)
+			_puffs.append(Vector3(px, -y + rng.randi_range(-2, 2), rng.randf() * TAU))
 	z_index = 4
+
+
+## Dört küçük doku yalnız oda kurulurken üretilir. Doku yüksekliği 16 px.
+func _make_wisp(rng: RandomNumberGenerator) -> Texture2D:
+	var img := Image.create(24, 16, false, Image.FORMAT_RGBA8)
+	var phase := rng.randf() * TAU
+	for x in 24:
+		var ridge := 7.5 + 2.0 * sin(phase + x * 0.35)
+		for y in 16:
+			var edge := absf(x - 11.5) / 12.0 + absf(y - ridge) / 8.0
+			var density := clampf(1.35 - edge + rng.randf_range(-0.2, 0.2), 0.0, 1.0)
+			var dither := 0.25 if (x + y) % 2 == 0 else 0.75
+			var opacity := floorf(density * 4.0 + dither) * 0.25
+			var tint := Color("610f27").lerp(Color("de2543"), density * density)
+			img.set_pixel(x, y, Color(tint, opacity))
+	return ImageTexture.create_from_image(img)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,6 +94,7 @@ func _draw() -> void:
 	for p in _puffs:
 		var phase := _t * 1.2 + p.z
 		var pos := Vector2(p.x + sin(phase) * 5.0, p.y + cos(phase) * 4.0).round()
+		pos.y = minf(pos.y, -8.0)
 		var wave := sin(p.x * 0.045 + _t) * 9.0
 		var band := sin((p.y + wave) * 0.15 + _t * 0.7)
 		var alpha := 0.48 + 0.26 * band + 0.1 * sin(phase)
@@ -84,4 +103,5 @@ func _draw() -> void:
 				alpha = 0.0
 				break
 		if alpha > 0.0:
-			draw_texture(PUFF, pos - Vector2(8, 8), Color(Color.WHITE, alpha))
+			var wisp := _mist[int(p.z * _mist.size() / TAU) % _mist.size()]
+			draw_texture(wisp, pos - Vector2(12, 8), Color(Color.WHITE, alpha))

@@ -22,7 +22,14 @@ const BackdropScript := preload("res://scripts/world/room_backdrop.gd")
 ## Resmin arka duvarı y=228..253'te bitiyor. Oyuncuya doğru yaklaşan iki ayrı zemin düzlemi.
 const MID_BASE := 270.0
 const FRONT_BASE := 284.0
-const FRONT_BOTTOM_ROW := {"awakening": 265.0, "core": 274.0, "decay": 265.0, "experiment": 295.0, "library": 295.0, "mirrors": 295.0}
+# Son görünür piksel satırları (sol, sağ). Tek tabanlı katmanların yerleşimi korunur.
+const FRONT_BOTTOM_ROW := {"awakening": 265.0, "decay": 265.0}
+const FRONT_HALF_ROWS := {
+	"library": Vector2i(265, 294),
+	"experiment": Vector2i(265, 294),
+	"mirrors": Vector2i(294, 265),
+	"core": Vector2i(274, 255),
+}
 ## Uyanış yatağı/kapsülü resmi yalnız ODA 01'e (awakening) aittir;
 ## diğer Uyanış odaları soğuk taş tonlu gotik kemer duvarını kullanır.
 const AWAKENING_CORRIDOR_ROOMS := [&"awakening_vigil", &"awakening_bellroom"]
@@ -121,6 +128,8 @@ func _align_backdrop() -> void:
 	_place_plane(mid, -5, MID_BASE - 234.0)
 	_curate_middle_plane(mid)
 	_place_plane(front, -4, FRONT_BASE - float(FRONT_BOTTOM_ROW.get(region, FRONT_BASE)))
+	if FRONT_HALF_ROWS.has(region):
+		_split_front(front, FRONT_HALF_ROWS[region])
 	var back := Node2D.new()
 	back.set_script(BackdropScript)
 	back.name = "BackdropFill"
@@ -128,6 +137,21 @@ func _align_backdrop() -> void:
 	add_child(back)
 	_refresh_backdrop_width(back)
 	call_deferred("_refresh_backdrop_width", back)
+
+
+func _split_front(plane: Parallax2D, rows: Vector2i) -> void:
+	# Aynı dokuyu ve yatay parallax tekrarını paylaş, yalnız tabanları bağımsız hizala.
+	var left := plane.get_child(0) as Sprite2D
+	var half := left.texture.get_size() * Vector2(0.5, 1.0)
+	left.region_enabled = true
+	left.region_rect = Rect2(Vector2.ZERO, half)
+	left.position.y = FRONT_BASE - rows.x
+	var right := left.duplicate() as Sprite2D
+	right.name = "FrontRight"
+	right.region_rect = Rect2(Vector2(half.x, 0), half)
+	right.position = Vector2(left.position.x + half.x, FRONT_BASE - rows.y)
+	plane.add_child(right)
+	plane.move_child(right, left.get_index() + 1) # MirrorLayer gibi ek katmanlar önde kalsın.
 
 
 func _place_plane(plane: Parallax2D, depth: int, offset_y: float) -> void:
@@ -170,6 +194,9 @@ func _curate_middle_plane(plane: Parallax2D) -> void:
 			"res://assets/backgrounds/mirrors/mid.png":
 				# Havada asılı cam kırıkları sağ yarıda (x=493..587, y=113..235).
 				sprite.modulate.a = 0.72
+			"res://assets/backgrounds/core/mid.png":
+				# Dağınık çiçek parçaları duvarda yüzmesin. Zambaklar ön düzlemde kalır.
+				sprite.hide()
 			"res://assets/backgrounds/experiment/mid.png":
 				# Tavandan sarkan zincirler sol yarıda (x=30..146, y=51..233); tavana sabitle.
 				sprite.position.y = -50.0

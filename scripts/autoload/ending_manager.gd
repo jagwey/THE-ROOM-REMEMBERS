@@ -30,8 +30,8 @@ func has_both_shards() -> bool:
 
 func prep_status() -> Dictionary:
 	return {
-		"weight": PuzzleManager.is_solved(&"awakening_weight"),
-		"code": PuzzleManager.is_solved(&"awakening_memory_code"),
+		"weight": PuzzleManager.is_solved(&"awakening_corpse_plate") or PuzzleManager.is_solved(&"awakening_weight"),
+		"code": PuzzleManager.is_solved(&"awakening_passage_rings") or PuzzleManager.is_solved(&"awakening_memory_code"),
 		"echo": bool(GameState.player_progress_knowledge.get("echoes_seen", []).size() > 0),
 		"trusted": bool(GameState.player_progress_knowledge.get("trusted_keeper", false)),
 		"truth": bool(GameState.player_progress_knowledge.get("truth_seen", false)),
@@ -65,11 +65,14 @@ func reset_for_smoke() -> void:
 	current = Ending.NONE
 	last_ending = Ending.NONE
 	UiGate.set_ending(false)
+	## M-P0-04: yarım kalan FinalSequence coroutine'i iptal (freed sahneye add_child yok).
+	FinalSequence.abort_active()
 
 
 ## Tek final. FinalSequence sahneyi oynatır; bitince kilit açılır (return_to_title sahneyi zaten yeniler).
 func trigger(ending: Ending, fast: bool = false) -> void:
-	if _locked or ending == Ending.NONE:
+	## M-P0-04: ölüm animasyonu veya ele geçirme sırasında final başlamaz.
+	if _locked or ending == Ending.NONE or DeathManager.is_dying or CurseManager.possessing:
 		return
 	var generation := _generation
 	_locked = true

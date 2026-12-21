@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/encounter_zone.gd" id="enc"]
 [ext_resource type="Script" path="res://scripts/world/curse_cloud.gd" id="cloud"]
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
+[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="seal"]
 
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
@@ -17,7 +18,7 @@ region_id = &"decay"
 room_width = 1440.0
 bg_region = "decay"
 checkpoint = Vector2(120, 288)
-doors = [{"x": 40.0, "to": "decay_greenhouse", "spawn": "from_decay_shilda_wall"}, {"x": 1400.0, "to": "decay_garden", "spawn": "from_decay_shilda_wall", "req": "decay_shilda_wall_broken", "msg": "Koridor kapalı. Çatlak duvarı gölgenin darbesiyle yıkmalıyım."}]
+doors = [{"x": 40.0, "to": "decay_greenhouse", "spawn": "from_decay_shilda_wall"}, {"x": 1400.0, "to": "decay_garden", "spawn": "from_decay_shilda_wall", "req": "decay_shilda_wall_broken", "msg": "Koridor kapalı. O çatlak duvarı ancak silüetin darbesi yıkar."}]
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -32,7 +33,7 @@ wall_path = NodePath("../CrackedWall")
 position = Vector2(1000, 288.0)
 script = ExtResource("wall")
 wall_id = &"decay_shilda_wall"
-shortcut_flag = &"shortcut_decay_crypt"
+shortcut_flag = &""
 
 [node name="CurseCloud" type="Area2D" parent="Interactive"]
 position = Vector2(340, 300)
@@ -46,8 +47,8 @@ position = Vector2(190, 290)
 script = ExtResource("thorn")
 anchor_x = 340.0
 puzzle_hint = &"shilda_wall_cloud_thorn"
-solved_line = "Bulut cesedimi emdi. Koridor açık."
-body_line = "Bulutu yürüyerek geçersem lanet dolar. Burada ölürsem cesedim onu emer."
+solved_line = "Cesedim bulutu emdi. Koridor açık."
+body_line = "Bu bulutun içinden yürürsem lanet dolar. Burada ölürsem bulutu cesedim emer."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/WallThorn"]
 shape = SubResource("Interact")
@@ -60,4 +61,9 @@ texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.45
 dialogue_room = &"decay_shilda_wall"
 dialogue_set = &"wall_marks"
-repeat_line = "Noroi|Darbe gelince çatlak duvarın önünde durmalıyım; vuruş duvarı yıkar."
+repeat_line = "Noroi|Çatlak duvarın önünde bekleyip son anda çekilirsem darbe duvara gider."
+
+[node name="MemorySealPoint" type="Area2D" parent="Interactive"]
+position = Vector2(1180, 288)
+script = ExtResource("seal")
+room_id = &"decay_shilda_wall"

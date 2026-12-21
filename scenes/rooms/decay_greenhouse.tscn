@@ -25,7 +25,7 @@ room_width = 1280.0
 bg_region = "decay"
 checkpoint = Vector2(120, 288)
 default_spawn = Vector2(120, 288)
-doors = [{"x": 85.0, "to": "decay_weight", "spawn": "from_decay_greenhouse", "wall_recessed": true}, {"x": 1080.0, "to": "decay_shilda_wall", "spawn": "from_decay_greenhouse", "req": "decay_greenhouse", "wall_recessed": true, "msg": "Önce seradaki doğru saksıyı bulmalıyım."}]
+doors = [{"x": 85.0, "to": "decay_weight", "spawn": "from_decay_greenhouse", "wall_recessed": true}, {"x": 1080.0, "to": "decay_shilda_wall", "spawn": "from_decay_greenhouse", "req": "decay_greenhouse", "wall_recessed": true, "msg": "Kapı kilitli. Önce seradaki doğru saksıyı bulmalıyım."}]
 
 [node name="RoomArchitecture" type="Sprite2D" parent="."]
 z_index = -2
@@ -52,7 +52,7 @@ sprite_scale = 0.5
 dialogue_room = &"decay_greenhouse"
 dialogue_set = &"shared_seal"
 evidence_title = "Ortak Mühür"
-evidence_body = "Serada kara bir gölge üç saksıdan birinin başında diz çöküyor. O saksının dikeninde ölünce mühür açılır."
+evidence_body = "Serada kara bir silüet üç saksıdan birinin başında diz çöküyor. O saksının dikeninde ölürsem mühür açılıyor."
 evidence_section = "izler"
 
 [node name="PotB" type="Area2D" parent="Interactive"]
@@ -72,8 +72,8 @@ position = Vector2(644, 290)
 script = ExtResource("thorn")
 anchor_x = 620.0
 puzzle_hint = &"decay_greenhouse_pot"
-body_line = "Gölge tam bu saksının başında diz çöktü. Burada ölürsem mühür yanıt verir."
-solved_line = "Saksı yanıt verdi. Beden mührü basılı tutuyor."
+body_line = "Silüet bu saksının başında diz çökmüştü. Burada ölürsem mühür açılır."
+solved_line = "Mühür açıldı. Bedenim onu açık tutuyor."
 solve_on_death = PackedStringArray("decay_greenhouse_pot", "decay_greenhouse")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ThornB"]

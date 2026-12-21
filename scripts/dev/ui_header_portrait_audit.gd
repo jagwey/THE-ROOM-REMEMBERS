@@ -79,7 +79,8 @@ func _run() -> void:
 	var post_death_obj: String = gs.get_current_objective()
 	check(("Bedenin" in post_death_obj) and not ("Gölge" in post_death_obj) and not ("Shilda" in post_death_obj), "after first death, unnamed: body objective without 'Gölge' or 'Shilda' (K-02 / §4.3)")
 	gs.character_current_life_knowledge["room"] = &"mirrors_unbroken"
-	check(("siluet" in gs.get_current_objective()) and not ("Shilda" in gs.get_current_objective()) and not ("Gölge" in gs.get_current_objective()), "unnamed objective masks Shilda as siluet (K-02)")
+	var masked_obj: String = gs.get_current_objective()
+	check(("silüet" in masked_obj.to_lower()) and not ("Shilda" in masked_obj) and not ("Gölge" in masked_obj), "unnamed objective masks Shilda as silüet (K-02)")
 	gs.set_shilda_named(true)
 	check(gs.keeper_speaker_name() == "Shilda" and ("Shilda" in gs.get_current_objective()) and not ("Gölge" in gs.get_current_objective()), "named -> Shilda in speaker & objective")
 	gs.player_progress_knowledge["deaths"] = 0

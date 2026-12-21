@@ -6,7 +6,7 @@ extends CanvasLayer
 signal finished
 
 const CINEMATICS_DIR := "res://assets/cinematics"
-const GATE_SOURCE := &"cinematic_overlay"
+const GATE_SOURCE := &"cinematic_overlay"  ## Önek; her örnek kendi `cinematic_<id>` anahtarını kullanır.
 
 const COLOR_LETTERBOX := Color("#09060a")
 const COLOR_SCRIM := Color(0.035, 0.024, 0.039, 0.90)
@@ -23,7 +23,7 @@ const VIDEO_WATCHDOG_PAD_SEC := 0.85
 const FADE_IN_SEC := 0.20
 const FADE_OUT_SEC := 0.22
 const SKIP_FADE_OUT_SEC := 0.12
-const SKIP_GRACE_SEC := 0.18
+const SKIP_GRACE_SEC := 0.55
 const HEADLESS_SETTLE_SEC := 0.01
 
 const FONT_REG_PATH := "res://assets/fonts/PixeloidSans.ttf"
@@ -33,20 +33,20 @@ const SKIP_BTN_BASE_SIZE := 14
 ## 4 kanonik ara sahne ve 2 zamanlı Türkçe altyazı dizileri.
 const CUTSCENES := {
 	"cs01_awakening_rift": [
-		"Saat 03:14'te durmuş. Düştüğün yerde bedenin kalır...",
-		"Ve gölgedeki biri, her düşüşünü sessizce sayar.",
+		"Saat 03:14'te durmuş. Düştüğün yerde bedenin kalıyor.",
+		"Koridorun ucunda biri duruyor; her uyanışını izliyor.",
 	],
 	"cs02_shilda_garden": [
-		"Adım Shilda. Mühür beni sana saldırtıyor...",
-		"Ama her düştüğünde o kırmızı çiçeği bırakan da bendim.",
+		"Mühür yüzünden sana el kaldırıyorum. İstesem de duramıyorum.",
+		"Her düştüğünde yanına o kırmızı çiçeği koyan bendim.",
 	],
 	"cs03_subject_14": [
-		"1995... Denek 14. Kaybettiğin bir sesi geri almak için imzaladın.",
-		"Göğsündeki kıymık seni ölümden geri çekiyor — ama her seferinde unutturarak.",
+		"1995, Denek 14. O sesi bir daha duymak için imza attın.",
+		"Göğsündeki kıymık seni ölümden döndürüyor; bedeli her seferinde unutmak.",
 	],
 	"cs04_night_1927": [
-		"17 Haziran 1927, 03:14. Bu bir kaza değildi.",
-		"Kurucu X kapıyı dışarıdan kilitledi — ve arkasına bakmadan yürüdü.",
+		"17 Haziran 1927, saat 03:14. Klinikteki tüm saatler durdu.",
+		"Kapılar dışarıdan kilitlendi. Camın arkasında biri durup içeriyi izledi.",
 	],
 }
 
@@ -61,6 +61,10 @@ var _subtitle_index: int = -1
 var _closing: bool = false
 var _using_video: bool = false
 var _gate_locked: bool = false
+var _audio_ducked: bool = false
+var _gate_key: StringName = &""
+var _emitted_finished: bool = false
+var _completed: bool = false
 
 var _root_control: Control
 var _letterbox: ColorRect
@@ -74,6 +78,7 @@ var _skip_button: Button
 var _fade_curtain: ColorRect
 var _sub_tween: Tween
 var _ken_burns_tween: Tween
+var _fade_tween: Tween
 
 
 func _init() -> void:
@@ -93,21 +98,40 @@ static func play_once(tree: SceneTree, cutscene_id: String, force: bool = false)
 	if not force and has_seen(tree, cutscene_id):
 		return
 
-	mark_seen(tree, cutscene_id)
-
 	if is_headless_or_test():
 		await tree.create_timer(HEADLESS_SETTLE_SEC, true, false, true).timeout
+		## Görülme bayrağı ancak sahne gerçekten bittikten sonra yazılır (D2a-08).
+		mark_seen(tree, cutscene_id)
 		return
 
-	if is_instance_valid(_active_overlay) and not _active_overlay.is_queued_for_deletion():
+	## Eşzamanlı çağrılar sırayla oynar: biri kapanırken bekleyen ikinci çağrı yenisini açabilir,
+	## bu yüzden `if` değil `while` (M-P1-05).
+	while is_playing():
 		await _active_overlay.finished
+	if not force and has_seen(tree, cutscene_id):
+		return
 
 	var overlay := new()
 	overlay._configure(cutscene_id)
 	_active_overlay = overlay
 	var host: Node = tree.current_scene if is_instance_valid(tree.current_scene) else tree.root
 	host.add_child(overlay)
-	await overlay.finished
+	if not overlay._emitted_finished:
+		await overlay.finished
+
+
+## Şu an ekranda kapanmamış bir sinematik var mı?
+static func is_playing() -> bool:
+	if not is_instance_valid(_active_overlay):
+		return false
+	if _active_overlay.is_queued_for_deletion():
+		return false
+	return not bool(_active_overlay.get("_emitted_finished"))
+
+
+## Etkin (kapanmamış) sinematik örneği; yoksa null.
+static func get_active_overlay() -> CanvasLayer:
+	return _active_overlay if is_playing() else null
 
 
 static func flag_name(cutscene_id: String) -> StringName:
@@ -164,17 +188,129 @@ func _configure(cutscene_id: String) -> void:
 
 
 func _ready() -> void:
+	_gate_key = StringName("cinematic_%d" % get_instance_id())
 	_lock_gate()
+	_duck_audio()
 	_build_ui()
+	_apply_safe_area()
+	_connect_interrupts()
 	_start_media()
 	_set_subtitle_index(0, false)
 	_play_fade_in()
 
 
 func _exit_tree() -> void:
+	## Sahne değişimi / dış queue_free: bekleyen coroutine askıda kalmasın (M-P1-05).
+	_disconnect_interrupts()
+	_kill_tweens()
+	_unduck_audio()
 	_release_gate()
 	if _active_overlay == self:
 		_active_overlay = null
+	_emit_finished_once()
+
+
+func _emit_finished_once() -> void:
+	if _emitted_finished:
+		return
+	_emitted_finished = true
+	if _active_overlay == self:
+		_active_overlay = null
+	finished.emit()
+
+
+func _kill_tweens() -> void:
+	for tw in [_sub_tween, _ken_burns_tween, _fade_tween]:
+		if tw != null and (tw as Tween).is_valid():
+			(tw as Tween).kill()
+
+
+## Android geri jesti atlama sayılır; ölüm / ele geçirilme sinematiği temiz biçimde keser.
+func _connect_interrupts() -> void:
+	var tree := get_tree()
+	if tree != null and tree.root != null and not tree.root.go_back_requested.is_connected(_on_go_back_requested):
+		tree.root.go_back_requested.connect(_on_go_back_requested)
+	var dm := _get_autoload(tree, "DeathManager")
+	if dm != null and dm.has_signal(&"death_started") and not dm.is_connected(&"death_started", _on_interrupt_death):
+		dm.connect(&"death_started", _on_interrupt_death)
+	var cm := _get_autoload(tree, "CurseManager")
+	if cm != null and cm.has_signal(&"possession_started") and not cm.is_connected(&"possession_started", _on_interrupt_possession):
+		cm.connect(&"possession_started", _on_interrupt_possession)
+
+
+func _disconnect_interrupts() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	if tree.root != null and tree.root.go_back_requested.is_connected(_on_go_back_requested):
+		tree.root.go_back_requested.disconnect(_on_go_back_requested)
+	var dm := _get_autoload(tree, "DeathManager")
+	if dm != null and dm.is_connected(&"death_started", _on_interrupt_death):
+		dm.disconnect(&"death_started", _on_interrupt_death)
+	var cm := _get_autoload(tree, "CurseManager")
+	if cm != null and cm.is_connected(&"possession_started", _on_interrupt_possession):
+		cm.disconnect(&"possession_started", _on_interrupt_possession)
+
+
+func _on_go_back_requested() -> void:
+	if _closing or _elapsed < SKIP_GRACE_SEC:
+		return
+	_finish(true)
+
+
+func _on_interrupt_death(_reason: Variant = null) -> void:
+	_abort()
+
+
+func _on_interrupt_possession(_a: Variant = null, _b: Variant = null) -> void:
+	_abort()
+
+
+## Kesinti: fade beklemeden kapat; görülme bayrağı yazılmaz (sahne tamamlanmadı).
+func _abort() -> void:
+	if _emitted_finished:
+		return
+	_closing = true
+	_kill_tweens()
+	if _skip_button != null:
+		_skip_button.disabled = true
+	if _video_player != null and _video_player.is_playing():
+		_video_player.stop()
+	_unduck_audio()
+	_release_gate()
+	_emit_finished_once()
+	queue_free()
+
+
+## Çentik / jest çubuğu güvenli alanı: kök kontrolü güvenli dikdörtgene daralt.
+func _apply_safe_area() -> void:
+	if _root_control == null:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var safe := DisplayServer.get_display_safe_area()
+	var screen := DisplayServer.screen_get_size()
+	if safe.size.x <= 0 or safe.size.y <= 0 or screen.x <= 0 or screen.y <= 0:
+		return
+	var vis := vp.get_visible_rect().size
+	var sx := vis.x / float(screen.x)
+	var sy := vis.y / float(screen.y)
+	var left := maxf(0.0, float(safe.position.x) * sx)
+	var top := maxf(0.0, float(safe.position.y) * sy)
+	var right := maxf(0.0, float(screen.x - safe.end.x) * sx)
+	var bottom := maxf(0.0, float(screen.y - safe.end.y) * sy)
+	## Yalnız altyazı bandı ve Geç düğmesi içeri alınır; letterbox tam ekran kalır.
+	if _scrim_band != null:
+		_scrim_band.offset_top -= bottom
+		_scrim_band.offset_bottom -= bottom
+	if _skip_button != null:
+		_skip_button.offset_left -= right
+		_skip_button.offset_right -= right
+		_skip_button.offset_top += top
+		_skip_button.offset_bottom += top
+	if left > 0.0 and _scrim_band != null:
+		_scrim_band.offset_left = maxf(_scrim_band.offset_left, -vis.x * 0.5 + left + 8.0)
 
 
 func _process(delta: float) -> void:
@@ -196,6 +332,11 @@ func _input(event: InputEvent) -> void:
 	if _closing or not is_inside_tree():
 		return
 	if _elapsed < SKIP_GRACE_SEC:
+		## Grace sırasında olay alttaki oyuna sızmasın.
+		if _is_skip_event(event):
+			var gvp := get_viewport()
+			if gvp != null:
+				gvp.set_input_as_handled()
 		return
 	if _is_skip_event(event):
 		var vp := get_viewport()
@@ -319,6 +460,7 @@ func _build_ui() -> void:
 	_scrim_band.offset_top = -72.0
 	_scrim_band.offset_bottom = -10.0
 	_scrim_band.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_scrim_band.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_scrim_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var scrim_style := StyleBoxFlat.new()
@@ -363,7 +505,7 @@ func _build_ui() -> void:
 	_skip_button.custom_minimum_size = Vector2(68.0, 30.0)
 	_skip_button.focus_mode = Control.FOCUS_NONE
 	_style_skip_button(_skip_button)
-	_skip_button.pressed.connect(func() -> void: _finish(true))
+	_skip_button.pressed.connect(_on_skip_pressed)
 	_root_control.add_child(_skip_button)
 
 	## Yumuşak giriş/çıkış karartma perdesi.
@@ -519,11 +661,20 @@ func _set_subtitle_index(idx: int, animate: bool) -> void:
 	_sub_tween.tween_property(_subtitle_label, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+func _on_skip_pressed() -> void:
+	if _closing or _elapsed < SKIP_GRACE_SEC:
+		return
+	_finish(true)
+
+
 func _play_fade_in() -> void:
 	if _fade_curtain == null:
 		return
 	_fade_curtain.modulate.a = 1.0
-	var tw := create_tween()
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = create_tween()
+	var tw := _fade_tween
 	tw.tween_property(_fade_curtain, "modulate:a", 0.0, FADE_IN_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
@@ -536,25 +687,46 @@ func _finish(skipped: bool) -> void:
 	if _closing:
 		return
 	_closing = true
-	if _sub_tween and _sub_tween.is_valid():
-		_sub_tween.kill()
-	if _ken_burns_tween and _ken_burns_tween.is_valid():
-		_ken_burns_tween.kill()
+	_kill_tweens()
 	if _skip_button != null:
 		_skip_button.disabled = true
+	## Tamamlandı ya da oyuncu atladı → artık görülmüş sayılır (D2a-08).
+	_completed = true
+	mark_seen(get_tree(), _cutscene_id)
 
 	var out_dur := SKIP_FADE_OUT_SEC if skipped else FADE_OUT_SEC
 	if _fade_curtain != null and is_inside_tree():
-		var tw := create_tween()
-		tw.tween_property(_fade_curtain, "modulate:a", 1.0, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await tw.finished
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(_fade_curtain, "modulate:a", 1.0, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await _fade_tween.finished
+	if _emitted_finished or not is_inside_tree():
+		return
 
 	if _video_player != null and _video_player.is_playing():
 		_video_player.stop()
 
+	_unduck_audio()
 	_release_gate()
-	finished.emit()
+	_emit_finished_once()
 	queue_free()
+
+
+func _duck_audio() -> void:
+	if _audio_ducked:
+		return
+	var am := _get_autoload(get_tree(), "AudioManager")
+	if am != null and am.has_method("set_cinematic_duck"):
+		am.call("set_cinematic_duck", true)
+		_audio_ducked = true
+
+
+func _unduck_audio() -> void:
+	if not _audio_ducked:
+		return
+	_audio_ducked = false
+	var am := _get_autoload(get_tree(), "AudioManager")
+	if am != null and am.has_method("set_cinematic_duck"):
+		am.call("set_cinematic_duck", false)
 
 
 func _lock_gate() -> void:
@@ -563,7 +735,7 @@ func _lock_gate() -> void:
 	var gate := _get_autoload(get_tree(), "UiGate")
 	if gate != null:
 		if gate.has_method("push_cutscene"):
-			gate.call("push_cutscene", GATE_SOURCE)
+			gate.call("push_cutscene", _gate_source_key())
 			_gate_locked = true
 		elif gate.has_method("set_ending"):
 			gate.call("set_ending", true)
@@ -578,6 +750,12 @@ func _release_gate() -> void:
 	var gate := _get_autoload(tree, "UiGate")
 	if gate != null:
 		if gate.has_method("pop_cutscene"):
-			gate.call("pop_cutscene", GATE_SOURCE)
+			gate.call("pop_cutscene", _gate_source_key())
 		elif gate.has_method("set_ending"):
 			gate.call("set_ending", false)
+
+
+func _gate_source_key() -> StringName:
+	if _gate_key == &"":
+		_gate_key = StringName("cinematic_%d" % get_instance_id())
+	return _gate_key

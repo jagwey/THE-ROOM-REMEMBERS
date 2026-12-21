@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/mid.png" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/room_root.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/world/echo_altar.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/world/memory_seal_point.gd" id="seal"]
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
@@ -116,8 +117,8 @@ monitorable = true
 script = ExtResource("6")
 puzzle_id = &"experiment_circuit"
 intro_speaker = "Shilda"
-intro_text = "Yankı Sunağı: dokun, plakada bekle; yankın sekiz saniye yerini tutar, kristale koş."
-solved_text = "İki devre birleşti; yetki odasının kapısı açıldı."
+intro_text = "Plakada biraz bekle. Sen kola koşarken yankın orada kalır."
+solved_text = "Devre kapandı. Yetki odasının kapısı açıldı."
 switch_kinds = PackedStringArray("plate", "lever")
 switch_positions = PackedVector2Array(-200, 32, 280, 0)
 
@@ -127,6 +128,11 @@ shape = SubResource("Interact")
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/CircuitBeat"]
 texture_filter = 0
 centered = true
+
+[node name="MemorySealPoint" type="Area2D" parent="Interactive"]
+position = Vector2(610, 288)
+script = ExtResource("seal")
+room_id = &"experiment_circuit"
 
 [node name="Corpse" type="Node2D" parent="." groups=["corpses_root"]]
 

@@ -65,7 +65,8 @@ class Dial extends Area2D:
 
 
 func _ready() -> void:
-	RoomManager.room_changed.connect(_heal_also_solve.unbind(2))
+	if not RoomManager.room_changed.is_connected(_on_room_changed):
+		RoomManager.room_changed.connect(_on_room_changed)
 	_values.resize(targets.size())
 	_values.fill(12)
 	var half := float(targets.size() - 1) * 0.5
@@ -117,6 +118,15 @@ func _ready() -> void:
 	sync_from_state()
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(RoomManager) and RoomManager.room_changed.is_connected(_on_room_changed):
+		RoomManager.room_changed.disconnect(_on_room_changed)
+
+
+func _on_room_changed(_from: StringName, _to: StringName) -> void:
+	_heal_also_solve()
+
+
 func sync_from_state() -> void:
 	var solved := PuzzleManager.is_solved(puzzle_id)
 	if SaveManager.applying_save or solved != _solved:
@@ -135,8 +145,16 @@ func _heal_also_solve() -> void:
 	if not PuzzleManager.is_solved(puzzle_id):
 		return
 	for id in also_solve:
-		if not PuzzleManager.is_solved(StringName(id)):
-			PuzzleManager.mark_solved(StringName(id))
+		var sid := StringName(id)
+		if PuzzleManager.is_solved(sid):
+			continue
+		if SaveManager.applying_save:
+			var pz: Variant = GameState.world_memory_state.get("puzzles", {})
+			if pz is Dictionary:
+				(pz as Dictionary)[String(sid)] = true
+			PuzzleManager.solved[String(sid)] = true
+		else:
+			PuzzleManager.mark_solved(sid)
 
 
 func values() -> PackedInt32Array:
@@ -163,10 +181,10 @@ func end_trial() -> void:
 
 
 func is_dial_aligned(index: int) -> bool:
-	if _solved:
-		return true
 	if _trial_index >= 0 or index < 0 or index >= _values.size() or index >= targets.size():
 		return false
+	if _solved:
+		return true
 	return _values[index] == targets[index]
 
 

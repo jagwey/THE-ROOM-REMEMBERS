@@ -220,9 +220,12 @@ func _finish() -> void:
 
 
 func _chain_ending() -> void:
+	## M-P0-04: ölüm / Lanet 100 ele geçirme DialogueManager.clear() → dialogue_finished(false) yayar;
+	## iptal edilen bitiş satırı finali başlatmaz.
+	var ok: bool = true
 	if DialogueManager.is_open:
-		await DialogueManager.dialogue_finished
-	if not is_inside_tree():
+		ok = await DialogueManager.dialogue_finished
+	if not ok or not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
 		return
 	if RoomManager.get_active_room_id() != &"core":
 		return

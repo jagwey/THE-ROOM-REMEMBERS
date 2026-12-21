@@ -7,6 +7,8 @@ extends Area2D
 @export var refusal_line: String = ""
 @export var hint_line: String = "Çizgiyi yürüyerek geçemem; Gölge Atılması ile içinden atılmalıyım."
 
+const VEIL := preload("res://assets/props/curse_barrier.png")
+
 var _t: float = 0.0
 var _warned: bool = false
 
@@ -24,6 +26,8 @@ func _ready() -> void:
 	cs.position = Vector2(0, -height * 0.5)
 	add_child(cs)
 	z_index = 3
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	body_entered.connect(_on_enter)
 	body_exited.connect(func(b: Node): if b.is_in_group("player"): _warned = false)
 
@@ -47,13 +51,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var open := is_open()
-	for i in 7:
-		var x := sin(_t * 2.0 + float(i)) * 6.0
-		var a := 0.35 + 0.25 * sin(_t * 3.0 + float(i) * 0.7)
-		if open:
-			a *= 0.22
-		draw_line(Vector2(x - 8.0 + float(i) * 2.6, 0), Vector2(-x + float(i) * 2.0 - 6.0, -height), Color(0.85, 0.1, 0.25, a), 2.0)
+	var alpha := 0.12 if is_open() else 0.89 + 0.11 * sin(_t * 3.9)
+	var rect := Rect2(-8, -roundf(height), 16, roundf(height))
+	draw_texture_rect(VEIL, rect, true, Color(Color.WHITE, alpha))
 
 
 func _on_enter(b: Node) -> void:

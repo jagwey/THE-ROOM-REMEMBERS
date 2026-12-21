@@ -14,6 +14,9 @@ const XFADE_SEC := 1.5
 ## yalnız bölge parçası kısılır (duck), katman kısılmaz. Müzik sürgüsü/sessiz Music'te ikisine birden etki eder.
 const MUSIC_BED_BUS := "MusicBed"
 const MUSIC_DB := -9.0
+const CINEMATIC_DUCK_DB := -6.0
+const CINEMATIC_DUCK_IN_SEC := 0.25
+const CINEMATIC_DUCK_OUT_SEC := 0.35
 const COMBAT_POLL_SEC := 0.4
 const AMB_DB := -7.0
 const FOOT_INTERVAL := 0.28
@@ -87,6 +90,7 @@ var _combat_player: AudioStreamPlayer
 var _combat_tween: Tween
 var _duck_tween: Tween
 var _bed_duck_db: float = 0.0
+var _cinematic_duck: bool = false
 
 
 func _ready() -> void:
@@ -243,7 +247,7 @@ func _update_combat_music(delta: float) -> void:
 	if _combat_poll > 0.0:
 		return
 	_combat_poll = COMBAT_POLL_SEC
-	if _title_mode or _finale_music or _region == &"":
+	if _title_mode or _finale_music or _cinematic_duck or _region == &"":
 		return
 	var engaged := false
 	for e in get_tree().get_nodes_in_group("soul_enemy"):
@@ -291,7 +295,36 @@ func _stop_combat_layer(fade_sec: float) -> void:
 	else:
 		_combat_player.stop()
 		_combat_player.volume_db = -80.0
-	_set_bed_duck(0.0, fade_sec)
+	_set_bed_duck(_target_bed_duck_db(), fade_sec)
+
+
+func _target_bed_duck_db() -> float:
+	if _cinematic_duck:
+		return CINEMATIC_DUCK_DB
+	if _combat_music:
+		return MusicMap.combat_duck_db(String(_region))
+	return 0.0
+
+
+## Sinematik ducking (M-P2-11): MusicBed'i -6 dB kıs, çatışma ve lanet katmanlarını yumuşakça bastır;
+## bitişte eski seviyeye dön.
+func set_cinematic_duck(active: bool) -> void:
+	if _cinematic_duck == active:
+		return
+	_cinematic_duck = active
+	if not _enabled or _shutting_down:
+		return
+	if active:
+		if _combat_music:
+			_stop_combat_layer(CINEMATIC_DUCK_IN_SEC)
+		else:
+			_set_bed_duck(CINEMATIC_DUCK_DB, CINEMATIC_DUCK_IN_SEC)
+	else:
+		_set_bed_duck(_target_bed_duck_db(), CINEMATIC_DUCK_OUT_SEC)
+
+
+func is_cinematic_ducked() -> bool:
+	return _cinematic_duck
 
 
 ## Bölge müziği alt veri yolunu (MusicBed) kısar/açar; çapraz geçiş tween'leriyle çakışmaz.
@@ -335,6 +368,7 @@ func enter_title_mode() -> void:
 	if not _enabled or _shutting_down:
 		return
 	_title_mode = true
+	_cinematic_duck = false
 	_typing = false
 	_stop_short_sounds()
 	_curse_db = -80.0
@@ -828,7 +862,8 @@ func _update_curse_layer(delta: float) -> void:
 		if _curse_player != null and _curse_player.playing:
 			_curse_player.stop()
 		return
-	_curse_db = move_toward(_curse_db, _curse_target_db, 40.0 * delta)
+	var effective_target := -80.0 if _cinematic_duck else _curse_target_db
+	_curse_db = move_toward(_curse_db, effective_target, 40.0 * delta)
 	if _curse_db > -70.0 and _streams.has("curse"):
 		if not _curse_player.playing:
 			_curse_player.stream = _streams["curse"]
@@ -946,8 +981,17 @@ func shutdown_for_quit() -> void:
 	_typing = false
 	_curse_target_db = -80.0
 	_curse_db = -80.0
+	_combat_music = false
+	_cinematic_duck = false
 	if not _enabled:
 		return
+	## Çatışma katmanı ve ducking tween'leri de durmalı (çıkışta combat_layer sızıntısı, M-P1-06).
+	if _combat_tween != null and _combat_tween.is_valid():
+		_combat_tween.kill()
+	_combat_tween = null
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = null
 	for kind in _chan:
 		var ch: Dictionary = _chan[kind]
 		var tw: Tween = ch.get("tween")
@@ -959,6 +1003,7 @@ func shutdown_for_quit() -> void:
 	players.append_array(_sfx_players)
 	players.append(_stinger_player)
 	players.append(_curse_player)
+	players.append(_combat_player)
 	for kind in _chan:
 		for p in (_chan[kind]["players"] as Array):
 			players.append(p)

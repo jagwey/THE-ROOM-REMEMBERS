@@ -45,12 +45,6 @@ func _ready() -> void:
 		var rect := (cs.shape as RectangleShape2D).duplicate() as RectangleShape2D
 		rect.size = Vector2(maxf(rect.size.x, 48.0), maxf(rect.size.y, 28.0))
 		cs.shape = rect
-	## v1.0 öncesi kayıtlar: oyuncu Çürüme bölgesine geçmişse mühür odası plakası çözülmüş sayılır.
-	if puzzle_id == &"awakening_seal_weight" and not PuzzleManager.is_solved(puzzle_id):
-		for r in GameState.player_progress_knowledge.get("rooms_visited", []):
-			if String(r).begins_with("decay"):
-				PuzzleManager.mark_solved(puzzle_id)
-				break
 	call_deferred("_recompute")
 
 

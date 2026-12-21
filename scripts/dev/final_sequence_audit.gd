@@ -170,7 +170,7 @@ func _check_canon_final() -> void:
 	var src := "\n".join(code_lines)
 	check(src.contains("Çekirdek kıymığı"), "canon final: X Çekirdek kıymığı line present")
 	check(src.contains("göğsündeki kıymık gitti") and src.contains("O zaman onları bulacağız. Birlikte."), "canon final: together closing present")
-	check(src.contains("Göğsümdeki sıcaklık gitti") and src.contains("Kalkıyorum. Onu bulacağım."), "canon final: apart closing present")
+	check(src.contains("Göğsümdeki sıcaklık gitti") and src.contains("Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."), "canon final: apart closing present")
 	var watched_count := RegEx.create_from_string(r"(?i)bırakmadım,\s*izledim").search_all(src).size()
 	check(watched_count == 1, "canon final: 'bırakmadım, izledim' appears exactly once", watched_count)
 	check(src.contains("Hepsini getirdin.") and not src.contains("Hepsini getirmedin.") and src.contains("kapı aralık"), "canon final (Paket B): _souls_verdict neutral, no 'Hepsini getirmedin' blame")

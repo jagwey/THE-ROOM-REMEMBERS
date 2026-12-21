@@ -8,8 +8,10 @@
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
 [ext_resource type="Texture2D" path="res://assets/layers/column.png" id="w3d_0"]
 [ext_resource type="Texture2D" path="res://assets/layers/chains.png" id="w3d_1"]
-[ext_resource type="Texture2D" path="res://assets/layers/core_crystal.png" id="w3d_2"]
 [ext_resource type="Texture2D" path="res://assets/props/candles.png" id="w3d_3"]
+
+[sub_resource type="GDScript" id="VaultDustScript"]
+script/source = "extends \"res://scripts/world/lore_point.gd\"\n\nfunc _play_vault_dust() -> void:\n\tif dialogue_set == &\"\":\n\t\treturn\n\tvar seen: Array = GameState.player_progress_knowledge.get(\"lore_seen\", [])\n\tif seen.has(\"vault_dust\"):\n\t\treturn\n\t_busy = true\n\tvar spoken: Array = DialogueData.get_set(dialogue_room if dialogue_room != &\"\" else &\"core_memory_vault\", dialogue_set)\n\tfor line in spoken:\n\t\tDialogueManager.say(String(line[0]), String(line[1]))\n\tvar ok: bool = (await DialogueManager.dialogue_finished) if DialogueManager.is_open else true\n\t_busy = false\n\tif ok and is_inside_tree() and not DeathManager.is_dying and not CurseManager.possessing:\n\t\tseen = GameState.player_progress_knowledge.get(\"lore_seen\", [])\n\t\tif not seen.has(\"vault_dust\"):\n\t\t\tseen.append(\"vault_dust\")\n\t\t\tGameState.player_progress_knowledge[\"lore_seen\"] = seen\n\t\trecord_evidence(\"ev_vault_dust\", \"Kasa Demirindeki İzler\", \"Kasanın demirinde iki el izi var; fotoğrafın arkasında benim yazım: «Sesini kaybetmeyeceğim.»\", \"izler\")\n\t\tSaveManager.save_game()\n\nfunc on_interact(by: Node) -> void:\n\tif _busy:\n\t\treturn\n\tif requires_puzzle != &\"\" and not PuzzleManager.is_solved(requires_puzzle):\n\t\tawait super.on_interact(by)\n\t\treturn\n\tif not _done():\n\t\tvar saved_set := dialogue_set\n\t\tdialogue_set = &\"\"\n\t\tawait super.on_interact(by)\n\t\tdialogue_set = saved_set\n\t\tif is_inside_tree() and _done() and not DeathManager.is_dying and not CurseManager.possessing:\n\t\t\tawait _play_vault_dust()\n\t\treturn\n\tvar seen: Array = GameState.player_progress_knowledge.get(\"lore_seen\", [])\n\tif not seen.has(\"vault_dust\") and dialogue_set != &\"\":\n\t\tawait _play_vault_dust()\n\t\treturn\n\tawait super.on_interact(by)\n"
 
 [node name="CoreMemoryVault" type="Node2D"]
 script = ExtResource("room")
@@ -37,26 +39,19 @@ z_index = -1
 
 [node name="VaultPillarL" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(130, 236)
+position = Vector2(80, 236)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("w3d_0")
 
 [node name="VaultChains" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(300, 37)
+position = Vector2(825, 37)
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("w3d_1")
 
-[node name="VaultCrystal" type="Sprite2D" parent="Decor"]
-texture_filter = 0
-position = Vector2(440, 258)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("w3d_2")
-modulate = Color(1, 0.85, 0.9, 0.8)
-
 [node name="VaultCandles" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(570, 271)
+position = Vector2(520, 271)
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("w3d_3")
 
@@ -73,15 +68,15 @@ flip_h = true
 script = ExtResource("shrine")
 puzzle_id = &"core_vault_order"
 order = PackedStringArray("1927", "1995", "son")
-fail_line = "Kasa susuyor. Sıra yanlış."
+fail_line = "Kasa açılmadı. Sıra yanlış."
 penalize_wrong = false
-success_line = "Denek 14 dosyası açık. Kapanış koşulu belirtilmemiş — kapanışı ben yazacağım."
+success_line = "Kasa açıldı. Denek 14 dosyası hâlâ açık görünüyor."
 evidence_id = "ev_last_record_35a"
 evidence_title = "Son Kayıt"
 evidence_body = "Denek 14 dosyası açık. Kapanış koşulu: belirtilmemiş."
 
 [node name="Year1927" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(280.0, 288.0)
+position = Vector2(600.0, 288.0)
 script = ExtResource("step")
 step_id = "1927"
 label = "1927"
@@ -90,7 +85,7 @@ sprite_scale = 0.28
 tint = Color(0.55, 0.65, 0.85, 1)
 
 [node name="Year1995" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(440.0, 288.0)
+position = Vector2(280.0, 288.0)
 script = ExtResource("step")
 step_id = "1995"
 label = "1995"
@@ -99,7 +94,7 @@ sprite_scale = 0.34
 tint = Color(0.72, 0.78, 1, 1)
 
 [node name="YearSon" type="Area2D" parent="Interactive/VaultShrine"]
-position = Vector2(600.0, 288.0)
+position = Vector2(440.0, 288.0)
 script = ExtResource("step")
 step_id = "son"
 label = "Son kayıt"
@@ -109,15 +104,18 @@ tint = Color(0.9, 0.35, 0.42, 1)
 
 [node name="Vault" type="Area2D" parent="Interactive"]
 position = Vector2(760.0, 288.0)
-script = ExtResource("lore")
+script = SubResource("VaultDustScript")
 lore_id = &"memory_vault"
 texture_path = "res://assets/layers/core_crystal.png"
 sprite_scale = 0.4
+dialogue_room = &"core_memory_vault"
+dialogue_set = &"vault_dust"
 requires_puzzle = &"core_vault_order"
-locked_lines = PackedStringArray("Noroi|Kasa kapalı. Önce üç tarih sütununu sırayla uyandırmalıyım.")
-lines = PackedStringArray("Kayıt|Denek 14 dosyası açık. Kapanış koşulu: belirtilmemiş.", "Kayıt|Denek 14, kabul gecesi. Kapı dışarıdan kapandı.", "Kayıt|Ruhu emilmedi. Çekirdek bunu kaydetti ve sustu.", "Kayıt|Shilda ona bir çiçek bıraktı. Kimse emretmedi.", "Noroi|O gece beni unutmayan tek kişi Shilda'ydı. Kapanışı ben yazacağım.")
+locked_lines = PackedStringArray("Noroi|Kasa kilitli. Önce üç tarih sütununu sırayla açmam gerek.")
+lines = PackedStringArray("Kayıt|Denek 14 dosyası açık. Kapanış koşulu: belirtilmemiş.", "Kayıt|Denek 14, 1995 kabul gecesi. Kapı dışarıdan kilitlendi.", "Kayıt|Emilim gerçekleşmedi. Çekirdek kaydı açık bıraktı.", "Kayıt|Araştırma Yardımcısı S., eşiğe bir çiçek bıraktı. Görev dışı.", "Noroi|O gece beni orada yalnız bırakmayan tek kişi oydu. Artık bu dosya kapanacak.")
+repeat_line = "Noroi|Fotoğrafın arkasında benim yazım var: «Sesini kaybetmeyeceğim.»"
 evidence_title = "Hafıza Kasası"
-evidence_body = "Çekirdek yuttuğu anıları burada saklıyor. Denek 14 dosyası açık; kabul gecesinde uyanmadı, kapı dışarıdan kapandı. Shilda ona bir çiçek bıraktı."
+evidence_body = "Denek 14 dosyası hâlâ açık. 1995 kabul gecesi kapı dışarıdan kilitlendi; o gece eşiğe çiçeği Shilda bıraktı."
 evidence_section = "izler"
 set_progress_key = "truth_seen"
 focus_zoom = true

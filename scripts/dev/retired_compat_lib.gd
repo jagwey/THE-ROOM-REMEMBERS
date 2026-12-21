@@ -111,8 +111,53 @@ func check_old_save(rid: String, extra_puzzles: Array = [], extra_progress: Dict
 	check(String(rm.get_active_room_id()) == to, "old save %s active room %s (%s)" % [rid, to, rm.get_active_room_id()])
 	var vis: Variant = gs.player_progress_knowledge.get("rooms_visited", [])
 	check(vis is Array and not (vis as Array).has(rid), "old save rooms_visited no longer lists %s" % rid)
+	var bounds: Rect2 = rm.get_room_bounds(StringName(to))
+	var cp: Variant = glife.get("checkpoint", null)
+	check(cp is Vector2 and bounds.has_area() and bounds.has_point(cp as Vector2), "old save %s checkpoint inside %s bounds (%s)" % [rid, to, str(cp)])
+	var retired_world := false
+	for c in gs.world_memory_state.get("corpses", []):
+		if c is Dictionary and rm.is_retired_room(str((c as Dictionary).get("room", ""))):
+			retired_world = true
+	for t in gs.world_memory_state.get("traces", []):
+		if t is Dictionary and rm.is_retired_room(str((t as Dictionary).get("room", ""))):
+			retired_world = true
+	check(not retired_world, "old save %s leaves no retired corpses/traces" % rid)
 	node("DialogueManager").clear()
 	node("UiGate").set_story(false)
+
+
+## Gerçek disk JSON committed save + Lanet 100 _reload_committed() göç doğrulaması (M-P2-12).
+func check_old_save_disk_possession(rid: String, bad_pos := Vector2(2400.0, 288.0)) -> void:
+	var sm := node("SaveManager")
+	var rm := node("RoomManager")
+	var gs := node("GameState")
+	var curse := node("CurseManager")
+	var data: Dictionary = sm._build_data().duplicate(true)
+	var life: Dictionary = data["character_current_life_knowledge"]
+	life["room"] = rid
+	life["checkpoint_room"] = rid
+	life["checkpoint"] = [bad_pos.x, bad_pos.y]
+	life["spawn_id"] = "checkpoint"
+	data["version"] = int(sm.SAVE_VERSION)
+	var abs_save := ProjectSettings.globalize_path(String(sm.SAVE_PATH))
+	DirAccess.make_dir_recursive_absolute(abs_save.get_base_dir())
+	var f := FileAccess.open(sm.SAVE_PATH, FileAccess.WRITE)
+	check(f != null, "disk committed save open for %s" % rid)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data))
+	f.close()
+	var deaths_before: int = int(gs.player_progress_knowledge.get("deaths", 0))
+	curse._reload_committed()
+	await tree.physics_frame
+	await tree.physics_frame
+	var to := String(rm.resolve_room_id(StringName(rid)))
+	var player := tree.current_scene.get_node_or_null("Player") as Node2D
+	var bounds: Rect2 = rm.get_room_bounds(StringName(to))
+	var in_bounds := player != null and bounds.has_area() and bounds.has_point(player.global_position)
+	check(String(rm.get_active_room_id()) == to, "disk _reload_committed(%s) -> %s (%s)" % [rid, to, rm.get_active_room_id()])
+	check(in_bounds, "disk _reload_committed(%s) player inside %s bounds (%s)" % [rid, to, str(player.global_position if player else Vector2.ZERO)])
+	check(int(gs.player_progress_knowledge.get("deaths", 0)) == deaths_before, "disk _reload_committed(%s) causes 0 extra deaths" % rid)
 
 
 ## Aktif 31 odada (çalışma anı düğümleri dahil) grup / betik / ad öneki eşleşen düğüm yok.

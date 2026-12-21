@@ -26,9 +26,15 @@ var dash_cooldown := 0.0:
 			queue_redraw()
 
 var held: bool = false
+# Dolum ve basış rengi tek yerde birleşir, çocuk halkalar HDR rengi devralmaz.
+var charge_tint := Color.WHITE:
+	set(value):
+		charge_tint = value
+		_update_tint()
 var _glow: float = 0.0:
 	set(v):
 		_glow = v
+		_update_tint()
 		queue_redraw()
 var _tween: Tween
 
@@ -43,6 +49,10 @@ func _ready() -> void:
 		texture_normal = GLYPHS[glyph]
 	resized.connect(_update_pivot)
 	_update_pivot()
+
+
+func _update_tint() -> void:
+	self_modulate = charge_tint if charge_tint != Color.WHITE else Color.WHITE.lerp(Color(1.22, 1.15, 1.14), _glow)
 
 
 func _update_pivot() -> void:
@@ -65,7 +75,6 @@ func set_held(v: bool) -> void:
 		_tween.kill()
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "scale", Vector2(0.88, 0.88) if v else Vector2.ONE, 0.07 if v else 0.12)
-	_tween.tween_property(self, "self_modulate", Color(1.22, 1.15, 1.14, 1.0) if v else Color.WHITE, 0.07 if v else 0.14)
 	_tween.tween_property(self, "_glow", 1.0 if v else 0.0, 0.07 if v else 0.2)
 
 

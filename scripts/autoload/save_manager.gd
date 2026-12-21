@@ -16,6 +16,7 @@ var fresh_start_pending: bool = false
 var _fell_back: bool = false
 var applying_save := false
 var _pending_resume := false
+var _pending_retired_commit_sync := false
 
 var _new_progress: Dictionary
 var _new_world: Dictionary
@@ -76,6 +77,8 @@ func resume_path() -> String:
 
 func reset_all_runtime_state() -> void:
 	fresh_start_pending = false
+	_pending_retired_commit_sync = false
+	RoomManager.cancel_travel()
 	EchoManager._play_gen += 1
 	EchoManager.active_echo = &""
 	DialogueManager.clear()
@@ -102,8 +105,8 @@ func reset_all_runtime_state() -> void:
 	PuzzleManager.sync_from_world()
 	EndingManager.reset_for_smoke()
 	DeathManager.reset_state()
-	UiGate.set_cutscene(false)
 	CurseManager.reset_for_new_life()
+	UiGate.clear_all_cutscenes()
 	sync_curse_feedback()
 	_pending_resume = false
 
@@ -284,9 +287,12 @@ func _build_data() -> Dictionary:
 	}
 
 
-func _write_atomic(path: String, data: Dictionary) -> bool:
-	_save_serial += 1
-	data["save_serial"] = _save_serial
+func _write_atomic(path: String, data: Dictionary, preserve_serial: bool = false) -> bool:
+	if preserve_serial:
+		data["save_serial"] = _serial_of(data)
+	else:
+		_save_serial += 1
+		data["save_serial"] = _save_serial
 	var temp_path := path + ".tmp"
 	var f := FileAccess.open(temp_path, FileAccess.WRITE)
 	if f == null or force_fail_for_test:
@@ -471,7 +477,7 @@ func load_game(apply_room: bool = true) -> bool:
 		return false
 	_fell_back = bool(pick["fell_back"])
 	_warn_if_fell_back()
-	return _apply_data(pick["data"], apply_room)
+	return _apply_data(pick["data"], apply_room, pick["kind"] == "resume")
 
 
 ## Lanet geri yüklemesi: yalnız committed kaydı yükler; resume dosyası silinir (Devam Et eski durumu diriltmesin).
@@ -491,7 +497,9 @@ func _warn_if_fell_back() -> void:
 		_fell_back = false
 
 
-func _apply_data(data: Dictionary, apply_room: bool) -> bool:
+func _apply_data(data: Dictionary, apply_room: bool, from_resume: bool = false) -> bool:
+	## Devam dosyası göçmüş olsa bile eski mühür hâlâ emekli odada olabilir.
+	_pending_retired_commit_sync = from_resume
 	_pending_resume = false
 	applying_save = true
 	GameState.player_progress_knowledge = _deserialize_progress(data.get("player_progress_knowledge", null))
@@ -521,6 +529,8 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 	_migrate_trust_flags_v118()
 	PuzzleManager.reset_live_for_load()
 	PuzzleManager.sync_from_world()
+	if RoomManager.has_room(&"awakening"):
+		sync_retired_commit()
 	game_loaded.emit()
 	applying_save = false
 	if apply_room:
@@ -534,15 +544,36 @@ func _apply_data(data: Dictionary, apply_room: bool) -> bool:
 ## Idempotent: emekli id kalmayınca hiçbir şey değiştirmez.
 func _migrate_retired_rooms() -> void:
 	var life := GameState.character_current_life_knowledge
-	var moved := false
-	for key in ["room", "checkpoint_room"]:
-		var rid := StringName(str(life.get(key, "")))
-		if rid != &"" and RoomManager.is_retired_room(rid):
-			life[key] = RoomManager.resolve_room_id(rid)
-			moved = true
-	if moved:
+	var raw_room := StringName(str(life.get("room", "")))
+	var raw_cp := StringName(str(life.get("checkpoint_room", "")))
+	var raw_visited: Variant = GameState.player_progress_knowledge.get("rooms_visited", null)
+	var came_from_cistern := raw_room == &"decay_cistern" or raw_cp == &"decay_cistern" \
+		or (raw_visited is Array and ((raw_visited as Array).has("decay_cistern") or (raw_visited as Array).has(&"decay_cistern")))
+	var room_retired := RoomManager.is_retired_room(raw_room)
+	var cp_rid := raw_cp
+	var cp_retired := cp_rid != &"" and RoomManager.is_retired_room(cp_rid)
+	if room_retired:
+		life["room"] = RoomManager.resolve_room_id(raw_room)
+	if cp_retired:
+		life["checkpoint_room"] = RoomManager.resolve_room_id(cp_rid)
+	if came_from_cistern:
+		var pz: Variant = GameState.world_memory_state.get("puzzles", null)
+		if pz is Dictionary:
+			(pz as Dictionary)["decay_weight_latch"] = true
+			(pz as Dictionary)["decay_weight_corpse"] = true
+	if room_retired or cp_retired:
+		## Diskteki eski mühür hâlâ emekli odayı gösteriyor (W1B committed-sync).
+		_pending_retired_commit_sync = true
+	if room_retired:
+		## Konum emekli odaya aitti: oda kurulunca hedefin varsayılanına çekilir (RoomManager.apply_initial_room).
 		life["spawn_id"] = &"default"
 		life["retired_room_migrated"] = true
+	elif cp_retired:
+		## Karma kayıt (aktif oda + emekli checkpoint): oyuncu konumu/spawn korunur; yalnız checkpoint
+		## koordinatı hedef aktif odanın varsayılanına çekilir. apply_initial_room checkpoint_room'u ezmesin.
+		life["retired_checkpoint_migrated"] = true
+		_apply_retired_checkpoint_default()
+	_migrate_retired_world_memory()
 	var resume: Variant = life.get("resume", null)
 	if resume is Dictionary and RoomManager.is_retired_room(str((resume as Dictionary).get("room", ""))):
 		life.erase("resume")
@@ -554,12 +585,107 @@ func _migrate_retired_rooms() -> void:
 			if not out.has(r):
 				out.append(r)
 		GameState.player_progress_knowledge["rooms_visited"] = out
-	var seals: Array[StringName] = []
+	var seals: Array[StringName] = [&"awakening"]
 	for id in GameState.discovered_seals:
-		var r := RoomManager.resolve_room_id(id)
-		if not seals.has(r):
-			seals.append(r)
+		if RoomManager.is_retired_room(id):
+			continue
+		if RoomManager.ROOM_ORDER.has(String(id)) and not seals.has(id):
+			seals.append(id)
 	GameState.discovered_seals = seals
+
+
+## Karma kayıt: checkpoint koordinatını hedef aktif odanın varsayılanına çeker. Oda henüz kayıtlı
+## değilse bayrak kalır; RoomManager.apply_initial_room → sync_retired_commit tekrar dener. Idempotent.
+func _apply_retired_checkpoint_default() -> void:
+	var life := GameState.character_current_life_knowledge
+	if not bool(life.get("retired_checkpoint_migrated", false)):
+		return
+	var room := RoomManager.resolve_room_id(StringName(str(life.get("checkpoint_room", ""))))
+	if not RoomManager.has_room(room):
+		return
+	life.erase("retired_checkpoint_migrated")
+	life["checkpoint_room"] = room
+	life["checkpoint"] = RoomManager.get_room_default_checkpoint(room)
+
+
+## Emekli odalarda kalan cesetler izlere dönüşür (MAX_CORPSES yuvasını kilitlemesinler);
+## emekli odadaki izler hedef aktif odaya taşınır. Eski koordinat anlamsız: hedefin checkpoint'i
+## çevresine dizilir (oda henüz kayıtlı değilse varsayılan checkpoint). Idempotent.
+func _migrate_retired_world_memory() -> void:
+	var world := GameState.world_memory_state
+	var corpses: Variant = world.get("corpses", [])
+	var traces: Variant = world.get("traces", [])
+	if not corpses is Array or not traces is Array:
+		return
+	var kept: Array = []
+	var per_room: Dictionary = {}
+	var changed := false
+	for t in traces:
+		if t is Dictionary and RoomManager.is_retired_room(str((t as Dictionary).get("room", ""))):
+			var target := RoomManager.resolve_room_id(StringName(str(t.get("room", ""))))
+			t["room"] = String(target)
+			t["position"] = _retired_trace_pos(target, per_room)
+			changed = true
+	for c in corpses:
+		if not (c is Dictionary) or not RoomManager.is_retired_room(str((c as Dictionary).get("room", ""))):
+			kept.append(c)
+			continue
+		var target := RoomManager.resolve_room_id(StringName(str(c.get("room", ""))))
+		var n: int = (traces as Array).size() % 3
+		var kind := "flower" if n == 0 else ("silhouette" if n == 1 else "stain")
+		(traces as Array).append({
+			"kind": kind,
+			"from_corpse": c.get("id", ""),
+			"position": _retired_trace_pos(target, per_room),
+			"room": String(target),
+			"migrated_from_retired": true,
+		})
+		changed = true
+	if changed:
+		corpses.clear()
+		corpses.append_array(kept)
+
+
+func _retired_trace_pos(target: StringName, per_room: Dictionary) -> Dictionary:
+	var i := int(per_room.get(target, 0))
+	per_room[target] = i + 1
+	var cp := RoomManager.get_room_default_checkpoint(target)
+	var dx := 28.0 + 22.0 * float(i)
+	return {"x": cp.x + (dx if i % 2 == 0 else -dx), "y": cp.y}
+
+
+## İlk açılışta odalar yüklemeden sonra kaydolur. Yalnız eski mührün konumunu
+## düzelt; daha yeni devam dosyasını mühürleme veya sıralamasını değiştirme.
+func sync_retired_commit(force_check: bool = false) -> void:
+	_apply_retired_checkpoint_default()
+	if not _pending_retired_commit_sync and not force_check:
+		return
+	_pending_retired_commit_sync = false
+	var data: Variant = _read_save(SAVE_PATH)
+	if not data is Dictionary or force_fail_for_test:
+		return
+	var life: Variant = data.get("character_current_life_knowledge")
+	if not life is Dictionary:
+		return
+	var room := StringName(str(life.get("checkpoint_room", life.get("room", ""))))
+	if not RoomManager.is_retired_room(room) and not RoomManager.is_retired_room(str(life.get("room", ""))):
+		return
+	room = RoomManager.resolve_room_id(room)
+	if not RoomManager.has_room(room):
+		return
+	## Salt okunur bir mührü, dizine yazma izni olsa bile yeniden adlandırıp değiştirme.
+	var writable := FileAccess.open(SAVE_PATH, FileAccess.READ_WRITE)
+	if writable == null:
+		return
+	writable.close()
+	var cp := RoomManager.get_room_default_checkpoint(room)
+	life["room"] = String(room)
+	life["checkpoint_room"] = String(room)
+	life["checkpoint"] = {"x": cp.x, "y": cp.y}
+	life["spawn_id"] = "checkpoint"
+	life.erase("resume")
+	life.erase("retired_room_migrated")
+	_write_atomic(SAVE_PATH, data, true)
 
 
 ## Faz 3 göçü: Ruh Kesimi artık deney hücrelerinden önce verilir. Eski kayıt library_forbidden_wing'den
@@ -592,17 +718,16 @@ func _migrate_shelf_order_for_late_rooms() -> void:
 ## kapı bulmacalarını çözülmüş say (geri dönüşte kapı kilitli kalmasın). Yalnız eksikleri ekler (idempotent).
 const _LATE_ROOM_SOLVED: Array = [
 	["library_forbidden_wing", ["soul_seal_forbidden", "soul_seal_forbidden_2"]],
-	["library_reading_cell", ["library_reading_cabin", "library_reading_cell"]],
-	["experiment_cells", ["experiment_cell_a", "experiment_cell_b", "experiment_cell_c"]],
+	["experiment_cells", ["experiment_cell_a", "experiment_cells_seen"]],
 	["experiment_quarantine", ["experiment_quarantine_done"]],
-	["experiment_core_conduit", ["experiment_vein_1", "experiment_vein_2", "experiment_vein_3", "experiment_conduit"]],
-	["experiment_observation", ["experiment_observation_projector", "experiment_observation"]],
 	## Faz 4 (v1.17 kayıtları): labirent/tapınak/1927/kasa/bahçe eskiden yan odaydı, artık ana yolda.
 	["mirrors_labyrinth", ["mirrors_labyrinth_crossed"]],
 	["mirrors_shrine", ["mirrors_shrine_trial"]],
 	["mirrors_1927", ["mirrors_1927_walk", "mirrors_1927"]],
 	["core_memory_vault", ["core_vault_order"]],
 	["core_bloom_garden", ["core_bloom_order"]],
+	## W2B (M-P1-04): decay_cistern → decay_weight göçü / seradan geri dönüş: PathGate kapalı kalmasın.
+	["decay_weight", ["decay_weight_latch", "decay_weight_corpse"]],
 ]
 
 
@@ -613,10 +738,15 @@ func _migrate_side_room_puzzles_for_late_rooms() -> void:
 	var life := GameState.character_current_life_knowledge
 	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
 	var here := RoomManager.progress_depth(room_id)
+	var visited: Variant = GameState.player_progress_knowledge.get("rooms_visited", null)
+	if visited is Array:
+		for v in visited:
+			here = maxi(here, RoomManager.progress_depth(String(v)))
 	if here < 0:
 		return
 	for entry in _LATE_ROOM_SOLVED:
-		if here > RoomManager.progress_depth(String(entry[0])):
+		var depth := RoomManager.progress_depth(String(entry[0]))
+		if depth >= 0 and here > depth:
 			for id in entry[1]:
 				(puzzles as Dictionary)[String(id)] = true
 
@@ -694,7 +824,7 @@ func _deserialize_progress(raw: Variant) -> Dictionary:
 			base[k] = raw[k]
 	for key in ["rooms_visited", "journal_notes", "echoes_seen", "endings_seen", "lore_seen", "s_diary_pages"]:
 		_coerce_container(base, key, true)
-	for key in ["memory_codes", "memory_code_life", "shilda_trust", "partial_puzzles"]:
+	for key in ["memory_codes", "memory_code_life", "shilda_trust", "partial_puzzles", "relics", "evidence", "memories", "nooks", "hint_visits"]:
 		_coerce_container(base, key, false)
 	if base.has("journal_seen") and not (base["journal_seen"] is Dictionary):
 		base.erase("journal_seen") ## bozuksa yeniden "görüldü" olarak başlatılır

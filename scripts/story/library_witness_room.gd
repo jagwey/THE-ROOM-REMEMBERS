@@ -9,12 +9,12 @@ func _ready() -> void:
 	EchoManager.register_echo("witness_clock", {
 		"evidence_id": "ev_witness_clock",
 		"lines": [
-			["Yankı", "Gece iki kez vurup durdum."],
+			["Yankı", "Gece iki kez çaldım, sonra sustum."],
 		],
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Saat",
-			"body": "Saatin sözü: iki (2).",
+			"body": "Saat yankısı: gece iki kez çalıp susmuş (2).",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -22,12 +22,12 @@ func _ready() -> void:
 	EchoManager.register_echo("witness_flower", {
 		"evidence_id": "ev_witness_flower",
 		"lines": [
-			["Yankı", "Solgun çiçeğin beş yaprağı kaldı."],
+			["Yankı", "Beş yaprağım kaldı, gerisi döküldü."],
 		],
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Çiçek",
-			"body": "Çiçeğin sözü: beş (5).",
+			"body": "Çiçek yankısı: beş yaprağı kalmış (5).",
 			"kind": "evidence",
 		},
 		"memory_code": "",
@@ -35,12 +35,12 @@ func _ready() -> void:
 	EchoManager.register_echo("witness_seal", {
 		"evidence_id": "ev_witness_seal",
 		"lines": [
-			["Yankı", "Kırmızı mühür kapanırken bir kez vurdu."],
+			["Yankı", "Kapanırken tek bir kez vurdum."],
 		],
 		"journal": {
 			"section": "izler",
 			"title": "Tanık: Mühür",
-			"body": "Mührün sözü: bir (1).",
+			"body": "Mühür yankısı: kapanırken bir kez vurmuş (1).",
 			"kind": "evidence",
 		},
 		"memory_code": "",

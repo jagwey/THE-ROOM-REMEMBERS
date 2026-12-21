@@ -104,8 +104,6 @@ func on_interact(_by: Node) -> void:
 		await DialogueManager.dialogue_finished
 		_busy = false
 		return
-	seen[relic_id] = true
-	GameState.player_progress_knowledge["relics"] = seen
 	if dialogue_set != &"":
 		var lines: Array = DialogueData.get_set(dialogue_room, dialogue_set)
 		for line in lines:
@@ -118,8 +116,12 @@ func on_interact(_by: Node) -> void:
 			DialogueManager.say("Noroi", "Duvar tek bir beden sayıyor. Benim.")
 		else:
 			DialogueManager.say("Noroi", "Duvar %d beden sayıyor. Hepsi benim." % body_count)
-	var ok: bool = await DialogueManager.dialogue_finished
-	if ok:
+	## Boş diyalog setinde (hiç satır açılmadıysa) sonsuza dek beklenmez (M-P1-12).
+	var ok: bool = (await DialogueManager.dialogue_finished) if DialogueManager.is_open else true
+	## Kalıntı ancak diyalog tamamlanınca "görüldü" sayılır; iptalde cs03 vb. tetiklenmez.
+	if ok and is_inside_tree():
+		seen[relic_id] = true
+		GameState.player_progress_knowledge["relics"] = seen
 		if evidence_title != "":
 			LorePointScript.record_evidence("ev_%s" % relic_id, evidence_title, evidence_body, "izler")
 		if solve_puzzle != &"":

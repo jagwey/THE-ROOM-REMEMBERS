@@ -142,7 +142,7 @@ script = ExtResource("5")
 target_room_id = &"core_memory_vault"
 target_spawn_id = &"from_core_seal_chamber"
 required_puzzle = &"core_seal"
-locked_message = "Mühür henüz açılmadı. Önce üç bağı Ruh Kesimi ile kesmeliyim."
+locked_message = "Mühür hâlâ kapalı. Üç bağı Ruh Kesimi ile kesmeden açılmaz."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardVault"]
 shape = SubResource("Hit")
@@ -348,7 +348,7 @@ position = Vector2(220, 288)
 script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_1"
 blocking = false
-wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
+wrong_line = "Bağ direniyor. Soldan başlayıp sırayla kesmek gerek."
 
 [node name="Bond2" type="StaticBody2D" parent="Interactive"]
 position = Vector2(360, 288)
@@ -356,7 +356,7 @@ script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_2"
 blocking = false
 requires = &"core_seal_bond_1"
-wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
+wrong_line = "Bağ direniyor. Soldan başlayıp sırayla kesmek gerek."
 
 [node name="Bond3" type="StaticBody2D" parent="Interactive"]
 position = Vector2(500, 288)
@@ -364,4 +364,4 @@ script = ExtResource("soul")
 puzzle_id = &"core_seal_bond_3"
 blocking = false
 requires = &"core_seal_bond_2"
-wrong_line = "Bağ direniyor. Bağları soldan sağa sırayla kes."
+wrong_line = "Bağ direniyor. Soldan başlayıp sırayla kesmek gerek."

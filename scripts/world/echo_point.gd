@@ -33,7 +33,7 @@ func on_interact(_by: Node) -> void:
 	if once_per_life:
 		var key := "echo_point_%s" % String(echo_id)
 		if bool(GameState.character_current_life_knowledge.get(key, false)):
-			DialogueManager.say("Noroi", "Ses izi suskun.")
+			DialogueManager.say("Noroi", "Ses İzi suskun.")
 			return
 	_busy = true
 	await EchoManager.play_echo(echo_id)

@@ -4,6 +4,9 @@ extends SceneTree
 ## Kasıtlı lanet etkisi: %80+ seyrek stagger (yönsüz takılma). Kendiliğinden yürüme yok.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/move_time_audit.gd
 
+## Uyanışta cep saati ve ceset plakası tetik alanlarından uzak düz zemin.
+const SAMPLE_START := Vector2(480, 288)
+
 var failures := 0
 var player: CharacterBody2D
 var mim: Node
@@ -55,7 +58,7 @@ func _sample(dir_x: float) -> Vector2:
 	_silence_stagger()
 	await _unlock_and_neutral()
 	player.velocity = Vector2.ZERO
-	player.global_position = Vector2(640, 288)
+	player.global_position = SAMPLE_START
 	var x0 := player.global_position.x
 	mim.set_move_vector(Vector2(dir_x, 0.0))
 	for _i in 24:
@@ -86,7 +89,7 @@ func _no_drift(tag: String) -> void:
 	player._input_locked = false
 	player._state = &"idle"
 	player.velocity = Vector2.ZERO
-	player.global_position = Vector2(640, 288)
+	player.global_position = SAMPLE_START
 	mim.clear_held_inputs()
 	mim.set_move_vector(Vector2.ZERO)
 	await physics_frame

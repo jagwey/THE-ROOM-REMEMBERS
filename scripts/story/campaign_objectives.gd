@@ -5,50 +5,48 @@ extends RefCounted
 ## Kural: kod/sıra/doğru nesne söylenmez; isimden önce Shilda yok; Shilda'ya "Gölge" denmez.
 
 const MAX_LEN := 70
-const FALLBACK := "Kayıtları incele; sağdaki geçidi takip et."
+const FALLBACK := "Çevredeki kayıtları incele, sağdaki geçitten ilerle."
 
 ## Dinamik dalı olan odalar (awakening, awakening_s_room, core)
 ## objective_for_room içinde çözülür; buradaki metin onların varsayılan dalıdır.
 const _BY_ROOM: Dictionary = {
-	"awakening": "Sağdaki kapı kapalı; plakayı tutacak bir ağırlık ara.",
-	"awakening_s_room": "Duvardaki izleri oku; raftaki S.'nin defterini aç.",
-	"awakening_balcony": "Balkonun ortası çökmüş. Karşıya bir köprü kur.",
-	"awakening_passage": "Yarıktaki sesi dinle; halkalar bir sıra bekliyor.",
-	"awakening_vigil": "Siluetle konuş, sonra sağdaki geçitten ilerle.",
-	"decay_vines": "Sarmaşık kılıçla kesilmiyor. Çiçeğin ne yaktığını öğren.",
-	"decay_weight": "Kapı iki ağırlık ister. Taş yetmezse başka ağırlık bul.",
-	"decay_greenhouse": "Camdaki notu oku; sera mührü tek bir saksıyı tanır.",
-	"decay_shilda_wall": "Bulutu aş; çatlak duvarı kılıç değil başka bir darbe yıkar.",
-	"decay_garden": "Kırmızı çiçeğe bak; Shilda ile konuş, arşiv kapısı onda.",
-	"library_hall": "Arşivciyi dinle, Kayıt A'yı oku; rafların sırası orada.",
-	"library_witness": "Üç tanığı dinle; rakamları anlattıkları sırayla gir.",
-	"library_clockroom": "Saatleri ve cep saatini dinle; kadran bir sıra bekliyor.",
-	"library_page": "Dağılmış kayıtları olayların gerçekleştiği sıraya koy.",
-	"library_forbidden_wing": "Havadaki kesiği al; kanadın mühürlerini aş.",
-	"experiment_cells": "Hücre kayıtlarını oku; kapılar bir ağırlık bekliyor.",
-	"experiment_intake": "Kabul kaydını oku; terazinin iki kefesini dengele.",
-	"experiment_circuit": "Bir anahtarı yankın tutsun, ötekini sen aç.",
+	"awakening": "Sağdaki kapı kilitli. Yerdeki plakaya bir ağırlık bul.",
+	"awakening_s_room": "Duvardaki izlere bak; raftaki S.'nin defterini aç.",
+	"awakening_balcony": "Balkon ortadan çökmüş. Karşıya geçecek bir köprü kur.",
+	"awakening_passage": "Yarıktaki sesi dinle; halkalar belli bir sıra istiyor.",
+	"awakening_vigil": "Silüetle konuş, ardından sağdaki geçitten ilerle.",
+	"decay_vines": "Sarmaşık kılıçla kesilmiyor. Çiçeğin ne yaktığına bak.",
+	"decay_weight": "Kapı iki ağırlık istiyor. Taş yetmezse başka bir yol bul.",
+	"decay_greenhouse": "Camdaki notu oku; sera mührü tek bir saksıya bağlı.",
+	"decay_shilda_wall": "Bulutu aş; çatlak duvarı yıkacak daha sert bir darbe gerek.",
+	"decay_garden": "Kırmızı çiçeğe bak ve Shilda ile konuş; arşiv kapısı onda.",
+	"library_hall": "Arşivciyi dinle; rafları söylediği sırayla çek.",
+	"library_witness": "Üç tanığı dinle; rakamları verdikleri sırayla gir.",
+	"library_clockroom": "Duvar saatlerine bak; kadranları doğru sıraya ayarla.",
+	"library_page": "Dağılmış kayıtları olayların oluş sırasına diz.",
+	"library_forbidden_wing": "Havadaki kesiği al ve kanadın mühürlerini aç.",
+	"experiment_cells": "Hücre kapısını ağırlıkla aç; içerideki dosyayı oku.",
+	"experiment_intake": "Kabul kaydını oku; ağırlık taşını terazi plakasına it.",
+	"experiment_circuit": "Plakayı yankına bırak; sen sağdaki Yankı Kolu'nu çek.",
 	"experiment_authority": "Masadaki yetki dosyasını oku; yetki mührünü aç.",
-	"experiment_quarantine": "Sisi bedeninle aş; raftaki raporu al.",
-	"mirrors_reverse": "Ayna zemininde yön ters; kırmızıya basmadan sağ uca var.",
-	"mirrors_gallery": "Taşı plakalara taşı; aradaki mührü ruhla kes.",
-	"mirrors_unbroken": "Yansımanın yolunu izle, sonra Shilda ile yüzleş.",
-	"mirrors_labyrinth": "Gerçek taşı sahtesinden ayır; son boşluğu bedeninle kapat.",
-	"mirrors_shrine": "Sunaktaki gücü al, perdeleri aş; bir mühür parçası burada.",
-	"mirrors_1927": "Silüetin adımlarını takip et ve kaydı izle.",
-	"core_threshold": "Bulutu ölümlerinle aş; cesetlerin seni korur.",
-	"core_seal_chamber": "Üç bağı Ruh Kesimi'yle kes, sonra kayda dokun.",
-	"core_memory_vault": "Sütunları olayların sırasına göre uyandır.",
-	"core_bloom_garden": "Perdeyi aş; çiçeklerin arasında Shilda ile yüzleş.",
-	"core": "Çekirdek Kristali'ne dokun ve son dalgayı aş.",
+	"experiment_quarantine": "Kırmızı sisi bedeninle aş; raftaki raporu al.",
+	"mirrors_reverse": "Aynada yönler ters. Kırmızı şeritlere basmadan sağa ulaş.",
+	"mirrors_gallery": "Ortadaki mührü kes; taşı sağdaki plakaya it.",
+	"mirrors_unbroken": "Yansımanın yolundan git, sonra Shilda ile yüzleş.",
+	"mirrors_labyrinth": "Sağlam taşı sahtesinden ayır; son boşluğu bedeninle kapat.",
+	"mirrors_shrine": "Sunaktaki gücü al, perdeleri geç; mühür parçası içeride.",
+	"mirrors_1927": "Silüetin peşinden yürü ve sondaki kaydı izle.",
+	"core_threshold": "Bulutu cesetlerinle aş; düşüşlerin seni korur.",
+	"core_seal_chamber": "Üç bağı Ruh Kesimi ile kes.",
+	"core_memory_vault": "Kristalleri olayların sırasına göre uyandır.",
+	"core_bloom_garden": "Perdeyi geç; çiçeklerin arasında Shilda ile konuş.",
+	"core": "Çekirdek Kristali'ne dokun ve son dalgayı durdur.",
 }
 
 ## Dinamik dal metinleri (§4.3).
 const AWAKENING_AFTER_DEATH := "Bedenin hâlâ yerde. Onu kapıyı açmak için kullan."
 const S_ROOM_COMPLETED := "Defter seni bekliyor. Bu kez son sayfayı da oku."
-## Eski dal (Mühürlü Eşik emekli): yalnız uyumluluk için tutulur, kullanılmaz.
-const CRYPT_DIGITS_DONE := "Mahzenin anısı seninle; geçide geri dön."
-const CORE_COMPLETED := "Çekirdek sustu. Kalan odalar ve ruhlar hâlâ burada."
+const CORE_COMPLETED := "Çekirdek sustu. Kalan odalar ve ruhlar hâlâ yerinde."
 
 
 static func get_objective(room_id: String) -> String:
@@ -59,6 +57,10 @@ static func get_objective(room_id: String) -> String:
 static func objective_for_room(room_id: String) -> String:
 	match room_id:
 		"awakening":
+			var pz: Variant = GameState.world_memory_state.get("puzzles", {})
+			if (pz is Dictionary and (bool((pz as Dictionary).get("awakening_corpse_plate", false)) or bool((pz as Dictionary).get("awakening_weight", false)))) \
+					or bool(GameState.get_world_flag(&"awakening_door_opened", false)):
+				return ""
 			if int(GameState.player_progress_knowledge.get("deaths", 0)) >= 1:
 				return AWAKENING_AFTER_DEATH
 		"awakening_s_room":
@@ -68,16 +70,16 @@ static func objective_for_room(room_id: String) -> String:
 			if GameState.has_story_flag(&"game_completed"):
 				return CORE_COMPLETED
 	var raw := String(_BY_ROOM.get(room_id, FALLBACK))
-	## Güvenlik: isim öğrenilmeden HUD'da Shilda adı görünmez ("Gölge" değil, siluet).
+	## Güvenlik: isim öğrenilmeden HUD'da Shilda adı görünmez ("Gölge" değil, silüet).
 	if not GameState.is_shilda_named() and raw.contains("Shilda"):
-		raw = raw.replace("Shilda ile", "siluetle").replace("Shilda", "siluet")
+		raw = raw.replace("Shilda ile", "silüetle").replace("Shilda", "silüet")
 	return raw
 
 
-## Audit/test yardımcısı: her oda ve her dal metni (36 oda + dinamik dallar).
+## Audit/test yardımcısı: her oda ve her dal metni (31 oda + dinamik dallar).
 static func all_objective_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for k in _BY_ROOM:
 		out.append(String(_BY_ROOM[k]))
-	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CRYPT_DIGITS_DONE, CORE_COMPLETED])
+	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_COMPLETED])
 	return out

@@ -204,6 +204,27 @@ func _run() -> void:
 	curse.restore_curse(100.0)
 	check(curse.curse <= 99.0 and not curse.possessing, "restore_curse never triggers possession", curse.curse)
 
+	## 8) M-P2-12: Emekli odalı gerçek disk committed save + Lanet 100 _reload_committed() → aktif oda, sınır içinde, 0 haksız ölüm.
+	var legacy_data: Dictionary = sm._build_data().duplicate(true)
+	var llife: Dictionary = legacy_data["character_current_life_knowledge"]
+	llife["room"] = "core_ascent"
+	llife["checkpoint_room"] = "core_ascent"
+	llife["checkpoint"] = [2400.0, 288.0]
+	llife["spawn_id"] = "checkpoint"
+	legacy_data["version"] = int(sm.SAVE_VERSION)
+	var wf := FileAccess.open(sm.SAVE_PATH, FileAccess.WRITE)
+	check(wf != null, "8: write legacy retired committed save to disk")
+	if wf != null:
+		wf.store_string(JSON.stringify(legacy_data))
+		wf.close()
+	var deaths_before_ret: int = int(gs.player_progress_knowledge.get("deaths", 0))
+	await _run_possession(0.15)
+	await _wait(0.2)
+	var ret_bounds: Rect2 = rm.get_room_bounds(&"core_threshold")
+	check(rm.get_active_room_id() == &"core_threshold", "8: retired core_ascent committed possession -> core_threshold", rm.get_active_room_id())
+	check(ret_bounds.has_area() and ret_bounds.has_point(player.global_position), "8: retired possession spawns inside core_threshold bounds", player.global_position)
+	check(int(gs.player_progress_knowledge.get("deaths", 0)) == deaths_before_ret, "8: retired possession causes 0 extra deaths", gs.player_progress_knowledge.get("deaths", 0))
+
 	sm.delete_all_save_files()
 	print("CURSE RESULT failures=", failures)
 	quit(1 if failures > 0 else 0)

@@ -2,16 +2,15 @@
   "room": "core_threshold",
   "sets": {
     "threshold_stone": [
-      {"s": "Noroi", "t": "Eşik taşı ikiye bölünmüş. Bir yarısı sıcak, öbürü buz gibi."},
-      {"s": "@shilda", "t": "Sıcak olan sensin. Soğuk olan ben."},
-      {"s": "Noroi", "t": "Göğsüm ısınıyor. Kristale yaklaştıkça artıyor."},
-      {"s": "@shilda", "t": "Taşın sıcak yarısı sana dönük. Avucumu yaklaştırınca ben de o ısıyı duyuyorum."},
-      {"s": "Noroi", "t": "Bu taş ikimizi de mi tutuyor?"},
-      {"s": "@shilda", "t": "Bu taş değil, içerideki mühür bağlıyor bizi. Onu kırmadan çıkamayız."},
-      {"s": "@shilda", "t": "Çekirdek burada. Hazır mısın?"},
-      {"s": "@shilda", "t": "Altmış sekiz yıldır bu kapıyı açabilen olmadı."},
+      {"s": "Noroi", "t": "Eşik taşı ortadan yarılmış. Bir yarısı sıcak, öbürü buz gibi."},
+      {"s": "@shilda", "t": "Sıcak olan sensin, soğuk olan ben."},
+      {"s": "Noroi", "t": "Göğsüm ısınıyor. Çekirdeğe yaklaştıkça artıyor."},
+      {"s": "@shilda", "t": "Taşın sıcak yarısı hep sana dönük, benim tarafım hiç ısınmadı."},
+      {"s": "Noroi", "t": "Bizi burada tutan bu taş mı?"},
+      {"s": "@shilda", "t": "İçerideki mühür bağlıyor bizi. Onu kırmadan ikimiz de çıkamayız."},
+      {"s": "@shilda", "t": "Çekirdek burada. Altmış sekiz yıldır bu kapıyı açabilen olmadı."},
       {"s": "Noroi", "t": "İki mühür parçası da bizde. Deneyeceğiz."},
-      {"s": "@shilda", "t": "Önümüzdeki bulut canlıyı yer; dikkatli geç."}
+      {"s": "@shilda", "t": "İçerisi mühür odası. Bağlar hâlâ sağlamdır; hazırlıklı gir."}
     ]
   }
 }

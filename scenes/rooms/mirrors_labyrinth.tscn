@@ -25,9 +25,10 @@ room_width = 1280.0
 bg_region = "mirrors"
 checkpoint = Vector2(150, 288)
 default_spawn = Vector2(150, 288)
-doors = [{"x": 40.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_labyrinth", "label_dy": -28.0}, {"x": 1240.0, "to": "mirrors_shrine", "spawn": "from_mirrors_labyrinth", "req": "mirrors_labyrinth_crossed", "msg": "Yanıltıcı yolu aşmadan ilerleyemem.", "title": "Ayna Tapınağı", "mark": true, "label_dy": -74.0}]
-invisible_platforms = PackedVector3Array(290.0, 250.0, 110.0, 430.0, 214.0, 100.0, 560.0, 250.0, 100.0, 700.0, 214.0, 110.0, 810.0, 250.0, 90.0, 830.0, 270.0, 70.0)
-platforms = PackedVector3Array(540.0, 250.0, 140.0)
+doors = [{"x": 40.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_labyrinth", "label_dy": -10.0}, {"x": 1240.0, "to": "mirrors_shrine", "spawn": "from_mirrors_labyrinth", "req": "mirrors_labyrinth_crossed", "msg": "Karşıya geçmeden bu kapı açılmaz.", "title": "Ayna Tapınağı", "mark": true, "label_dy": -74.0}]
+mirror_line = 182.0
+invisible_platforms = PackedVector3Array(290.0, 250.0, 110.0, 430.0, 214.0, 100.0, 560.0, 250.0, 100.0, 700.0, 214.0, 110.0, 810.0, 250.0, 90.0)
+platforms = PackedVector3Array(540.0, 250.0, 140.0, 810.0, 270.0, 100.0)
 false_reflections = PackedVector3Array(640.0, 188.0, 64.0)
 floor_gaps = PackedVector2Array(300.0, 1080.0)
 
@@ -53,13 +54,13 @@ texture = ExtResource("w3d_0")
 
 [node name="HangingShardsA" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(450, 31)
+position = Vector2(515, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_1")
 
 [node name="HangingShardsB" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(830, 31)
+position = Vector2(1145, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_1")
 flip_h = true
@@ -79,7 +80,7 @@ script = ExtResource("lore")
 lore_id = &"labyrinth_hint"
 texture_path = "res://assets/layers/mirror.png"
 sprite_scale = 0.3
-lines = PackedStringArray("Noroi|Önümde uçurum var, yol tavandaki aynada görünüyor.", "Noroi|Mavi taşlar gerçek, soluk kırmızı olan yalan söylüyor.", "Shilda|Tapınaktan geçmeden çekirdeğe inemezsin.")
+lines = PackedStringArray("Noroi|Önümde boşluk var. Basılacak taşlar tavandaki aynada görünüyor.", "Noroi|Mavi görünen taşlar sağlam. Soluk kırmızı olanı sahte.", "Shilda|Önümüzde tapınak var. Oradan geçmeden çekirdeğe inemezsin.")
 
 [node name="Crossed" type="Area2D" parent="Interactive"]
 position = Vector2(1100.0, 288.0)
@@ -91,16 +92,16 @@ position = Vector2(1090, 288.0)
 script = ExtResource("lore")
 lore_id = &"labyrinth_mirror"
 requires_puzzle = &"mirrors_labyrinth_crossed"
-locked_lines = PackedStringArray("Noroi|Cam parçası öbür kıyıda duruyor. Önce karşıya geçmeliyim.")
+locked_lines = PackedStringArray("Noroi|Cam parçası karşı tarafta kalıyor. Önce oraya geçmem gerek.")
 texture_path = "res://assets/layers/mirror_shards.png"
 sprite_scale = 0.35
-lines = PackedStringArray("Noroi|Kırık aynada yüzüm yaşlı; gerçek yaşım bu mu?", "Noroi|Cam kenarına bir not kazınmış: tuğla, gecenin odasında kapıya en yakın duvarda.")
-evidence_title = "Gerçek Yüz"
-evidence_body = "Aynanın ardındaki yüzüm yaşlıydı. Bu yerde zaman benim bildiğim gibi akmıyor."
+lines = PackedStringArray("Noroi|Kırık camdaki yüz benim ama çok daha yaşlı. Gerçekten bu kadar yıl mı geçti?", "Noroi|Kenarına bir satır kazınmış. O gecenin kaydı tapınağın ötesindeki odadaymış.")
+evidence_title = "Kırık Aynadaki Yüz"
+evidence_body = "Kırık aynada kendi yüzümü çok daha yaşlı gördüm. Burada zaman dışarıdaki gibi işlemiyor."
 evidence_section = "izler"
 
 [node name="BridgeThorn" type="Area2D" parent="Interactive"]
-position = Vector2(940.0, 270.0)
+position = Vector2(880.0, 270.0)
 script = ExtResource("thorn")
 anchor_x = 990.0
 anchor_y = 288.0
@@ -109,7 +110,7 @@ hold_id = &"mirrors_labyrinth_bridge"
 bridge_plank_width = 80.0
 puzzle_hint = &"mirrors_labyrinth_crossed"
 body_line = "Boşluk geniş. Bedenim kristalde kalırsa köprü olur."
-solved_line = "Kristal sustu, köprü kuruldu."
+solved_line = "Kristal söndü. Artık üstünden geçebilirim."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BridgeThorn"]
 shape = SubResource("PlateShape")

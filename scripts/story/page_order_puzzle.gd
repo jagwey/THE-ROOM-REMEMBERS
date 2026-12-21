@@ -25,7 +25,7 @@ func _build_ui() -> void:
 	panel.setup("Unutulmuş sayfa", Vector2(480, 308))
 	panel.on_close = close_puzzle
 	add_child(panel)
-	panel.add_label("Önce deney, sonra kapı, sonda mühür. Kartları böyle diz.", UiTheme.HINT)
+	panel.add_label("Kayıtları olayların gerçekleştiği sıraya diz.", UiTheme.HINT)
 	for i in ORDER.size():
 		var card := PanelContainer.new()
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -59,8 +59,8 @@ func open_puzzle() -> void:
 		return
 	if not has_node("Panel"):
 		_build_ui()
-	if not (PuzzleManager.is_solved(&"library_clockroom") or PuzzleManager.is_solved(&"library_witnesses")):
-		DialogueManager.say("Noroi", "Önce kadranları doğru saate getirmeliyim.")
+	if not PuzzleManager.is_solved(&"library_clockroom"):
+		DialogueManager.say("Noroi", "Önce Saatler Odası'ndaki kadranları çözmem lazım.")
 		return
 	visible = true
 	UiGate.set_story(true)
@@ -83,14 +83,11 @@ func _hide_puzzle() -> void:
 func _label_for(id: String) -> String:
 	match id:
 		"experiment_started":
-			return "Kayıt I — Deney başlatıldı
-İlk denek hücreye alındı."
+			return "Deney başlatıldı\nİlk denek hücreye alındı."
 		"door_closed":
-			return "Kayıt II — Kapı kapatıldı
-Çıkış, içeridekilerin ardından mühürlendi."
+			return "Kapı kapatıldı\nÇıkış dışarıdan kilitlendi; içeridekiler kaldı."
 		"seal_engaged":
-			return "Kayıt III — Mühür devreye girdi
-Kapı artık kimseye açılmaz."
+			return "Mühür devreye girdi\nKapı artık kimseye açılmıyor."
 		_:
 			return id
 
@@ -139,10 +136,10 @@ func _success_flow() -> void:
 	visible = false
 	UiGate.set_story(false)
 	DialogueManager.say("Noroi", "Kaydı sen mi sildin?")
-	DialogueManager.say("Shilda", "Hayır. Kazıyan ben değilim, kopyasını sakladım.")
-	DialogueManager.say("Noroi", "Neden kopyasını tuttun?")
+	DialogueManager.say("Shilda", "Hayır. Ben sadece kopyasını sakladım.")
+	DialogueManager.say("Noroi", "Neden?")
 	DialogueManager.say("Shilda", "Biri gelip soracak diye.")
-	DialogueManager.say("Shilda", "Yetki kaydı kütüphanede değil. Deney hücrelerini geçince bulursun.")
+	DialogueManager.say("Shilda", "Yetki kaydını arıyorsan deney hücrelerinin ötesinde.")
 	var heard: bool = await DialogueManager.dialogue_finished
 	if heard:
 		PuzzleManager.mark_solved(&"library_page_order")

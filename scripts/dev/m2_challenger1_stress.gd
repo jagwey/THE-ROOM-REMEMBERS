@@ -162,7 +162,7 @@ func _run() -> void:
 		curse.curse = neg
 		dm.clear()
 		var s_neg_before := _serial(save_path)
-		check(a_seal.get_interact_label() == "Sessiz Mühür", "CHALLENGE_1", "Negative curse (%s) returns 'Sessiz Mühür'" % neg, a_seal.get_interact_label())
+		check(a_seal.get_interact_label() == "Arınma Mührü", "CHALLENGE_1", "Negative curse (%s) returns 'Arınma Mührü'" % neg, a_seal.get_interact_label())
 		for i in range(10):
 			a_seal.on_interact(player)
 		check(_serial(save_path) > s_neg_before, "CHALLENGE_1", "Negative curse (%s) commits save cleanly (FA2-015)" % neg)

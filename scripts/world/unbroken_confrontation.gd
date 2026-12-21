@@ -57,7 +57,7 @@ func _on_solved(id: StringName) -> void:
 			am.play_sfx(&"seal_open")
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("queue_toast"):
-			hud.call("queue_toast", "Yankı plakayı tuttu — Kırılmayan Ayna'da Shilda ile yüzleş.", 3.5)
+			hud.call("queue_toast", "Yankı plakayı tuttu. Kırılmayan Ayna'da Shilda ile yüzleş.", 3.5)
 
 
 func _spawn() -> void:

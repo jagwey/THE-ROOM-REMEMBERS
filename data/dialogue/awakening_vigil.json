@@ -2,21 +2,11 @@
   "room": "awakening_vigil",
   "sets": {
     "meeting": [
-      {"variants": [{"when": {"min_deaths": 3}, "s": "@shilda", "t": "Yine sen. O kırmızı yarık seni kaç kez yuttu, duvar sayıyor."}, {"s": "@shilda", "t": "Dur. O kırmızı yarık seni yutar; daha önce yuttuğunu gördüm."}]},
+      {"variants": [{"when": {"min_deaths": 3}, "s": "@shilda", "t": "Yine sen. O yarığa her düşüşünü saydım."}, {"s": "@shilda", "t": "O kırmızı yarığa yaklaşma. Seni daha önce de yuttu."}]},
       {"s": "Noroi", "t": "Kimsin sen?"},
-      {"s": "@shilda", "t": "Burada kalan biri. Sağdaki kapıya giden izi bırakacağım, sen yalnız onu izle."},
+      {"s": "@shilda", "t": "Burada kalan biri. Sağdaki kapıya kadar izimi sür."},
       {"s": "Noroi", "t": "Sen gelmiyor musun?"},
       {"s": "@shilda", "t": "Ben bu odalardan çıkamam. Git."}
-    ],
-    "vigil_log": [
-      {"s": "Noroi", "t": "Nöbet defteri açık. Son satır yarım: «Kimse gelmedi, gelirse…»"},
-      {"s": "@shilda", "t": "Okuma. Sana yazılmadı."},
-      {"s": "Noroi", "t": "Burada mı yaşıyorsun, yoksa sen de mi sonradan geldin?"},
-      {"s": "@shilda", "t": "Ben buraya bağlıyım. Sen değilsin; o yüzden acele et."},
-      {"s": "Noroi", "t": "Defterin kâğıdı nemden kabarmış, mürekkep parmağıma bulaşıyor."},
-      {"s": "@shilda", "t": "Nem bodrumdan çıkar; o satırı yazan da her gece aynı küf kokusunu duyardı."},
-      {"s": "Noroi", "t": "Gözümün önünde kal, yeter."},
-      {"s": "@shilda", "t": "Söz veremem, ama bıraktığım iz kapıya kadar seninle olacak."}
     ]
   }
 }

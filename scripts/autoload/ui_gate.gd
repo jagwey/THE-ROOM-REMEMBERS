@@ -126,6 +126,20 @@ func pop_cutscene(source: StringName) -> void:
 	_emit()
 
 
+## Yalnız oturum sıfırlanırken bütün kaynakları birlikte bırak.
+func clear_all_cutscenes() -> void:
+	_cutscene_sources.clear()
+	_emit()
+
+
+func has_cutscene_source(source: StringName) -> bool:
+	return _cutscene_sources.has(source)
+
+
+func has_other_cutscene(source: StringName) -> bool:
+	return CurseManager.possessing or _cutscene_sources.size() > int(has_cutscene_source(source))
+
+
 func is_cutscene() -> bool:
 	return _cutscene_active()
 

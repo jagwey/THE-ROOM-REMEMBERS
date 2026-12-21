@@ -145,9 +145,29 @@ func _ready() -> void:
 		CurseManager.possession_started.connect(_on_possession_started)
 	if not UiGate.gate_changed.is_connected(_on_gate_changed):
 		UiGate.gate_changed.connect(_on_gate_changed)
+	if not PuzzleManager.puzzle_solved.is_connected(_on_puzzle_solved):
+		PuzzleManager.puzzle_solved.connect(_on_puzzle_solved)
 	_on_gate_changed(UiGate.current_layer())
 	call_deferred("_build_switches")
 	_refresh_label()
+
+
+func sync_from_state() -> void:
+	var solved := PuzzleManager.is_solved(puzzle_id)
+	if solved:
+		_abort()
+		for sw in _switches:
+			if is_instance_valid(sw) and sw.has_method("set_locked_on"):
+				sw.call("set_locked_on")
+	elif SaveManager.applying_save:
+		_abort()
+		_intro_done = false
+	_refresh_label()
+
+
+func _on_puzzle_solved(id: StringName) -> void:
+	if id == puzzle_id:
+		sync_from_state()
 
 
 func _build_switches() -> void:
@@ -237,7 +257,7 @@ func _start_recording(player: Node2D) -> void:
 		GameState.player_progress_knowledge["echo_altar_tip_shown"] = true
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("queue_toast"):
-			hud.call("queue_toast", "8 sn hareketin kaydediliyor — süre bitince gölgen tekrarlar.", 4.0)
+			hud.call("queue_toast", "8 sn hareketin kaydediliyor — süre bitince yankın tekrarlar.", 4.0)
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.12)
@@ -327,6 +347,8 @@ func _exit_tree() -> void:
 		CurseManager.possession_started.disconnect(_on_possession_started)
 	if is_instance_valid(UiGate) and UiGate.gate_changed.is_connected(_on_gate_changed):
 		UiGate.gate_changed.disconnect(_on_gate_changed)
+	if is_instance_valid(PuzzleManager) and PuzzleManager.puzzle_solved.is_connected(_on_puzzle_solved):
+		PuzzleManager.puzzle_solved.disconnect(_on_puzzle_solved)
 
 
 func _physics_process(delta: float) -> void:

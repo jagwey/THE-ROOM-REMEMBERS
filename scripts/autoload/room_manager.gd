@@ -76,12 +76,27 @@ const ROOM_TITLES_TR := {
 var _rooms: Dictionary = {} ## StringName -> { root, bounds, spawns, checkpoint, checkpoint_room, atmosphere_bg }
 
 var _current: StringName = &""
+## Kapı ve hızlı seyahat aynı geçiş kilidini, dolayısıyla tek tween ve perdeyi paylaşır.
+var _travel_gen: int = 0
+var _travel_tween: Tween
+var _travel_fade: CanvasLayer
+var _travel_door: Node
+var _travel_player: WeakRef
+var _travel_source: StringName = &""
 
 
 func _ready() -> void:
 	## main.tscn odaları zaten instance eder; çift yükleme yok.
 	## Etkileşilebilir her nesneye (sonradan eklenenler dahil) parlayan hale tak.
 	get_tree().node_added.connect(_on_node_added)
+	_connect_travel_interrupts.call_deferred()
+
+
+func _connect_travel_interrupts() -> void:
+	if not DeathManager.death_started.is_connected(cancel_travel):
+		DeathManager.death_started.connect(cancel_travel)
+	if not CurseManager.possession_started.is_connected(cancel_travel):
+		CurseManager.possession_started.connect(cancel_travel)
 
 
 func _on_node_added(n: Node) -> void:
@@ -266,9 +281,22 @@ func run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: ColorR
 func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: ColorRect) -> void:
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	var tree := get_tree()
-	if tree == null or not is_instance_valid(door):
-		if DoorScript:
-			DoorScript.reset_transition_lock()
+	var gen := _travel_gen
+	var deaths_before := int(GameState.player_progress_knowledge.get("deaths", 0))
+	if _travel_tween != null:
+		if is_instance_valid(fade) and fade != _travel_fade:
+			fade.queue_free()
+		return
+	## room_transition._travel kapıyı devretmeden önce legacy kilidini kendisi açar.
+	var owns_legacy: bool = is_instance_valid(door) and "_in_travel" in door and door._in_travel
+	_travel_source = UiGate.LEGACY_CUTSCENE if owns_legacy else &""
+	_travel_fade = fade
+	_travel_door = door
+	_travel_player = weakref(player) if is_instance_valid(player) else null
+	if tree == null or not is_instance_valid(door) or not is_instance_valid(rect):
+		cancel_travel()
+		return
+	if not _travel_valid(gen, deaths_before):
 		return
 	var walk_time: float = float(DoorScript.WALK_TIME)
 	var fade_out: float = float(DoorScript.FADE_OUT)
@@ -284,7 +312,8 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 		target_spawn = bridged[1]
 	var door_x: float = (door as Node2D).global_position.x if door is Node2D else 0.0
 	var tw := tree.create_tween()
-	if player:
+	_travel_tween = tw
+	if is_instance_valid(player):
 		if player is CharacterBody2D:
 			(player as CharacterBody2D).velocity = Vector2.ZERO
 		var walk := absf(door_x - player.global_position.x) > 2.0
@@ -292,50 +321,48 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 			player.face_direction(door_x - player.global_position.x)
 		if walk and "scripted_walk" in player:
 			player.set("scripted_walk", true)
-		tw.tween_property(player, "global_position:x", door_x, walk_time) \
+		tw.tween_method(_walk_step.bind(gen, deaths_before), player.global_position.x, door_x, walk_time) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_callback(DoorScript._end_walk.bind(player))
+		tw.tween_callback(_end_walk.bind(_travel_player))
 		tw.tween_property(player, "modulate", Color(0.35, 0.28, 0.42, 1.0), fade_out)
 		if is_instance_valid(rect):
 			tw.parallel().tween_property(rect, "color:a", 1.0, fade_out)
 	elif is_instance_valid(rect):
 		tw.tween_property(rect, "color:a", 1.0, fade_out)
-	await tw.finished
-	if not is_instance_valid(tree):
-		if is_instance_valid(fade):
-			fade.queue_free()
-		DoorScript.reset_transition_lock()
-		return
-	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
-		_abort_travel(player, fade, door)
+	if not await _wait_travel_tween(gen, deaths_before):
 		return
 	enter_room(target_room, target_spawn)
+	if not _travel_valid(gen, deaths_before):
+		return
 	if is_instance_valid(player):
 		_face_from_arrival_door(player, face_key)
 		player.modulate = Color.WHITE
 		if player is CharacterBody2D:
 			(player as CharacterBody2D).velocity = Vector2.ZERO
 	await tree.process_frame
-	if not is_instance_valid(tree):
-		if is_instance_valid(fade):
-			fade.queue_free()
-		DoorScript.reset_transition_lock()
+	if not _travel_valid(gen, deaths_before):
 		return
 	if not is_instance_valid(rect):
-		if is_instance_valid(fade):
-			fade.queue_free()
-		if is_instance_valid(door) and door.has_method("finish_travel_flags"):
-			door.finish_travel_flags()
-		DoorScript.reset_transition_lock()
+		cancel_travel()
 		return
-	var tw2 := tree.create_tween()
-	tw2.tween_property(rect, "color:a", 0.0, fade_in)
-	await tw2.finished
-	if is_instance_valid(fade):
-		fade.queue_free()
-	if is_instance_valid(door) and door.has_method("finish_travel_flags"):
-		door.finish_travel_flags()
-	DoorScript.reset_transition_lock()
+	_travel_tween = tree.create_tween()
+	_travel_tween.tween_property(rect, "color:a", 0.0, fade_in)
+	if not await _wait_travel_tween(gen, deaths_before):
+		return
+	_finish_travel()
+
+
+## process_frame sonrası gelen kesinti de aynı karedeki konum yazımını engeller.
+func _walk_step(x: float, gen: int, deaths_before: int) -> void:
+	if _travel_valid(gen, deaths_before):
+		var player: Node2D = _travel_player.get_ref()
+		player.global_position.x = x
+
+
+func _end_walk(player_ref: WeakRef) -> void:
+	var player: Node = player_ref.get_ref()
+	if is_instance_valid(player) and "scripted_walk" in player:
+		player.set("scripted_walk", false)
 
 
 func _face_from_arrival_door(player: Node2D, from_room: StringName) -> void:
@@ -357,19 +384,64 @@ func _face_from_arrival_door(player: Node2D, from_room: StringName) -> void:
 			player.face_direction(dx)
 
 
-## Geçiş sırasında ölüm başladıysa: oda değiştirme, tüm kilit/bayrak/kararmayı bırak.
-func _abort_travel(player: Node, fade: CanvasLayer, door: Node = null) -> void:
-	if is_instance_valid(player):
-		player.modulate = Color.WHITE
-		if "scripted_walk" in player:
-			player.set("scripted_walk", false)
-	if is_instance_valid(fade):
-		fade.queue_free()
-	if is_instance_valid(door) and door.has_method("finish_travel_flags"):
-		door.finish_travel_flags()
+## kill() finished sinyali yaymaz. Bekleyen çağıran iptalde de dönebilsin;
+## her karede, hareketten önce sayaç ve diğer sinematikleri denetle.
+func _wait_travel_tween(gen: int, deaths_before: int) -> bool:
+	while _travel_tween.is_running():
+		await get_tree().process_frame
+		if not _travel_valid(gen, deaths_before):
+			return false
+	return true
+
+
+func _travel_valid(gen: int, deaths_before: int) -> bool:
+	if gen != _travel_gen:
+		return false
+	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending() \
+			or int(GameState.player_progress_knowledge.get("deaths", 0)) != deaths_before \
+			or UiGate.has_other_cutscene(_travel_source) \
+			or (_travel_player != null and not is_instance_valid(_travel_player.get_ref())):
+		cancel_travel()
+		return false
+	return true
+
+
+func cancel_travel(_reason: StringName = &"", reset: bool = false) -> void:
+	var active := _travel_tween != null or _travel_fade != null or _travel_door != null or _travel_source != &""
+	if not active and not reset:
+		return
+	if _travel_player != null:
+		var player: Node2D = _travel_player.get_ref()
+		if is_instance_valid(player):
+			player.modulate = Color.WHITE
+			_end_walk(_travel_player)
+	if active:
+		MobileInputManager.clear_held_inputs()
+	_finish_travel(reset)
+
+
+func _finish_travel(reset: bool = false) -> void:
+	_travel_gen += 1
+	if _travel_tween != null and _travel_tween.is_valid():
+		_travel_tween.kill()
+	_travel_tween = null
+	if is_instance_valid(_travel_fade):
+		_travel_fade.queue_free()
+	_travel_fade = null
+	if is_instance_valid(_travel_door) and _travel_door.has_method("finish_travel_flags"):
+		_travel_door.finish_travel_flags()
+	_travel_door = null
+	_travel_player = null
+	var source := _travel_source
+	_travel_source = &""
 	var DoorScript = load("res://scripts/world/room_transition.gd")
-	DoorScript.reset_transition_lock()
-	if door == null:
+	## Kapı betiği legacy anahtarını da siler. Hızlı seyahatte o anahtar başka bir sahnenindir.
+	var keep_legacy := not reset and source == FAST_TRAVEL_CUTSCENE and UiGate.has_cutscene_source(UiGate.LEGACY_CUTSCENE)
+	if reset or source != &"" or DoorScript.is_transitioning():
+		DoorScript.reset_transition_lock()
+	if keep_legacy:
+		UiGate.set_cutscene(true)
+	if reset or source == FAST_TRAVEL_CUTSCENE:
 		UiGate.pop_cutscene(FAST_TRAVEL_CUTSCENE)
 
 
@@ -384,9 +456,9 @@ func fast_travel_block_reason(room_id: StringName) -> String:
 	if not visited.has(String(room_id)):
 		return "Bu odayı henüz görmedin."
 	var DoorScript = load("res://scripts/world/room_transition.gd")
-	if DoorScript and DoorScript.is_transitioning():
+	if _travel_tween != null or (DoorScript and DoorScript.is_transitioning()):
 		return "Geçiş sürüyor."
-	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
+	if DeathManager.is_dying or UiGate.is_cutscene() or UiGate.is_ending():
 		return "Şimdi olmaz."
 	for d in get_tree().get_nodes_in_group("core_defense"):
 		if d.has_method("is_active") and d.is_active():
@@ -401,8 +473,13 @@ func fast_travel(room_id: StringName) -> bool:
 		return false
 	var DoorScript = load("res://scripts/world/room_transition.gd")
 	var tree := get_tree()
+	var gen := _travel_gen
+	var deaths_before := int(GameState.player_progress_knowledge.get("deaths", 0))
+	_travel_source = FAST_TRAVEL_CUTSCENE
 	DoorScript.begin_transition_lock()
 	UiGate.push_cutscene(FAST_TRAVEL_CUTSCENE)
+	if not _travel_valid(gen, deaths_before):
+		return false
 	AudioManager.play_sfx(&"door_open", -6.0)
 	var fade := CanvasLayer.new()
 	fade.name = "FastTravelFade"
@@ -412,29 +489,29 @@ func fast_travel(room_id: StringName) -> bool:
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	fade.add_child(rect)
+	_travel_fade = fade
 	tree.root.add_child(fade)
-	var tw := tree.create_tween()
-	tw.tween_property(rect, "color:a", 1.0, float(DoorScript.FADE_OUT) * 1.4)
-	await tw.finished
-	if DeathManager.is_dying or CurseManager.possessing or UiGate.is_ending():
-		_abort_travel(tree.get_first_node_in_group("player"), fade)
-		MobileInputManager.clear_held_inputs()
+	_travel_tween = tree.create_tween()
+	_travel_tween.tween_property(rect, "color:a", 1.0, float(DoorScript.FADE_OUT) * 1.4)
+	if not await _wait_travel_tween(gen, deaths_before):
 		return false
 	enter_room(room_id, &"default")
+	if not _travel_valid(gen, deaths_before):
+		return false
 	var player := tree.get_first_node_in_group("player") as Node2D
 	if is_instance_valid(player):
 		player.modulate = Color.WHITE
 		if player is CharacterBody2D:
 			(player as CharacterBody2D).velocity = Vector2.ZERO
 	await tree.process_frame
+	if not _travel_valid(gen, deaths_before):
+		return false
 	if is_instance_valid(rect):
-		var tw2 := tree.create_tween()
-		tw2.tween_property(rect, "color:a", 0.0, float(DoorScript.FADE_IN) * 1.4)
-		await tw2.finished
-	if is_instance_valid(fade):
-		fade.queue_free()
-	DoorScript.reset_transition_lock()
-	UiGate.pop_cutscene(FAST_TRAVEL_CUTSCENE)
+		_travel_tween = tree.create_tween()
+		_travel_tween.tween_property(rect, "color:a", 0.0, float(DoorScript.FADE_IN) * 1.4)
+		if not await _wait_travel_tween(gen, deaths_before):
+			return false
+	_finish_travel()
 	return true
 
 
@@ -607,6 +684,7 @@ func apply_initial_room(room_id: StringName, spawn_id: StringName = &"default", 
 
 	_apply_camera(bounds)
 
+	SaveManager.sync_retired_commit()
 	CorpseManager.rebuild_world_corpses()
 
 
@@ -708,6 +786,7 @@ func _set_room_canvas_layers(node: Node, active: bool) -> void:
 
 
 func reset_registry() -> void:
+	cancel_travel(&"reset", true)
 	_rooms.clear()
 	_current = &""
 

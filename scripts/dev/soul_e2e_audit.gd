@@ -564,8 +564,8 @@ func _final_twice() -> void:
 	state.player_progress_knowledge["ability_soul_slash"] = true
 	state.set_shilda_named(true)
 	## Paket B+: kısmi toplamada suçlama yok, nötr yorum.
-	var partial_line := "Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak."
-	var all_line := "Hepsini getirdin. Senden önce gelenler artık gidebilir."
+	var partial_line := "Kurtardığın ruhlar serbest kaldı. Kalanlar için kapı aralık duracak."
+	var all_line := "Hepsini getirdin. Senden önce kalanlar artık çıkabilir."
 	var shown: Array = []
 	dm.line_shown.connect(func(sp: String, tx: String) -> void: shown.append([sp, tx]))
 	for run in 2:

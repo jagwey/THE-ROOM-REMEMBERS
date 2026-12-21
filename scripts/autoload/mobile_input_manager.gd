@@ -64,6 +64,20 @@ func is_touch_ui() -> bool:
 	return OS.has_feature("mobile") or OS.get_environment("TORIMON_TOUCH_UI") == "1"
 
 
+## HUD ve ana menü aynı pencere pikselini mantıksal viewport birimine dönüştürür.
+func safe_insets(view_size: Vector2) -> Vector4:
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var win := Vector2(DisplayServer.window_get_size())
+	if not safe.has_area() or win.x <= 0 or win.y <= 0:
+		return Vector4.ZERO
+	var scale := view_size / win
+	var start := safe.position * scale
+	var end := (win - safe.end) * scale
+	if start.x + end.x >= view_size.x * 0.9 or start.y + end.y >= view_size.y * 0.9:
+		return Vector4.ZERO
+	return Vector4(clampf(start.x, 0, 64), clampf(start.y, 0, 48), clampf(end.x, 0, 64), clampf(end.y, 0, 48))
+
+
 ## Eylemin oyuncuya gösterilecek adı: masaüstünde tuş, mobilde HUD butonu.
 func control_name(action: StringName) -> String:
 	var touch := is_touch_ui()
@@ -73,7 +87,7 @@ func control_name(action: StringName) -> String:
 		&"attack":
 			return "Kılıç" if touch else "Z"
 		&"dash":
-			return "Sağda yana kaydır" if touch else "X"
+			return "Atıl" if touch else "X"
 		&"jump":
 			return "Zıpla" if touch else "W/Space"
 		&"skill":
@@ -159,7 +173,7 @@ func release_dash() -> void:
 
 
 func press_interact() -> void:
-	if UiGate.blocks_dialogue_advance():
+	if UiGate.is_cutscene() or UiGate.blocks_dialogue_advance():
 		return
 	interact_held = true
 	interact_pressed.emit()
@@ -195,6 +209,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if UiGate.is_cutscene():
+		return
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_BACK:
 		_on_go_back()
 		get_viewport().set_input_as_handled()
@@ -208,6 +224,8 @@ func _is_ending_active() -> bool:
 
 
 func _on_go_back() -> void:
+	if UiGate.is_cutscene():
+		return
 	var frame := Engine.get_process_frames()
 	if frame - _last_back_frame < 3:
 		return
@@ -278,9 +296,7 @@ func _show_back_hint() -> void:
 		_back_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_back_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		_back_hint.position.y -= 48
-		_back_hint.add_theme_color_override("font_color", Color("#E1D3D1"))
-		_back_hint.add_theme_color_override("font_outline_color", Color("#221B27"))
-		_back_hint.add_theme_constant_override("outline_size", 4)
+		UiTheme.apply_outlined(_back_hint, UiTheme.scaled(UiTheme.HINT), false, Color("#E1D3D1"))
 		_back_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(_back_hint)
 	_back_hint.modulate.a = 1.0

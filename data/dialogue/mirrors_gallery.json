@@ -1,33 +1,14 @@
 {
   "room": "mirrors_gallery",
   "sets": {
-    "reflections": [
-      {"s": "Noroi", "t": "Her camda başka bir ben var. Hepsi düşmüş."},
-      {"s": "@shilda", "t": "Düştüğün her yer. Cam onları buz tutmuş bir su gibi saklıyor, hiç bırakmıyor."},
-      {"s": "Noroi", "t": "Hepsini hatırlıyorum. Ama neden bu kadar çoklar?"},
-      {"s": "@shilda", "t": "Çünkü hep kalktın. Ötekiler bir kez düştü."},
-      {"s": "Noroi", "t": "Bunu daha önce neden söylemedin?"},
-      {"s": "@shilda", "t": "Bilmezsen daha kolay kalkarsın sandım."},
-      {"s": "Noroi", "t": "Benden saklayarak beni koruyamazsın."},
-      {"s": "@shilda", "t": "Anladım. Bundan sonra ne biliyorsam söylerim."},
-      {"s": "Noroi", "t": "İlerideki kapıyı açalım. Orada konuşmaya devam ederiz."}
-    ],
-    "gallery_cracks": [
-      {"s": "Noroi", "t": "Bu camın çatlakları bir yüz gibi. Kadın yüzü."},
-      {"s": "@shilda", "t": "Bakma. Aynalar beni çoktan göstermiyor; o yüzü bu camda unuttum."},
-      {"s": "Noroi", "t": "Ben bakarsam?"},
-      {"s": "@shilda", "t": "Bak. Yine de bana anlatma."},
-      {"s": "Noroi", "t": "Yorgun görünüyor. Uzun süre beklemiş gibi."},
-      {"s": "@shilda", "t": "Yeter. Çatlaklardan soğuk bir hava sızıyor, yürüyelim."}
-    ],
     "gallery_count": [
-      {"s": "Noroi", "t": "Camlara çentik atılmış. Saydım: {deaths}."},
-      {"s": "Noroi", "t": "Bu benim sayım. Kim tutuyor bunu?"},
-      {"s": "@shilda", "t": "Ben. Her düşüşünde bir çentik."},
+      {"variants": [{"when": {"min_deaths": 1}, "s": "Noroi", "t": "Camın kenarında çentikler var. Saydım: {deaths}."}, {"s": "Noroi", "t": "Camın kenarında eski çentikler var. Yeni olan yok."}]},
+      {"variants": [{"when": {"min_deaths": 1}, "s": "Noroi", "t": "Benim ölüm sayım bu. Kim kazıyor bunları?"}, {"s": "Noroi", "t": "Bunları kim kazımış? Kimin hesabı bu?"}]},
+      {"s": "@shilda", "t": "Ben. Her düştüğünde bir tane atıyorum."},
       {"s": "Noroi", "t": "Neden sayıyorsun?"},
-      {"s": "@shilda", "t": "Çentiği tırnağımla atarım; cam ince ince gıcırdar, sayı eksik kalmaz."},
-      {"s": "Noroi", "t": "Öncekiler de sayıldı mı?"},
-      {"s": "@shilda", "t": "Seninkini kaçırmak istemedim; öncekilerin hiçbirini doğru sayamamıştım."}
+      {"s": "@shilda", "t": "Biri saymazsa düştüğün yerler de unutulur. Tırnağımla çiziyorum ki eksik kalmasın."},
+      {"s": "Noroi", "t": "Benden öncekileri de saydın mı?"},
+      {"variants": [{"when": {"min_deaths": 1}, "s": "@shilda", "t": "Onların hesabını tutamadım. En azından seninkini kaybetmek istemedim."}, {"s": "@shilda", "t": "Onların hesabını tutamadım; senin içinse henüz tek bir çizik yok."}]}
     ]
   }
 }

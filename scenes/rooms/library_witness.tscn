@@ -37,7 +37,7 @@ atmosphere_bg = "res://assets/backgrounds/library"
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(540, 288)
+position = Vector2(655, 288)
 
 [node name="default" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 288)
@@ -131,6 +131,7 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/ClockEcho"]
 texture_filter = 0
+scale = Vector2(0.6, 0.6)
 texture = ExtResource("8")
 centered = true
 
@@ -148,11 +149,13 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/FlowerEcho"]
 texture_filter = 0
+position = Vector2(0, -1.5)
+scale = Vector2(0.6, 0.6)
 texture = ExtResource("9")
 centered = true
 
 [node name="SealEcho" type="Area2D" parent="Interactive"]
-position = Vector2(580, 270)
+position = Vector2(565, 270)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -171,14 +174,14 @@ texture = ExtResource("10")
 centered = true
 
 [node name="WitnessSeal" type="Area2D" parent="Interactive"]
-position = Vector2(755, 268)
+position = Vector2(745, 268)
 script = ExtResource("seal")
 code_key = "library_witness"
 puzzle_id = &"library_witnesses"
 story_code = "251"
 intro_line = "Mühürde üç boşluk var: saat, çiçek, mühür."
-solved_line = "Mühür gevşedi; saatler odasının yolu açıldı."
-wrong_line = "Yanlış, mühür kımıldamadı."
+solved_line = "Mühür gevşedi. Saatler Odası'nın kapısı açıldı."
+wrong_line = "Mühür kımıldamadı."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/WitnessSeal"]
 shape = SubResource("Interact")

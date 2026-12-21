@@ -64,10 +64,17 @@ func add_curse(amount: float, reason: StringName = &"") -> void:
 func _note_keeper_strike() -> void:
 	var n := int(GameState.get_world_flag(&"keeper_strikes", 0)) + 1
 	GameState.set_world_flag(&"keeper_strikes", n)
+	var named := GameState.is_shilda_named()
 	if n == 1:
-		curse_whisper.emit("Shilda'ya vurdum. Lanet bunu sevdi; o sevmedi.")
+		if named:
+			curse_whisper.emit("Shilda'ya vurdum. Lanet bunu sevdi; o sevmedi.")
+		else:
+			curse_whisper.emit("O silüete vurdum. Lanet bunu sevdi; o sevmedi.")
 	else:
-		curse_whisper.emit("Yine vurdum. Shilda'nın güveni sarsılıyor; bahçede onunla konuşmalıyım.")
+		if named:
+			curse_whisper.emit("Yine vurdum. Shilda'nın güveni sarsılıyor; bahçede onunla konuşmalıyım.")
+		else:
+			curse_whisper.emit("Yine vurdum. O silüetin güveni sarsılıyor; ona kılıç kaldırmamalıyım.")
 
 
 func clear_curse(amount: float) -> void:
@@ -180,22 +187,25 @@ func _reload_committed() -> void:
 		## BUG-032: committed bozuk/yok -> gecerliyse resume/yedek kaydina dus (asla cokme).
 		push_warning("Committed kayıt okunamadı — resume/yedek kayda düşülüyor")
 		committed_data = SaveManager._read_with_fallback(SaveManager.resume_path())
-	var room := &"awakening"
-	var pos := GameState.DEFAULT_CHECKPOINT
+	var life: Dictionary = GameState.character_current_life_knowledge
 	if committed_data is Dictionary:
-		var life_raw: Variant = (committed_data as Dictionary).get("character_current_life_knowledge", {})
-		var life: Dictionary = life_raw if life_raw is Dictionary else {}
-		var room_raw: Variant = life.get("checkpoint_room", life.get("room", &"awakening"))
-		room = StringName(str(room_raw)) if (room_raw is String or room_raw is StringName) else &"awakening"
-		if not RoomManager.has_room(room) and RoomManager.has_room(&"awakening"):
-			room = &"awakening"
-		## P1-5: bozuk/eksik/sonsuz koordinat → odanın güvenli varsayılan kontrol noktası (çökme yok).
-		var cp: Variant = SaveManager.read_coord(life.get("checkpoint", null))
-		pos = cp if cp is Vector2 else RoomManager.get_room_default_checkpoint(room)
-	else:
-		var life: Dictionary = GameState.character_current_life_knowledge
-		room = StringName(str(life.get("checkpoint_room", life.get("room", &"awakening"))))
-		pos = GameState.get_checkpoint()
+		var life_raw: Variant = committed_data.get("character_current_life_knowledge", {})
+		life = life_raw if life_raw is Dictionary else {}
+	var room_raw: Variant = life.get("checkpoint_room", life.get("room", &""))
+	var room := StringName(str(room_raw)) if (room_raw is String or room_raw is StringName) else &""
+	var was_retired := RoomManager.is_retired_room(room)
+	room = RoomManager.resolve_room_id(room)
+	## Oda sicili kurulmadan okunan geçerli devam kaydının oda kimliğini koru.
+	var registered := RoomManager.has_room(room)
+	if not registered and (RoomManager.has_room(&"awakening") or not RoomManager.ROOM_ORDER.has(String(room))):
+		room = &"awakening"
+	var cp: Variant = SaveManager.read_coord(life.get("checkpoint"))
+	var pos := RoomManager.get_room_default_checkpoint(room)
+	var safe_bounds := RoomManager.get_room_bounds(room).grow(-16.0)
+	if registered and not was_retired and cp is Vector2 and safe_bounds.has_area() and safe_bounds.has_point(cp):
+		pos = cp
+	if was_retired:
+		SaveManager.sync_retired_commit(true)
 
 	GameState.character_current_life_knowledge["checkpoint"] = pos
 	GameState.character_current_life_knowledge["checkpoint_room"] = room

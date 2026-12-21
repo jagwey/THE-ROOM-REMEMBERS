@@ -19,6 +19,13 @@ const DOMAIN_SCREENS := [
 ## Son çalıştırmanın kaydı (denetim için): bayrak sırası ve görülen aşamalar.
 static var last_run: Dictionary = {}
 static var is_running: bool = false
+## M-P0-04: çalıştırma nesli. abort_active() ve her yeni play() artırır; eski coroutine bir sonraki
+## await dönüşünde nesil farkını görüp temiz çıkar (freed sahneye add_child yok, RID/ObjectDB sızıntısı yok).
+static var _run_gen: int = 0
+## En son play() başlatan neslin kimliği: eski bir koşunun temizliği yenisinin kilitlerini bırakmasın.
+static var _owner_gen: int = 0
+## Final _say() içinde diyalog bitişini bekliyor mu (iptalde bekleyen coroutine'i çözmek için).
+static var _saying: bool = false
 
 var fast: bool = false
 var _tree: SceneTree
@@ -38,6 +45,76 @@ var _fade: ColorRect
 var _skip_waits: bool = false
 var _was_seen: bool = false
 var _skip_pressed: bool = false ## ui_cancel olayı geldi (olay tabanlı; kare kaçırmaz)
+var _gen: int = 0
+var _abort_done: bool = false
+## Sahneye eklenen final düğümleri: iptalde (sahne hâlâ canlıysa) temizlenir.
+var _spawned: Array[Node] = []
+var _exit_light: Node2D
+var _walk_tw: Tween
+
+
+## Çalışan finali iptal eder (EndingManager.reset_for_smoke, sahne kapanışı). Çalışan yoksa zararsız.
+static func abort_active() -> void:
+	_run_gen += 1
+	var was_running := is_running
+	is_running = false
+	if was_running and _saying:
+		_saying = false
+		## _say() içindeki await DialogueManager.dialogue_finished asılı kalmasın.
+		DialogueManager.clear()
+
+
+func _aborted() -> bool:
+	return _gen != _run_gen or _scene == null or not is_instance_valid(_scene) or not _scene.is_inside_tree()
+
+
+## İptal edildiyse temizler ve true döner: çağıran hemen return etmeli.
+func _stop() -> bool:
+	if not _aborted():
+		return false
+	_abort_cleanup()
+	return true
+
+
+func _abort_cleanup() -> void:
+	if _abort_done:
+		return
+	_abort_done = true
+	_disconnect_scene()
+	if _walk_tw != null and _walk_tw.is_valid():
+		_walk_tw.kill()
+	_walk_tw = null
+	for n in _spawned:
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.queue_free()
+	_spawned.clear()
+	_x = null
+	_bonds = null
+	_exit_light = null
+	if _player != null and is_instance_valid(_player) and _player.has_method("release_held_pose"):
+		_player.release_held_pose()
+	if not last_run.is_empty():
+		last_run["aborted"] = true
+	if _owner_gen == _gen:
+		is_running = false
+		_saying = false
+		UiGate.set_cutscene(false)
+
+
+func _on_scene_tree_exiting() -> void:
+	if _gen == _run_gen:
+		abort_active()
+
+
+func _disconnect_scene() -> void:
+	if _scene != null and is_instance_valid(_scene) and _scene.tree_exiting.is_connected(_on_scene_tree_exiting):
+		_scene.tree_exiting.disconnect(_on_scene_tree_exiting)
+
+
+## Final düğümünü sahneye ekler ve iptal temizliği için kaydeder.
+func _spawn(n: Node) -> void:
+	_scene.add_child(n)
+	_spawned.append(n)
 
 
 static func _settings_path() -> String:
@@ -59,15 +136,22 @@ static func mark_final_seen() -> void:
 
 
 func play(tree: SceneTree, fast_mode: bool = false) -> void:
-	is_running = true
+	_run_gen += 1 ## önceki (yarım) koşu varsa iptal
+	_gen = _run_gen
+	_owner_gen = _gen
 	_tree = tree
+	_scene = tree.current_scene
+	if _scene == null or not _scene.is_inside_tree():
+		return
+	is_running = true
 	fast = fast_mode
 	_was_seen = final_seen()
 	last_run = {"flag_order": [], "stages": [], "end_label": false, "part_label": false, "credits": false,
 		"title_requested": false, "x_seen": false, "human": false, "domains": 0,
 		"variant": String(EndingManager.final_variant()),
 		"explicit_choice": EndingManager.explicit_final_choice() != null}
-	_scene = tree.current_scene
+	var together: bool = last_run["variant"] == "together"
+	_scene.tree_exiting.connect(_on_scene_tree_exiting)
 	_player = tree.get_first_node_in_group("player") as Node2D
 	_keeper = tree.get_first_node_in_group("keeper") as Node2D
 	_crystal = tree.get_first_node_in_group("core_crystal") as Node2D
@@ -78,81 +162,136 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	_stage(&"setup")
 	_place_actors()
 	await _wait(0.6)
+	if _stop(): return
 	await _seal_break()
+	if _stop(): return
 	await _shilda_human()
+	if _stop(): return
 	await _say([
 		["Shilda", "Ellerim…"],
 		["Noroi", "Shilda?"],
 		["Shilda", "Sanırım… sonunda bitti."],
-		["Noroi", "Gidelim."],
-		["Shilda", "Kapıda ışık var. Bu sefer gerçek."],
+		## M-P0-07: "Tek başıma" seçildiyse Noroi Shilda'yı yanına çağırmaz.
+		["Noroi", "Gidelim." if together else "Kapı açıldı."],
+		["Shilda", "Kapının ardında gün ışığı var. Gerçekten açıldı."],
 	])
+	if _stop(): return
 	await _souls_verdict()
+	if _stop(): return
 	await _exit_door_opens()
+	if _stop(): return
 	await _wait(0.8)
+	if _stop(): return
 	await _say([[DialogueManager.UNKNOWN_VOICE, "Demek sonunda başardınız."]])
+	if _stop(): return
 	await _say([["Shilda", "Bu ses…"]])
+	if _stop(): return
 	await _x_enters()
+	if _stop(): return
 	await _say([
 		["Shilda", "Kurucu…?"],
 		["X", "Merhaba, Shilda."],
 		["Shilda", "Yaşıyorsunuz…"],
 		["X", "Elbette."],
-		["Shilda", "Altmış sekiz yıl sizi bekledim. İnsanlar öldü, ben burada kaldım."],
+		["Shilda", "Altmış sekiz yıl içeride kaldım. Gelen herkes öldü."],
 		["X", "Biliyorum."],
 		["Shilda", "Ne?"],
 		["X", "Her şeyi kaydettim."],
 		["Noroi", "Bizi burada bıraktın."],
 		["X", "Bırakmadım, izledim. Kayıt böyle daha temiz."],
-		["Shilda", "O gün bir kaza değil miydi?"],
-		["X", "Hayır, Shilda."],
+		["Shilda", "Kasten mi kapattınız kapıyı? Bizi çıkarmaya hiç niyetiniz olmadı mı?"],
+		["X", "Olmadı, Shilda."],
 	])
+	if _stop(): return
 	await _wait(0.8)
+	if _stop(): return
 	await _say([
 		["X", "Bu bir deneydi."],
-		["X", "Sessizlik veriydi. Siz, sonuç."],
-		["Shilda", "Bunca insan…"],
-		["X", "Hepsi verinin parçasıydı."],
-		["X", "Ama siz…"],
+		["X", "Protokol gereği çıkışları kapattık."],
+		["Shilda", "İçeride ölen bunca insan…"],
+		["X", "Kayıplar öngörülen sınırlar içindeydi."],
+		["X", "Yalnız ikiniz eşiği geçtiniz."],
 		["X", "Şimdiye kadarki en başarılı deneklerim sizsiniz."],
 	])
+	if _stop(): return
 	await _domain_screens()
+	if _stop(): return
 	await _say([["X", "İlk boyuttan çıkmanız beklediğimden uzun sürdü."]])
+	if _stop(): return
 	await _shard_pull()
+	if _stop(): return
 	await _say([
 		["Shilda", "Noroi!"],
-		["Shilda", "Ona ne yaptınız?"],
+		["Shilda", "Göğsündeki kıymığı söktünüz… Onu hayatta tutan oydu!"],
 		["X", "İhtiyacım olan şeyi aldım."],
 		["X", "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin."],
-		["X", "Şimdi görevi bitti."],
-		["Shilda", "Bizi neden kurtarmadınız?"],
+		["X", "Artık işlevi kalmadı."],
+		["Shilda", "Bizi bunca yıl içeride tutan sizdiniz."],
 		["X", "Çünkü henüz işiniz bitmemişti."],
-		["Noroi", "Mührü kırdık. Bizden ne istiyorsun?"],
-		["X", "Diğer kapılar sizsiz açılmaz."],
+		["Noroi", "Mühür kırıldı. Daha ne istiyorsun?"],
+		["X", "Diğer kapılar siz olmadan açılmıyor."],
 	])
+	if _stop(): return
 	await _portal_leave()
-	if last_run["variant"] == "together":
+	if _stop(): return
+	if together:
 		await _say([
 			["Shilda", "Noroi… beni duyuyor musun?"],
-			["Noroi", "Duyuyorum; bu sefer adın aklımda kalacak."],
+			["Noroi", "Duyuyorum. Bu kez unutmadım, adın aklımda."],
 			["Shilda", "Noroi… göğsündeki kıymık gitti."],
-			["Shilda", "Bundan sonra ölüm seni eskisi gibi geri getirmeyebilir."],
-			["Noroi", "Biliyorum. Ama bu sefer unutmuyorum."],
-			["Shilda", "Çıkış açık. Ama öteki kapıların ardında da insanlar var."],
+			["Shilda", "Bir daha ölürsen geri döner misin, bilmiyorum."],
+			["Noroi", "Farkındayım. En azından artık aklım yerinde."],
+			["Shilda", "Çıkış açık. Ama öteki kapıların arkasında da kalanlar var."],
 			["Noroi", "O zaman onları bulacağız. Birlikte."],
 			["Shilda", "Bu kez yanında yürüyorum."],
 		])
+		if _stop(): return
 		GameState.set_story_flag(&"final_together", true)
 	else:
-		## Ayrı kapanış (K-18): mutlak "geri dönemezsin" yok; Shilda öte yanda, arayış sürer.
+		## Ayrı kapanış (M-P0-07, K-18): bahçede "tek başıma" seçildi. Shilda açık çıkış ışığına yürüyüp
+		## sahneden çıkar; Noroi ayrılığı kendi seçtiğini bilir. Mutlak "geri dönemezsin" yok.
+		await _shilda_departs()
+		if _stop(): return
 		await _say([
 			["Noroi", "Göğsümdeki sıcaklık gitti. Bir daha düşersem kalkamayabilirim."],
-			["Noroi", "Shilda öte yanda kaldı. Kapılar açılmadan ona ulaşamam."],
-			["Noroi", "Kalkıyorum. Onu bulacağım."],
+			["Noroi", "Ayrı yürümeyi ben seçtim; Shilda açık kapıdan çıkıp gitti."],
+			["Noroi", "Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."],
 		])
+		if _stop(): return
 	await _title_card()
+	if _stop(): return
 	await _credits()
+	if _stop(): return
 	_finish()
+
+
+## Ayrı kapanış: Shilda (insan formu) açık çıkış ışığına doğru yürür, ışıkta söner ve gizlenir.
+## İnsan formunda play_disappear() reddedilir; bu yüzden yürüyüş + alfa sönüşü burada yapılır.
+func _shilda_departs() -> void:
+	_stage(&"shilda_departs")
+	if _keeper == null or not is_instance_valid(_keeper):
+		last_run["shilda_departed"] = true
+		return
+	var exit_x := 880.0
+	if _exit_light != null and is_instance_valid(_exit_light):
+		exit_x = _exit_light.global_position.x
+	if "_facing_locked" in _keeper:
+		_keeper.set("_facing_locked", true)
+	var spr := _keeper.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if spr != null:
+		spr.flip_h = exit_x < _keeper.global_position.x ## sheet sağa bakar
+	var dist := absf(exit_x - _keeper.global_position.x)
+	var d := clampf(dist / 90.0, 0.8, 3.0) if not fast else 0.05
+	_walk_tw = _keeper.create_tween()
+	_walk_tw.tween_property(_keeper, "global_position:x", exit_x, d)
+	_walk_tw.parallel().tween_property(_keeper, "modulate:a", 0.0, d * 0.45).set_delay(d * 0.55)
+	await _wait(d + 0.1)
+	if _stop(): return
+	if _walk_tw != null and _walk_tw.is_valid():
+		_walk_tw.kill()
+	_walk_tw = null
+	_keeper.visible = false
+	last_run["shilda_departed"] = true
 
 
 ## Parçalanmış Ruhlar hükmü (isteğe bağlı yan iş): suçlama yok; toplananlar özgür, kalanlar için kapı aralık.
@@ -160,11 +299,11 @@ func _souls_verdict() -> void:
 	last_run["souls_all"] = SoulManager.all_collected()
 	last_run["souls_collected"] = SoulManager.collected_count()
 	if SoulManager.all_collected():
-		await _say([["Shilda", "Hepsini getirdin. Senden önce gelenler artık gidebilir."]])
+		await _say([["Shilda", "Hepsini getirdin. Senden önce kalanlar artık çıkabilir."]])
 	elif SoulManager.collected_count() > 0:
-		await _say([["Shilda", "Getirdiğin ruhlar artık özgür. Kalanlar için kapı aralık kalacak."]])
+		await _say([["Shilda", "Kurtardığın ruhlar serbest kaldı. Kalanlar için kapı aralık duracak."]])
 	else:
-		await _say([["Shilda", "Odalar seni hatırlıyor, ruhlar da öyle. Onlar için kapı aralık kalacak."]])
+		await _say([["Shilda", "Odalar seni unutmuyor, içeride kalan ruhlar da öyle. Onlar için kapı aralık duracak."]])
 
 
 # --- Aşamalar ---------------------------------------------------------------------------
@@ -188,6 +327,7 @@ func _place_actors() -> void:
 
 
 func _seal_break() -> void:
+	if _stop(): return
 	_stage(&"seal_break")
 	var cpos := Vector2(480, 250)
 	if _crystal != null:
@@ -196,7 +336,7 @@ func _seal_break() -> void:
 	_bonds = Node2D.new()
 	_bonds.name = "FinalSealBonds"
 	_bonds.z_index = 4
-	_scene.add_child(_bonds)
+	_spawn(_bonds)
 	_bonds.global_position = cpos
 	for a in [-2.4, -0.7, 0.7, 2.4]:
 		var ln := Line2D.new()
@@ -210,10 +350,11 @@ func _seal_break() -> void:
 		var wave := Area2D.new()
 		wave.set_script(load("res://scripts/player/soul_slash_wave.gd"))
 		wave.set("direction", dir)
-		_scene.add_child(wave)
+		_spawn(wave)
 		wave.global_position = _player.global_position + Vector2(24.0 * dir, -24.0)
 	_camera_trauma(0.5)
 	await _wait(0.5)
+	if _stop(): return
 	_flash_screen(Color(0.9, 0.8, 1.0, 0.9), 0.5)
 	_camera_trauma(0.9)
 	_flag(&"final_seal_broken")
@@ -222,14 +363,17 @@ func _seal_break() -> void:
 	tw.tween_property(_bonds, "modulate:a", 0.0, d)
 	tw.tween_property(_bonds, "scale", Vector2(2.2, 2.2), d)
 	await _wait(1.0)
+	_stop()
 
 
 func _exit_door_opens() -> void:
+	if _stop(): return
 	_stage(&"exit_door_opens")
 	var exit_light := _make_glow(Color(0.9, 0.95, 1.0, 0.95), 80.0)
 	exit_light.name = "ExitDoorLight"
 	exit_light.z_index = 3
-	_scene.add_child(exit_light)
+	_spawn(exit_light)
+	_exit_light = exit_light
 	exit_light.global_position = Vector2(880, 268)
 	exit_light.scale = Vector2(0.2, 1.8)
 	_camera_trauma(0.4)
@@ -237,9 +381,11 @@ func _exit_door_opens() -> void:
 	tw.tween_property(exit_light, "scale:x", 1.2, 0.8 if not fast else 0.05)
 	tw.tween_property(exit_light, "modulate:a", 0.9, 0.8 if not fast else 0.05)
 	await _wait(0.8)
+	_stop()
 
 
 func _shilda_human() -> void:
+	if _stop(): return
 	_stage(&"shilda_human")
 	if _keeper == null:
 		last_run["human"] = true
@@ -247,7 +393,7 @@ func _shilda_human() -> void:
 	var spr := _keeper.get_node_or_null("AnimatedSprite2D") as Node2D
 	var glow := _make_glow(Color(1.0, 0.95, 0.85, 1.0), 54.0)
 	glow.modulate.a = 0.0
-	_scene.add_child(glow)
+	_spawn(glow)
 	glow.global_position = _keeper.global_position + Vector2(0, -34)
 	glow.z_index = 7
 	var d := 1.4 if not fast else 0.05
@@ -261,6 +407,7 @@ func _shilda_human() -> void:
 		pulse.tween_property(spr, "modulate", Color(1.18, 1.14, 1.1, 1.0), d * 0.45)
 		pulse.tween_property(spr, "modulate", Color.WHITE, d * 0.55)
 	await _wait(d)
+	if _stop(): return
 	## W3a: insan formu boşta animasyonu (keeper "observe" ile ezmez).
 	if _keeper.has_method("set_human_form"):
 		_keeper.set_human_form(true)
@@ -268,18 +415,20 @@ func _shilda_human() -> void:
 	var t2 := glow.create_tween()
 	t2.tween_property(glow, "modulate:a", 0.0, d * 0.6)
 	await _wait(d * 0.6 + 0.2)
+	if _stop(): return
 	glow.queue_free()
 	last_run["human"] = true
 
 
 func _x_enters() -> void:
+	if _stop(): return
 	_stage(&"x_enters")
 	var fx := FinalXActor.new()
 	_x = fx
 	var base := _keeper.global_position if _keeper != null else Vector2(560, 280)
 	var px := _player.global_position.x if _player != null else 480.0
 	fx.modulate.a = 0.0
-	_scene.add_child(fx)
+	_spawn(fx)
 	fx.global_position = Vector2(clampf(maxf(px, base.x) + 190.0, 120.0, 900.0), base.y)
 	## X Noroi'ye dönük durur (sheet sağa bakar; oyuncu soldaysa aynala).
 	if fx.sprite != null:
@@ -291,9 +440,11 @@ func _x_enters() -> void:
 	tw.tween_property(fx, "modulate:a", 1.0, d)
 	tw.tween_property(fx, "glow", 1.0, d)
 	await _wait(d + 0.4)
+	_stop()
 
 
 func _domain_screens() -> void:
+	if _stop(): return
 	_stage(&"domain_screens")
 	## Eski ekranlar: 01 ile başlar, 02-04 eklenerek ızgara dolar.
 	var screens := Control.new()
@@ -331,20 +482,24 @@ func _domain_screens() -> void:
 		panel.modulate.a = 0.0
 		grid.add_child(panel)
 		await _wait(0.5)
+		if _stop(): return
 		panel.modulate.a = 1.0
 		last_run["domains"] = int(last_run["domains"]) + 1
 		_flash_screen(Color(0.6, 0.85, 1.0, 0.3), 0.2)
 		await _wait(0.8)
+		if _stop(): return
 	await _wait(1.0)
+	if _stop(): return
 	screens.queue_free()
 
 
 func _shard_pull() -> void:
+	if _stop(): return
 	_stage(&"shard_pull")
 	var chest := (_player.global_position if _player != null else Vector2(480, 280)) + Vector2(0, -28)
 	var red := _make_glow(Color(1.0, 0.1, 0.12, 1.0), 26.0)
 	red.modulate.a = 0.0
-	_scene.add_child(red)
+	_spawn(red)
 	red.global_position = chest
 	red.z_index = 8
 	var d := 0.7 if not fast else 0.05
@@ -352,6 +507,7 @@ func _shard_pull() -> void:
 	tw.tween_property(red, "modulate:a", 1.0, d)
 	_camera_trauma(0.5)
 	await _wait(d + 0.2)
+	if _stop(): return
 	## Parça X'in uzanan elinin önüne uçar (X'in bakış yönünü izler).
 	if _x != null and _x.has_method("play_reach"):
 		_x.play_reach()
@@ -359,12 +515,13 @@ func _shard_pull() -> void:
 	var target := _x_hand_target() if _x != null else chest + Vector2(180, 0)
 	last_run["x_target_offset"] = target - _x.global_position if _x != null else Vector2.ZERO
 	var fly := _make_glow(Color(1.0, 0.25, 0.25, 1.0), 10.0)
-	_scene.add_child(fly)
+	_spawn(fly)
 	fly.global_position = chest
 	fly.z_index = 9
 	var tw2 := fly.create_tween()
 	tw2.tween_property(fly, "global_position", target, 0.9 if not fast else 0.05)
 	await _wait(1.0)
+	if _stop(): return
 	fly.queue_free()
 	var tw3 := red.create_tween()
 	tw3.tween_property(red, "modulate:a", 0.0, 0.4 if not fast else 0.05)
@@ -373,6 +530,7 @@ func _shard_pull() -> void:
 		_player.hold_pose(&"land", 1)
 		last_run["kneel_pose"] = true
 	await _wait(0.8)
+	if _stop(): return
 	red.queue_free()
 
 
@@ -389,13 +547,14 @@ func _x_hand_target() -> Vector2:
 
 
 func _portal_leave() -> void:
+	if _stop(): return
 	_stage(&"portal")
 	if _x == null:
 		return
 	var portal := _make_glow(Color(0.12, 0.0, 0.2, 1.0), 44.0)
 	portal.name = "FinalPortal"
 	portal.modulate.a = 0.0
-	_scene.add_child(portal)
+	_spawn(portal)
 	portal.global_position = _x.global_position + Vector2(52, -40)
 	portal.scale = Vector2(0.4, 1.0)
 	portal.z_index = 4
@@ -403,7 +562,9 @@ func _portal_leave() -> void:
 	var tw := portal.create_tween()
 	tw.tween_property(portal, "modulate:a", 1.0, d)
 	await _wait(d)
-	await _say([["X", "İkiniz de beklentilerimi aştınız."]])
+	if _stop(): return
+	await _say([["X", "Kayıtlar beklentinin üzerinde çıktı."]])
+	if _stop(): return
 	if _x.has_method("play_vanish"):
 		var xs := _x.get("sprite") as AnimatedSprite2D
 		if xs != null:
@@ -417,21 +578,25 @@ func _portal_leave() -> void:
 	var tw2 := _x.create_tween()
 	tw2.tween_property(_x, "global_position:x", step_x, vanish_t)
 	await _wait(vanish_t + 0.15)
+	if _stop(): return
 	_x.visible = false
 	var tw3 := portal.create_tween()
 	tw3.tween_property(portal, "modulate:a", 0.0, 0.7 if not fast else 0.05)
 	await _wait(0.9)
+	if _stop(): return
 	portal.queue_free()
 	_x.queue_free()
 	_x = null
 
 
 func _title_card() -> void:
+	if _stop(): return
 	_stage(&"title_card")
 	var d := 2.0 if not fast else 0.05
 	var tw := _fade.create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, d)
 	await _wait(d + 0.2)
+	if _stop(): return
 	var box := VBoxContainer.new()
 	box.name = "PartOneCard"
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -457,15 +622,18 @@ func _title_card() -> void:
 	var tw2 := box.create_tween()
 	tw2.tween_property(box, "modulate:a", 1.0, 1.2 if not fast else 0.05)
 	await _wait(3.5)
+	if _stop(): return
 	var tw3 := box.create_tween()
 	tw3.tween_property(box, "modulate:a", 0.0, 1.0 if not fast else 0.05)
 	await _wait(1.2)
+	if _stop(): return
 	box.queue_free()
 	await _part_two_teaser()
 
 
 ## Jenerik öncesi Bölüm II kancası (post-credits hook değil; BÖLÜM I SONU kartından hemen sonra).
 func _part_two_teaser() -> void:
+	if _stop(): return
 	_stage(&"part_two_teaser")
 	var box := VBoxContainer.new()
 	box.name = "PartTwoTeaser"
@@ -476,13 +644,13 @@ func _part_two_teaser() -> void:
 	_overlay.add_child(box)
 	var hook := Label.new()
 	hook.name = "TeaserHook"
-	hook.text = "Ama oda hâlâ uyanık."
+	hook.text = "Diğer kapılar hâlâ kilitli."
 	hook.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.apply_outlined(hook, 16, false, Palette.PALE_LILAC)
 	box.add_child(hook)
 	var t2 := Label.new()
 	t2.name = "TeaserTitle"
-	t2.text = "BÖLÜM II — yakında"
+	t2.text = "BÖLÜM II · Yakında"
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.apply_outlined(t2, 18, true, Palette.IVORY)
 	box.add_child(t2)
@@ -491,13 +659,16 @@ func _part_two_teaser() -> void:
 	var tw := box.create_tween()
 	tw.tween_property(box, "modulate:a", 1.0, 0.8 if not fast else 0.05)
 	await _wait(2.4 if not fast else 0.1)
+	if _stop(): return
 	var tw2 := box.create_tween()
 	tw2.tween_property(box, "modulate:a", 0.0, 0.7 if not fast else 0.05)
 	await _wait(0.9 if not fast else 0.05)
+	if _stop(): return
 	box.queue_free()
 
 
 func _credits() -> void:
+	if _stop(): return
 	_stage(&"credits")
 	var holder := MarginContainer.new()
 	holder.name = "FinalCredits"
@@ -511,6 +682,7 @@ func _credits() -> void:
 	var scroll := CreditsScroll.new()
 	holder.add_child(scroll)
 	await _tree.process_frame
+	if _stop(): return
 	last_run["credits"] = true
 	var done := [false]
 	scroll.finished.connect(func() -> void: done[0] = true)
@@ -519,13 +691,16 @@ func _credits() -> void:
 		if _skip_requested():
 			break
 		await _tree.process_frame
+		if _stop(): return
 	scroll.stop()
 	await _wait(0.5)
+	if _stop(): return
 	holder.queue_free()
 
 
 func _finish() -> void:
 	is_running = false
+	_disconnect_scene()
 	if _player != null and is_instance_valid(_player) and _player.has_method("release_held_pose"):
 		_player.release_held_pose()
 	if not _final_marked:
@@ -607,7 +782,7 @@ func _build_overlay() -> void:
 	_overlay = CanvasLayer.new()
 	_overlay.layer = 95
 	_overlay.name = "FinalOverlay"
-	_scene.add_child(_overlay)
+	_spawn(_overlay)
 	var listener := SkipListener.new()
 	listener.on_skip = func() -> void: _skip_pressed = true
 	_overlay.add_child(listener)
@@ -675,6 +850,8 @@ class SkipListener extends Node:
 func _wait(sec: float) -> void:
 	var left := sec if not fast else minf(sec, 0.05)
 	while left > 0.0 and not _skip_waits:
+		if _aborted():
+			return
 		if _skip_requested():
 			_skip_waits = true
 			break
@@ -685,8 +862,12 @@ func _wait(sec: float) -> void:
 
 ## Diyalog satırları. Gate'i diyalog süresince açar (CUTSCENE ilerlemeyi engeller), sonra kilitler.
 func _say(lines: Array) -> void:
+	if _stop(): return
 	UiGate.set_cutscene(false)
 	for l in lines:
 		DialogueManager.say(String(l[0]), String(l[1]))
+	_saying = true
 	await DialogueManager.dialogue_finished
+	_saying = false
+	if _stop(): return
 	UiGate.set_cutscene(true)

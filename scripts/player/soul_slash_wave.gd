@@ -36,6 +36,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if UiGate.pauses_world_threats():
+		return
 	position.x += direction * speed * delta
 	life -= delta
 	modulate.a = clampf(life / 0.2, 0.0, 1.0)

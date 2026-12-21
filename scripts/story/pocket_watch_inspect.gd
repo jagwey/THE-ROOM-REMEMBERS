@@ -27,15 +27,15 @@ func on_interact(_by: Node) -> void:
 	GameState.character_current_life_knowledge["dialogue_flags"] = life_flags
 
 	_opening_hook()
-	DialogueManager.say("Noroi", "Saat durmuş ama içeriden hâlâ ses geliyor.")
-	DialogueManager.say("Noroi", "Saat üçü on dört geçe donmuş.")
+	DialogueManager.say("Noroi", "Saat durmuş ama camın ardından hâlâ tıkırtı geliyor.")
+	DialogueManager.say("Noroi", "Duvardaki üçü on dört geçe durmuş. Benimkiyle tutmuyor.")
 	await DialogueManager.dialogue_finished
 
 	if not bool(GameState.player_progress_knowledge.get("pocket_watch_seen", false)):
 		_add_evidence(
 			"ev_awakening_watch",
 			"Durmuş cep saati",
-			"Vitrindeki cam çatlak; mekanizma ilerlemiyor. Zaman burada işlemiyor.",
+			"Duvar saati 03:14’te durmuş. Cep saatimle aynı zamanı göstermiyor.",
 			"evidence",
 			"notlar",
 		)

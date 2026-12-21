@@ -130,7 +130,7 @@ func _run() -> void:
 		keeper.receive_player_strike()
 	check(not keeper.is_defeated(), "keeper cannot be defeated by strikes")
 	check(not bool(state.get_world_flag(&"keeper_defeated", false)), "no keeper_defeated flag after strikes")
-	## Normal ölüm (v1.7): uzak odada ölüm -> aynı odada doğuş; +%25 lanet (en az %50); ceset uzak odada; dünya kalır; committed kayıt dokunulmaz.
+	## Normal ölüm: aynı odada doğuş, lanet sıfırlanır, ceset ve dünya kalır, committed kayıt korunur.
 	var puz := root.get_node("PuzzleManager")
 	puz.mark_solved(&"decay_vine_shortcut")
 	state.set_world_flag(&"audit_door_open", true)
@@ -145,6 +145,7 @@ func _run() -> void:
 	player.global_position = Vector2(420, 288)
 	var far_pos: Vector2 = player.global_position
 	var curse_pre_far: float = root.get_node("CurseManager").curse
+	check(curse_pre_far > 0.0, "far death starts with a nonzero curse", curse_pre_far)
 	state.damage(99)
 	var t2 := Time.get_ticks_msec()
 	while death.is_dying and Time.get_ticks_msec() - t2 < 25000:
@@ -156,7 +157,6 @@ func _run() -> void:
 	check(absf(player.global_position.x - garden_cp.x) < 8.0 and absf(player.global_position.y - garden_cp.y) < 14.0, "respawn at room checkpoint not rebirth bed", str(player.global_position))
 	var curse_after_far: float = root.get_node("CurseManager").curse
 	check(curse_after_far == 0.0, "v1.19.5 far death resets curse to 0", curse_after_far)
-	check(curse_after_far >= curse_pre_far + 24.0 or curse_pre_far + 25.0 > 99.0, "far death adds ~25 curse", [curse_pre_far, curse_after_far])
 	var corpses_far: Array = state.world_memory_state["corpses"]
 	check(corpses_far.size() > 0 and String((corpses_far[corpses_far.size() - 1] as Dictionary).get("room", "")) == "decay_garden", "new corpse recorded in far room (list is capped)")
 	var far_corpse: Dictionary = corpses_far[corpses_far.size() - 1] if corpses_far.size() > 0 else {}
@@ -174,9 +174,11 @@ func _run() -> void:
 	check(state.has_story_flag(&"first_death_completed"), "first_death_completed set after the far death respawn (was cleared before)")
 	rm.enter_room(&"awakening", &"rebirth_bed", false)
 	await create_timer(0.2).timeout
-	## Paket B: Sessiz Mühür (memory_seal_point) kesildi; yatağın yanında mühür olmamalı, kayıt otomatik.
-	var seal := current_scene.find_child("MemorySeal", true, false)
-	check(seal == null and get_nodes_in_group("memory_seal_point").is_empty(), "Paket B: no memory seal in awakening (auto-save only)")
+	## Uyanışta kayıt otomatik. Diğer odalardaki arınma mühürleri bu denetimin dışında.
+	var awakening: Node = rm._rooms[&"awakening"].root
+	var seal := awakening.find_child("MemorySeal", true, false)
+	var has_seal_point := get_nodes_in_group("memory_seal_point").any(awakening.is_ancestor_of)
+	check(seal == null and not has_seal_point, "no memory seal in awakening (auto-save only)")
 	## Lanet ele geçirmesi (v3): ölüm yolundan geçmez; ceset/ruh/yatak yok, final değil, committed kayda döner.
 	var curse := root.get_node("CurseManager")
 	var c_before: int = (state.world_memory_state["corpses"] as Array).size()

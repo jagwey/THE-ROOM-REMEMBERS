@@ -2,6 +2,7 @@ extends Area2D
 ## Genel hikâye/kanıt noktası: satırlar oynatır, günlüğe kanıt yazar, bayrak/bulmaca işaretler.
 ## lines: ["Konuşmacı|Metin", ...]. repeat_lines tekrar etkileşimde söylenir.
 
+@export var interact_label: String = ""
 @export var lore_id: StringName = &"lore"
 @export var texture_path: String = "res://assets/props/photograph.png"
 @export var sprite_scale: float = 0.6
@@ -101,6 +102,9 @@ func get_glow_kind() -> StringName:
 
 
 func get_interact_label() -> String:
+	var custom := interact_label.strip_edges()
+	if not custom.is_empty():
+		return custom
 	var raw_title := evidence_title.strip_edges()
 	if not raw_title.is_empty():
 		var et := format_text(raw_title).strip_edges()
@@ -109,7 +113,7 @@ func get_interact_label() -> String:
 	var tp := texture_path.get_file().get_basename()
 	match tp:
 		"memory_echo":
-			return "Anı Kaydı"
+			return "Ses İzi"
 		"red_flower", "flowers":
 			return "Kırmızı Çiçek"
 		"books", "bookshelf":
@@ -129,12 +133,12 @@ func get_interact_label() -> String:
 		"curse":
 			return "Lanet İzi"
 		"body_echo":
-			return "Anı İzi"
+			return "Yankı"
 		"core_crystal":
 			return "Çekirdek Kristali"
 		"photograph":
 			return "Eski Fotoğraf"
-	return "Eski Kayıt"
+	return "Kayıt"
 
 
 func _done() -> bool:

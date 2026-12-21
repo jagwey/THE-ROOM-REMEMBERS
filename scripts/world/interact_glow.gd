@@ -20,10 +20,12 @@ const COLORS := {
 }
 const OPTIONAL_LORE_SCRIPTS := [
 	"lore_point.gd", "nook_record.gd", "evidence_card.gd", "story_beat.gd",
-	"trace_marker.gd", "echo_point.gd", "echo_interactable.gd",
+	"trace_marker.gd", "pocket_watch_inspect.gd",
 	"flower_inspect.gd", "decay_flower_evidence.gd", "awakening_seal_echo_recall.gd",
 ]
+const PUZZLE_CLUE_RELICS := ["clock_1927", "clock_1995", "intake_file", "ascent_echo"]
 const MANDATORY_PUZZLE_SCRIPTS := [
+	"flower_source.gd", "s_room_shrine.gd", "cracked_mirror.gd", "echo_point.gd", "echo_interactable.gd",
 	"echo_altar.gd", "echo_switch.gd", "ability_pickup.gd", "code_seal_base.gd",
 	"core_crystal.gd", "blood_thorn.gd", "sequence_step.gd", "weight_stone.gd",
 	"dial_puzzle.gd", "reset_lever.gd", "vine_puzzle_lever.gd", "vine_interact.gd",
@@ -33,7 +35,6 @@ const KIND_BY_SCRIPT := {
 	"code_seal_base.gd": &"normal", "weight_stone.gd": &"normal", "dial_puzzle.gd": &"normal",
 	"reset_lever.gd": &"normal", "vine_puzzle_lever.gd": &"normal", "vine_interact.gd": &"normal",
 	"memory_seal_point.gd": &"seal",
-	"echo_interactable.gd": &"memory", "echo_point.gd": &"memory",
 	"trace_marker.gd": &"memory", "awakening_seal_echo_recall.gd": &"memory",
 	"lore_point.gd": &"memory", "nook_record.gd": &"memory", "evidence_card.gd": &"memory",
 	"story_beat.gd": &"memory", "pocket_watch_inspect.gd": &"memory",
@@ -123,6 +124,9 @@ static func attach_to(n: Node2D) -> void:
 
 static func _script_file(n: Node) -> String:
 	var scr: Script = n.get_script() if n else null
+	# Sahneye gömülü sinematik sarmalayıcılar (Palto, 1927) asıl nesnenin kademesini alır.
+	if scr and scr.is_built_in() and scr.get_base_script():
+		scr = scr.get_base_script()
 	return String(scr.resource_path).get_file() if scr else ""
 
 
@@ -135,6 +139,8 @@ static func kind_for(n: Node) -> StringName:
 		var par := n.get_parent()
 		if par != null and _script_file(par) == "memory_shrine.gd":
 			return &"memory"
+		return &"normal"
+	if f in ["echo_point.gd", "echo_interactable.gd", "ordered_relic.gd"] and is_mandatory_puzzle(n):
 		return &"normal"
 	if n.has_method("get_glow_kind"):
 		return n.get_glow_kind()
@@ -156,7 +162,7 @@ static func is_optional_lore(n: Node) -> bool:
 		return par != null and _script_file(par) == "memory_shrine.gd"
 	if f == "ordered_relic.gd":
 		var sp: Variant = n.get("solve_puzzle")
-		return not (sp is StringName and sp != &"")
+		return n.get("relic_id") not in PUZZLE_CLUE_RELICS and sp == &""
 	return false
 
 
@@ -166,10 +172,7 @@ static func is_mandatory_puzzle(n: Node) -> bool:
 	var f := _script_file(n)
 	if f in MANDATORY_PUZZLE_SCRIPTS:
 		return true
-	if f == "ordered_relic.gd":
-		var sp: Variant = n.get("solve_puzzle")
-		return sp is StringName and sp != &""
-	return false
+	return f in ["ordered_relic.gd", "lore_point.gd"] # Yukarıda isteğe bağlı olanlar elendi.
 
 
 ## Kısa isim etiketi ("Eski Günlük", "Kırmızı Çiçek", "Anı İzi", "Mühürlü Kapı"...).
@@ -244,7 +247,7 @@ func _ready() -> void:
 	texture = load("res://assets/props/halo.png")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var par := get_parent()
-	_subtle_prop = _script_file(par) in ["valve.gd", "page_pickup.gd"]
+	_subtle_prop = _script_file(par) in ["valve.gd", "page_pickup.gd", "reset_lever.gd"]
 	_optional_lore = is_optional_lore(par)
 	_mandatory_puzzle = is_mandatory_puzzle(par)
 	if not _optional_lore:
@@ -308,7 +311,8 @@ func _ready() -> void:
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		_label.clip_text = false
+		_label.clip_text = true
+		_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UiTheme.apply_outlined(_label, UiTheme.HINT, false, Palette.IVORY)
 		_label_style = StyleBoxFlat.new()
 		_label_style.bg_color = LABEL_SCRIM_BG
@@ -449,9 +453,13 @@ func _process(delta: float) -> void:
 			a *= 0.22
 		if _is_target or _in_range:
 			final_a = clampf(a + _boost * 0.4 + _near * 0.16, 0.0, 0.9)
+		elif _subtle_prop and not spent:
+			final_a = a
 		elif _mandatory_puzzle and not spent:
 			## Zorunlu bulmaca / yetenek / tehlike: odaya girince tek bakışta seçilir.
 			final_a = clampf(0.22 + 0.12 * pulse, 0.0, 0.38)
+		elif not spent:
+			final_a = 0.14 + 0.08 * pulse
 	self_modulate = Color(_color, final_a)
 	scale = _base_scale * (1.0 + 0.06 * pulse + (0.10 if _optional_lore else 0.18) * _boost)
 	if _label:
@@ -468,29 +476,42 @@ func _fit_name_label() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 	var tw := ceilf(font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.HINT).x) + 18.0
-	var w := clampf(tw, 40.0, 268.0)
-	_label.size = Vector2(w, 22.0)
 	var parent := get_parent() as Node2D
-	if parent == null:
+	var view := _camera_view().intersection(RoomManager.get_active_room_bounds())
+	if not view.has_area():
+		_label.hide()
 		return
+	var area := view.grow(-6.0)
+	area.end.y = view.end.y - BOTTOM_HUD_MARGIN
+	var w := minf(clampf(tw, 40.0, 268.0), area.size.x)
+	_label.size = Vector2(w, 22.0)
+	var size_world := _label.get_global_rect().size
 	var desired := parent.to_global(Vector2(_label_local.x - w * 0.5, _label_local.y))
-	var view := _camera_view()
-	if view.size.x > 8.0:
-		var margin := 6.0
-		desired.x = clampf(desired.x, view.position.x + margin, maxf(view.position.x + margin, view.end.x - margin - w))
-		desired.y = clampf(desired.y, view.position.y + margin, maxf(view.position.y + margin, view.end.y - BOTTOM_HUD_MARGIN - _label.size.y))
 	if is_instance_valid(_hint_label) and _hint_label.is_visible_in_tree():
-		## Kamera üst sınırı, ismi görünür ipucunun içine itmemeli.
-		var label_height := _label.get_global_rect().size.y
-		desired.y = minf(desired.y, _hint_label.get_global_rect().position.y - label_height - HINT_LABEL_GAP)
+		desired.y = minf(desired.y, _hint_label.get_global_rect().position.y - size_world.y - HINT_LABEL_GAP)
+	var limit := (area.end - size_world).max(area.position)
+	desired = desired.clamp(area.position, limit)
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player:
+		# Noroi'nin çizimi (96×96, offset.y = -44) fizik gövdesinden daha uzun.
+		var upper := Rect2(player.global_position + Vector2(-24, -92), Vector2(48, 80)).grow(4.0)
+		if Rect2(desired, size_world).intersects(upper):
+			var above := upper.position.y - size_world.y
+			if above >= area.position.y:
+				desired.y = above
+			else:
+				var left := upper.position.x - size_world.x
+				var right := upper.end.x
+				var prefer_left := parent.global_position.x < player.global_position.x
+				if left >= area.position.x and (prefer_left or right > limit.x):
+					desired.x = left
+				elif right <= limit.x:
+					desired.x = right
+				else:
+					desired.y = minf(upper.end.y, limit.y)
 	_label.global_position = desired
 
 
 func _camera_view() -> Rect2:
-	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
-	if cam == null:
-		return Rect2()
-	var vp := get_viewport().get_visible_rect().size
-	var zoom := cam.zoom
-	var size := Vector2(vp.x / maxf(zoom.x, 0.01), vp.y / maxf(zoom.y, 0.01))
-	return Rect2(cam.get_screen_center_position() - size * 0.5, size)
+	var vp := get_viewport()
+	return vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect()

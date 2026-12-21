@@ -172,10 +172,10 @@ func _run() -> void:
 	hud._sword_press_ms = Time.get_ticks_msec() - 400
 	hud._tick_sword_charge()
 	check(hud._sword_charged, "hold ≥350 ms charges sword")
-	check(btn.modulate != Color.WHITE, "charged sword button glows")
+	check(btn.self_modulate != Color.WHITE and btn.charge_tint != Color.WHITE, "charged sword button glows via self_modulate/charge_tint")
 	hud._release_touch_index(42)
 	check(_skills == 1, "release after hold → Ruh Kesimi (skill=%d)" % _skills)
-	check(not hud._sword_charged and Color(btn.modulate, 1.0) == Color.WHITE, "charge resets after release")
+	check(not hud._sword_charged and btn.charge_tint == Color.WHITE and Color(btn.modulate, 1.0) == Color.WHITE, "charge resets after release")
 	await create_timer(0.4).timeout
 
 	## 6) Dolmuş basış iptal edilirse (arayüz açıldı vb.) Ruh Kesimi ateşlenmez.

@@ -270,9 +270,9 @@ func _run_tier_1_feature_coverage() -> void:
 	# F15: Puzzle hints & room inheritance (M2)
 	var awake_room_code: String = _read_file_text("res://scripts/story/awakening_room.gd")
 	var inherits_atmosphere: bool = awake_room_code.contains("extends \"res://scripts/world/room_atmosphere.gd\"") or awake_room_code.contains("extends RoomAtmosphere")
-	var conduit_code: String = _read_file_text("res://scripts/world/experiment_core_conduit.gd")
-	var conduit_timing_ok: bool = conduit_code.contains("experiment_vein_1") and conduit_code.contains("experiment_vein_3") and not conduit_code.contains("LEVER_HOLD_SECONDS")
-	record_check(1, 15, "Puzzle hints & room inheritance", inherits_atmosphere and conduit_timing_ok, "awakening inherits atmosphere=%s conduit vein order=%s" % [inherits_atmosphere, conduit_timing_ok], false, "M2")
+	var pm_node: Node = root.get_node_or_null("PuzzleManager")
+	var active_hints_ok: bool = pm_node != null and pm_node.ROOM_PUZZLES.has("experiment_circuit") and pm_node.ROOM_PUZZLES.has("experiment_quarantine") and not FileAccess.file_exists("res://scripts/world/experiment_core_conduit.gd")
+	record_check(1, 15, "Puzzle hints & room inheritance", inherits_atmosphere and active_hints_ok, "awakening inherits atmosphere=%s active experiment hints=%s" % [inherits_atmosphere, active_hints_ok], false, "M2")
 
 	# F16: Door transition labels (M2)
 	var door_code: String = _read_file_text("res://scripts/world/room_transition.gd")

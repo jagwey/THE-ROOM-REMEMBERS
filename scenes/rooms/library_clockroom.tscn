@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/ordered_relic.gd" id="relic"]
+[ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/dial_puzzle.gd" id="dial"]
 [ext_resource type="Texture2D" path="res://assets/trr_refresh/library/clock_1927.png" id="clock_1927"]
 [ext_resource type="Texture2D" path="res://assets/trr_refresh/library/clock_1995.png" id="clock_1995"]
@@ -14,12 +15,12 @@ room_width = 1280.0
 bg_region = "library"
 checkpoint = Vector2(150, 288)
 default_spawn = Vector2(150, 288)
-doors = [{"x": 40.0, "to": "library_witness", "spawn": "from_page"}, {"x": 1240.0, "to": "library_page", "spawn": "from_witness", "req": "library_clockroom", "msg": "Kadranlar doğru saati göstermeli."}]
+doors = [{"x": 40.0, "to": "library_witness", "spawn": "from_page"}, {"x": 1240.0, "to": "library_page", "spawn": "from_witness", "req": "library_clockroom", "msg": "Kadranlar yerine oturmadan açılmaz."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
-position = Vector2(600, 288)
+position = Vector2(540, 288)
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -30,11 +31,11 @@ relic_id = "clock_1927"
 dialogue_room = &"library_clockroom"
 dialogue_set = &"clock_1927"
 evidence_title = "1927 Saati"
-evidence_body = "İlk saatin akrebi üçte durmuş (1927 → 3). Cep saatim 03:14'te altıyı gösteriyor (03:14 → 6)."
+evidence_body = "1927’de duvar saati 03:14’te durmuş, akrebi üçte. İçeri girdiğimde cep saatimin akrebi altıda kalmış."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1927"]
-texture_filter = 1
-position = Vector2(0, -37)
+texture_filter = 0
+position = Vector2(0, -54)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("clock_1927")
 
@@ -45,20 +46,33 @@ relic_id = "clock_1995"
 dialogue_room = &"library_clockroom"
 dialogue_set = &"clock_1995"
 evidence_title = "1995 Saati"
-evidence_body = "İkinci saatin akrebi dokuzda durmuş (1995 → 9). Kadranlar sırayla: 1927 (3), 1995 (9), 03:14 (6)."
+evidence_body = "1995 saatinin akrebi dokuzda. Saati dışarıdan getirmişler."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1995"]
-texture_filter = 1
-position = Vector2(0, -37)
+texture_filter = 0
+position = Vector2(0, -54)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("clock_1995")
 
+[node name="ClockPhoto" type="Area2D" parent="Interactive"]
+position = Vector2(640, 288)
+script = ExtResource("lore")
+lore_id = &"clock_photo"
+texture_path = "res://assets/props/photograph.png"
+sprite_scale = 0.55
+dialogue_room = &"library_clockroom"
+dialogue_set = &"clock_photo"
+repeat_line = "Noroi|Fotoğrafın altında tek satır kalmış: Araştırma Yardımcısı S., ön sıra."
+evidence_title = "Grup Fotoğrafı"
+evidence_body = "Grup fotoğrafının altında «Araştırma Yardımcısı S., ön sıra» yazıyor. Kadının elinde küçük bir defter var."
+evidence_section = "izler"
+
 [node name="ClockDials" type="Node2D" parent="Interactive"]
-position = Vector2(870, 280)
+position = Vector2(960, 280)
 script = ExtResource("dial")
 puzzle_id = &"library_clock_dials"
-spacing = 175.0
+spacing = 155.0
 targets = PackedInt32Array(3, 9, 6)
 labels = PackedStringArray("1927", "1995", "03:14")
 also_solve = PackedStringArray("library_clockroom")
-solved_line = "Kadranlar yerine oturdu. Sayfa kapısı açıldı."
+solved_line = "Üç, dokuz, altı. Sağdaki kilit açıldı."

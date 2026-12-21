@@ -88,7 +88,7 @@ func _ready() -> void:
 
 
 func get_interact_label() -> String:
-	return \"Shilda ile Yüzleş\"
+	return \"Shilda ile Konuş\"
 
 
 func get_glow_kind() -> StringName:
@@ -101,7 +101,7 @@ func on_interact(_by: Node) -> void:
 	var speaker := GameState.keeper_speaker_name()
 	if PuzzleManager.is_solved(&\"core_bloom_order\"):
 		var together := bool(GameState.get_world_flag(&\"final_choice_together\", true))
-		DialogueManager.say(speaker, \"Yanındayım. Çekirdek kapısı açık.\" if together else \"Yolun açık. Çekirdek seni bekliyor.\")
+		DialogueManager.say(speaker, \"Yanındayım. Çekirdek kapısı açık.\" if together else \"Yolun açık. Kapı hemen ileride.\")
 		return
 	var is_test := DisplayServer.get_name() == \"headless\" or OS.get_environment(\"TORIMON_TEST\") == \"1\" or OS.get_environment(\"TORIMON_SMOKE\") == \"1\"
 	if not PuzzleManager.is_solved(&\"core_bloom_weight\"):
@@ -114,8 +114,8 @@ func on_interact(_by: Node) -> void:
 			_busy = false
 			return
 	_busy = true
-	DialogueManager.say(speaker, \"Her düşüşüne bir çiçek sakladım. Hepsi senin sıcaklığına dönük.\")
-	DialogueManager.say(\"Noroi\", \"Seni her seferinde unutmuşum. Ama artık hatırlıyorum.\")
+	DialogueManager.say(speaker, \"Her düştüğünde buraya bir çiçek koydum. Bu kadar büyüdüklerini yeni fark ediyorum.\")
+	DialogueManager.say(\"Noroi\", \"Her uyandığımda seni yeniden yabancı sandım. Artık ne olduğunu biliyorum.\")
 	var picked := await _ask_final_choice(speaker)
 	if picked < 0:
 		_busy = false
@@ -130,7 +130,7 @@ func on_interact(_by: Node) -> void:
 	else:
 		GameState.set_world_flag(&\"final_choice_together\", false)
 		DialogueManager.say(\"Noroi\", OPT_ALONE)
-		DialogueManager.say(speaker, \"Anladım. Yine de yolun açık olsun.\")
+		DialogueManager.say(speaker, \"Anladım. Kapıyı açtım, geçebilirsin.\")
 		LorePointScript.record_evidence(\"ev_bloom_reconcile\", \"Bahçedeki Ayrılış\", \"Çekirdeğe tek başıma yürümeyi seçtim. Shilda yolu açtı.\", \"notlar\")
 	PuzzleManager.mark_solved(&\"core_bloom_order\")
 	var am := get_node_or_null(\"/root/AudioManager\")
@@ -148,7 +148,7 @@ func _ask_final_choice(speaker: String) -> int:
 	var on_cancel := func() -> void: res[0] = -1
 	DialogueManager.choice_made.connect(on_made)
 	DialogueManager.choice_cancelled.connect(on_cancel)
-	DialogueManager.ask(speaker, \"Çekirdeğe nasıl yürümek istiyorsun, Noroi?\", PackedStringArray([OPT_TOGETHER, OPT_ALONE]))
+	DialogueManager.ask(speaker, \"İçeri birlikte mi gireceğiz, Noroi?\", PackedStringArray([OPT_TOGETHER, OPT_ALONE]))
 	var auto := OS.get_environment(\"TORIMON_NO_AUTO_DIALOGUE\") != \"1\" and (OS.get_environment(\"TORIMON_SMOKE\") == \"1\" or DisplayServer.get_name() == \"headless\")
 	var frames := 0
 	while res[0] == -2 and frames < (900 if auto else 72000):
@@ -174,7 +174,7 @@ room_width = 960.0
 bg_region = "core"
 checkpoint = Vector2(150, 288)
 default_spawn = Vector2(150, 288)
-doors = [{"x": 40.0, "to": "core_memory_vault", "spawn": "from_core_bloom_garden"}, {"x": 920.0, "to": "core", "spawn": "from_core_bloom_garden", "req": "core_bloom_order", "msg": "Çiçeklerin arasında Shilda ile konuşmadan geçemem."}]
+doors = [{"x": 40.0, "to": "core_memory_vault", "spawn": "from_core_bloom_garden"}, {"x": 920.0, "to": "core", "spawn": "from_core_bloom_garden", "req": "core_bloom_order", "msg": "Önce Shilda ile konuşmadan çekirdeğe giremem."}]
 
 [node name="Spawns" type="Node2D" parent="."]
 

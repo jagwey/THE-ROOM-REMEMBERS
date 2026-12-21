@@ -1,5 +1,5 @@
 extends SceneTree
-## Empirical Stress Test: Feature 2 (Gothic Door Visual Layering Across All 30 Rooms)
+## Empirical Stress Test: Feature 2 (Gothic Door Visual Layering Across All 31 Active Rooms)
 ## Run: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/stress_door_layering.gd
 
 var failures := 0
@@ -8,34 +8,35 @@ var tests_run := 0
 const ROOM_PATHS: Array[String] = [
 	"res://scenes/rooms/awakening.tscn",
 	"res://scenes/rooms/awakening_balcony.tscn",
-	"res://scenes/rooms/awakening_crypt.tscn",
 	"res://scenes/rooms/awakening_passage.tscn",
-	"res://scenes/rooms/awakening_seal.tscn",
-	"res://scenes/rooms/core.tscn",
-	"res://scenes/rooms/core_bloom_garden.tscn",
-	"res://scenes/rooms/core_memory_vault.tscn",
-	"res://scenes/rooms/core_seal_chamber.tscn",
-	"res://scenes/rooms/core_threshold.tscn",
-	"res://scenes/rooms/decay_catacombs.tscn",
-	"res://scenes/rooms/decay_garden.tscn",
-	"res://scenes/rooms/decay_shilda_wall.tscn",
+	"res://scenes/rooms/awakening_vigil.tscn",
+	"res://scenes/rooms/awakening_s_room.tscn",
 	"res://scenes/rooms/decay_vines.tscn",
 	"res://scenes/rooms/decay_weight.tscn",
-	"res://scenes/rooms/experiment_authority.tscn",
-	"res://scenes/rooms/experiment_cells.tscn",
-	"res://scenes/rooms/experiment_circuit.tscn",
-	"res://scenes/rooms/experiment_core_conduit.tscn",
-	"res://scenes/rooms/experiment_quarantine.tscn",
-	"res://scenes/rooms/library_forbidden_wing.tscn",
+	"res://scenes/rooms/decay_greenhouse.tscn",
+	"res://scenes/rooms/decay_shilda_wall.tscn",
+	"res://scenes/rooms/decay_garden.tscn",
 	"res://scenes/rooms/library_hall.tscn",
-	"res://scenes/rooms/library_page.tscn",
-	"res://scenes/rooms/library_upper_stacks.tscn",
 	"res://scenes/rooms/library_witness.tscn",
-	"res://scenes/rooms/mirrors_dual.tscn",
-	"res://scenes/rooms/mirrors_labyrinth.tscn",
+	"res://scenes/rooms/library_clockroom.tscn",
+	"res://scenes/rooms/library_page.tscn",
+	"res://scenes/rooms/library_forbidden_wing.tscn",
+	"res://scenes/rooms/experiment_cells.tscn",
+	"res://scenes/rooms/experiment_intake.tscn",
+	"res://scenes/rooms/experiment_circuit.tscn",
+	"res://scenes/rooms/experiment_authority.tscn",
+	"res://scenes/rooms/experiment_quarantine.tscn",
 	"res://scenes/rooms/mirrors_reverse.tscn",
-	"res://scenes/rooms/mirrors_shrine.tscn",
+	"res://scenes/rooms/mirrors_gallery.tscn",
 	"res://scenes/rooms/mirrors_unbroken.tscn",
+	"res://scenes/rooms/mirrors_labyrinth.tscn",
+	"res://scenes/rooms/mirrors_shrine.tscn",
+	"res://scenes/rooms/mirrors_1927.tscn",
+	"res://scenes/rooms/core_threshold.tscn",
+	"res://scenes/rooms/core_seal_chamber.tscn",
+	"res://scenes/rooms/core_memory_vault.tscn",
+	"res://scenes/rooms/core_bloom_garden.tscn",
+	"res://scenes/rooms/core.tscn",
 ]
 
 func _initialize() -> void:
@@ -64,8 +65,8 @@ func _get_effective_z(node: CanvasItem) -> int:
 	return z
 
 func _run_audit() -> void:
-	print("=== STARTING 30-ROOM GOTHIC DOOR LAYERING STRESS AUDIT ===")
-	check(ROOM_PATHS.size() == 30, "Exactly 30 room scenes defined for audit")
+	print("=== STARTING 31-ROOM GOTHIC DOOR LAYERING STRESS AUDIT ===")
+	check(ROOM_PATHS.size() == 31, "Exactly 31 active room scenes defined for audit")
 	
 	var total_doors := 0
 	var rooms_with_doors := 0
@@ -140,28 +141,30 @@ func _run_audit() -> void:
 				check(seal != null, "%s has DoorSeal" % d_label)
 				check(label != null, "%s has DoorLabel" % d_label)
 				
-				# 3. Z-Index of components
+				# 3. Z-Index of components (wall_recessed doors intentionally render at z=0 behind player)
+				var recessed: bool = bool(door.get("wall_recessed"))
+				var min_z: int = 0 if recessed else 1
 				if back:
 					var back_eff_z := _get_effective_z(back)
-					check(back.z_index >= 1, "%s DoorBack local z_index >= 1" % d_label, "actual: %d" % back.z_index)
-					check(back_eff_z >= 1, "%s DoorBack effective z_index >= 1" % d_label, "actual: %d" % back_eff_z)
-					check(back_eff_z > max_bg_z, "%s DoorBack above parallax bg (eff_z=%d > bg_z=%d)" % [d_label, back_eff_z, max_bg_z])
+					check(back.z_index >= min_z, "%s DoorBack local z_index >= %d" % [d_label, min_z], "actual: %d" % back.z_index)
+					check(back_eff_z >= min_z, "%s DoorBack effective z_index >= %d" % [d_label, min_z], "actual: %d" % back_eff_z)
+					check(back_eff_z >= max_bg_z if recessed else back_eff_z > max_bg_z, "%s DoorBack above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, back_eff_z, max_bg_z, str(recessed)])
 				
 				if inner_light:
 					var light_eff_z := _get_effective_z(inner_light)
-					check(inner_light.z_index >= 1, "%s DoorInnerLight local z_index >= 1" % d_label, "actual: %d" % inner_light.z_index)
-					check(light_eff_z >= 1, "%s DoorInnerLight effective z_index >= 1" % d_label, "actual: %d" % light_eff_z)
+					check(inner_light.z_index >= min_z, "%s DoorInnerLight local z_index >= %d" % [d_label, min_z], "actual: %d" % inner_light.z_index)
+					check(light_eff_z >= min_z, "%s DoorInnerLight effective z_index >= %d" % [d_label, min_z], "actual: %d" % light_eff_z)
 				
 				if frame:
 					var frame_eff_z := _get_effective_z(frame)
-					check(frame.z_index >= 1, "%s DoorFrame local z_index >= 1" % d_label, "actual: %d" % frame.z_index)
-					check(frame_eff_z >= 1, "%s DoorFrame effective z_index >= 1" % d_label, "actual: %d" % frame_eff_z)
-					check(frame_eff_z > max_bg_z, "%s DoorFrame above parallax bg (eff_z=%d > bg_z=%d)" % [d_label, frame_eff_z, max_bg_z])
+					check(frame.z_index >= min_z, "%s DoorFrame local z_index >= %d" % [d_label, min_z], "actual: %d" % frame.z_index)
+					check(frame_eff_z >= min_z, "%s DoorFrame effective z_index >= %d" % [d_label, min_z], "actual: %d" % frame_eff_z)
+					check(frame_eff_z >= max_bg_z if recessed else frame_eff_z > max_bg_z, "%s DoorFrame above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, frame_eff_z, max_bg_z, str(recessed)])
 				
 				if seal:
 					var seal_eff_z := _get_effective_z(seal)
-					check(seal.z_index >= 1, "%s DoorSeal local z_index >= 1" % d_label, "actual: %d" % seal.z_index)
-					check(seal_eff_z >= 1, "%s DoorSeal effective z_index >= 1" % d_label, "actual: %d" % seal_eff_z)
+					check(seal.z_index >= min_z, "%s DoorSeal local z_index >= %d" % [d_label, min_z], "actual: %d" % seal.z_index)
+					check(seal_eff_z >= min_z, "%s DoorSeal effective z_index >= %d" % [d_label, min_z], "actual: %d" % seal_eff_z)
 				
 				if label:
 					var label_eff_z := _get_effective_z(label)
@@ -172,7 +175,7 @@ func _run_audit() -> void:
 		instance.queue_free()
 		await process_frame
 
-	print("\n--- SUMMARY OF DOORS ACROSS ALL 30 ROOMS ---")
+	print("\n--- SUMMARY OF DOORS ACROSS ALL 31 ACTIVE ROOMS ---")
 	print("Total rooms inspected: %d" % ROOM_PATHS.size())
 	print("Rooms with doors: %d" % rooms_with_doors)
 	print("Total doors validated: %d" % total_doors)

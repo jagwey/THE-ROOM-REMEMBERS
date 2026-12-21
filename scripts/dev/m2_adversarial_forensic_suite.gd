@@ -78,9 +78,9 @@ func _run() -> void:
 
 	# Negative and zero bounds
 	curse.curse = -0.00001
-	check(seal.get_interact_label() == "Sessiz Mühür", "Negative epsilon gives 'Sessiz Mühür'", seal.get_interact_label())
+	check(seal.get_interact_label() == "Arınma Mührü", "Negative epsilon gives 'Arınma Mührü'", seal.get_interact_label())
 	curse.curse = 0.0
-	check(seal.get_interact_label() == "Sessiz Mühür", "Exact 0.0 gives 'Sessiz Mühür'", seal.get_interact_label())
+	check(seal.get_interact_label() == "Arınma Mührü", "Exact 0.0 gives 'Arınma Mührü'", seal.get_interact_label())
 
 	# Tiny positive epsilon
 	curse.curse = 0.00001

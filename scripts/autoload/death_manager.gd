@@ -35,6 +35,8 @@ var _scene_root: Window = null
 ## Yeni oyun / başlığa dönüş sırasında uçuştaki ölüm coroutine'i bayatlar: her sıfırlamada artar,
 ## await sonrası eşleşmeyen coroutine yeni oyuna dokunmadan çıkar (BUG-001).
 var _gen: int = 0
+var _death_waiting_cinematic: bool = false
+var _in_deferred_death: bool = false
 
 
 func _ready() -> void:
@@ -99,10 +101,26 @@ func _exit_tree() -> void:
 func reset_state() -> void:
 	reset_death_loop()
 	_gen += 1
+	_death_waiting_cinematic = false
 	is_dying = false
 	phase = Phase.ALIVE
 	_free_soul()
 	release_time_scale()
+
+
+## Fizik geri çağrısından ertelenen ölüm: artık sorgu flush'ı dışında, yeniden ertelenmeden işlenir.
+func _run_deferred_death(reason: StringName, full_reset: bool) -> void:
+	_in_deferred_death = true
+	request_death(reason, full_reset)
+	_in_deferred_death = false
+
+
+func _on_cinematic_closed_for_death(reason: StringName, full_reset: bool, gen: int) -> void:
+	_death_waiting_cinematic = false
+	## Arada sıfırlama (başlığa dönüş / yeni oyun) olduysa bayat ölüm uygulanmaz.
+	if gen != _gen:
+		return
+	request_death.call_deferred(reason, full_reset)
 
 
 func _set_phase(p: int) -> void:
@@ -115,8 +133,21 @@ func phase_name() -> String:
 
 
 func request_death(reason: StringName = &"unknown", full_reset: bool = false) -> void:
+	## Fizik geri çağrısından (body_entered) gelen ölüm, fizik flush'ı bitince işlensin (M-P1-08).
+	## Tek sefer ertelenir: ertelenen çağrı da fizik karesi içinde flush edilir, yeniden ertelemek
+	## sonsuz döngü (mesaj kuyruğu taşması) olurdu.
+	if Engine.is_in_physics_frame() and not _in_deferred_death:
+		_run_deferred_death.call_deferred(reason, full_reset)
+		return
 	## Lanet ele geçirmesi sürerken ölüm başlamaz (çukur/hasar yarışı; ceset + yatak oluşmaz).
 	if is_dying or CurseManager.possessing or EndingManager.current != EndingManager.Ending.NONE:
+		return
+	## Ara sahne (CinematicOverlay) oynarken ölüm başlamaz; sahne kapanınca tek sefer yeniden denenir (M-P1-05).
+	var cin: CanvasLayer = CinematicOverlay.get_active_overlay()
+	if cin != null:
+		if not _death_waiting_cinematic:
+			_death_waiting_cinematic = true
+			cin.finished.connect(_on_cinematic_closed_for_death.bind(reason, full_reset, _gen), CONNECT_ONE_SHOT)
 		return
 	## Önceki hitstop, ölüm ağır çekiminin üstünde asılı kalmasın.
 	release_time_scale()

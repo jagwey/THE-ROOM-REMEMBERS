@@ -81,9 +81,9 @@ centered = false
 
 [node name="ArchivistLabel" type="Label" parent="Decor"]
 offset_left = 160.0
-offset_top = 198.0
+offset_top = 212.0
 offset_right = 320.0
-offset_bottom = 220.0
+offset_bottom = 232.0
 text = "Arşivci"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -121,7 +121,7 @@ script = ExtResource("5")
 target_room_id = &"library_witness"
 target_spawn_id = &"from_hall"
 required_puzzle = &"library_catalog"
-locked_message = "Rafları doğru sırayla çekmeliyim."
+locked_message = "Rafları doğru sırayla çekmem lazım."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/ForwardWitness"]
 shape = SubResource("Hit")
@@ -135,10 +135,10 @@ monitorable = true
 script = ExtResource("lore")
 lore_id = &"catalog_conflict"
 texture_path = ""
-lines = PackedStringArray("Arşivci|Yine geldin, Noroi. Kurucu için iki kayıt var.", "Arşivci|Birinde kurtarıcı, ötekinde kapıyı kilitleyen. İmza kazınmış.", "Noroi|Raflar kilitli; hangisinden başlamalıyım?", "Arşivci|Kayıt A tek bir sıra bırakmış: önce Saat, sonra Çiçek, en son Mühür.", "Arşivci|Üç rafı bu sırayla çek.")
-repeat_line = "Arşivci|Kayıt A sırası değişmedi: önce Saat, sonra Çiçek, en son Mühür."
+lines = PackedStringArray("Arşivci|Yine geldin, Noroi. Kurucu hakkında iki kayıt var.", "Arşivci|Birinde kurtarıcı yazıyor, ötekinde kapıyı kilitleyen. İkisinde de imza kazınmış.", "Noroi|Raflar kilitli. Hangisinden başlayayım?", "Arşivci|Kayıt A'nın kenarına düşülmüş: önce Saat, sonra Çiçek, en son Mühür.", "Arşivci|Bu sırayı bozarsan kilit kendini toplar.")
+repeat_line = "Arşivci|Kayıt A hâlâ aynı sırayı söylüyor: önce Saat, sonra Çiçek, en son Mühür."
 evidence_title = "Arşivci"
-evidence_body = "Arşivci'nin Kayıt A notu: önce Saat, sonra Çiçek, en son Mühür. Kurucu kayıtlarında imza kazınmış; sonda 1995 yılı duruyor."
+evidence_body = "Kayıt A'daki sıra: önce Saat, sonra Çiçek, en son Mühür. Kurucu'yla ilgili iki kayıt birbirini tutmuyor; imzalar kazınmış, en altta 1995 yazıyor."
 evidence_section = "notlar"
 metadata/hide_interact_name = true
 
@@ -149,15 +149,15 @@ shape = SubResource("Interact")
 script = ExtResource("shrine")
 puzzle_id = &"library_hall_shelves"
 order = PackedStringArray("saat", "cicek", "muhur")
-fail_line = "Raflar tutmadı. Arşivci'nin söylediği sıraya bak: Saat, Çiçek, Mühür."
-success_line = "Raflar doğru sırayla açıldı; Tanık Odası geçidi serbest."
+fail_line = "Olmadı. Arşivci'nin söylediği sıra: Saat, Çiçek, Mühür."
+success_line = "Raflar kaydı. Tanık Odası'nın yolu açıldı."
 evidence_id = "ev_hall_shelf_digit"
 evidence_title = "Raf Sırası"
 evidence_body = "Raflar Saat → Çiçek → Mühür sırasıyla çekilince geçit açıldı."
 also_solve = PackedStringArray("library_catalog")
 
 [node name="BookSaat" type="Area2D" parent="Interactive/HallShrine"]
-position = Vector2(420, 272)
+position = Vector2(760, 288)
 script = ExtResource("step")
 step_id = "saat"
 label = "Saat Rafı"
@@ -166,7 +166,7 @@ sprite_scale = 0.25
 tint = Color(0.55, 0.62, 0.85, 1)
 
 [node name="BookCicek" type="Area2D" parent="Interactive/HallShrine"]
-position = Vector2(590, 272)
+position = Vector2(420, 288)
 script = ExtResource("step")
 step_id = "cicek"
 label = "Çiçek Rafı"
@@ -175,7 +175,7 @@ sprite_scale = 0.5
 tint = Color(0.9, 0.35, 0.4, 1)
 
 [node name="BookMuhur" type="Area2D" parent="Interactive/HallShrine"]
-position = Vector2(760, 272)
+position = Vector2(590, 288)
 script = ExtResource("step")
 step_id = "muhur"
 label = "Mühür Rafı"

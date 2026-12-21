@@ -33,13 +33,14 @@ func _ready() -> void:
 	## Yürüyerek içinden geçilir; üstüne basılabilir (geçiş asla tıkanmaz).
 	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if cs:
-		cs.one_way_collision = true
-		cs.one_way_collision_margin = 8.0
+		## Fizik flush'ı sırasında (ör. çukur ölümünde) oluşturulabilir: ertelenmiş atama (M-P1-08).
+		cs.set_deferred("one_way_collision", true)
+		cs.set_deferred("one_way_collision_margin", 8.0)
 	if interact:
 		interact.collision_layer = 8
 		interact.collision_mask = 0
-		interact.monitoring = false
-		interact.monitorable = true
+		interact.set_deferred("monitoring", false)
+		interact.set_deferred("monitorable", true)
 	if not DeathManager.death_started.is_connected(_on_death_started):
 		DeathManager.death_started.connect(_on_death_started)
 	if not RoomManager.room_changed.is_connected(_on_room_changed):
@@ -126,7 +127,11 @@ func on_interact(by: Node) -> void:
 		_echo_done = true
 		var eid := _resolve_echo_id()
 		_spawn_ghost()
-		await EchoManager.play_echo(eid)
+		var ok: bool = await EchoManager.play_echo(eid)
+		## İptal / ölüm / ele geçirilme: yankı tamamlanmadı → bir sonraki etkileşimde yeniden oynar (M-P1-13).
+		if not ok or not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
+			_echo_done = false
+			return
 		## Kalıcılık: bu cesedin yankısı bitti (yükleyince tekrar oynamasın; setup_from_data echoes_seen okur).
 		var seen_now: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 		if not seen_now.has(String(echo_id)):
@@ -553,15 +558,15 @@ const REASON_LINES := {
 	"hearts": "Bir darbe daha geldi, dizlerim boşaldı.",
 	"hazard": "Zemin yalan söyledi. Düştüm.",
 	"curse": "Lanet damarlarımdan yükseldi; ben değildim artık.",
-	"keeper": "Gölgenin pençesi vurdu ama eli titriyordu.",
-	"mercy": "Gölge fısıldadı: Uyu ve unut.",
+	"keeper": "Silüetin pençesi vurdu ama eli titriyordu.",
+	"mercy": "Silüet fısıldadı: Uyu ve unut.",
 	"cloud": "Kırmızı sis nefesimi aldı.",
 	"thorn": "Kan dikeni avucumu deldi. Bilerek dokundum.",
 }
 const LIFE_LINES := [
 	"Çiçeği bırakanı hatırlamıyorum.",
 	"Bu beden benim ama ben içinde değilim.",
-	"Yine unuttum ama oda unutmadı.",
+	"Yine unuttum. Ellerim yolu benden iyi biliyor.",
 	"Bir ses, bir dahaki sefere yavaş yürü, dedi.",
 ]
 

@@ -28,8 +28,12 @@ func on_interact(_by: Node) -> void:
 		var keeper := get_tree().get_first_node_in_group("keeper")
 		if keeper and keeper.has_method("_run_naming_scene"):
 			await keeper._run_naming_scene()
-	DialogueManager.say("Noroi", "Tek bir kırmızı çiçek; her düşüşümde yanımda bulduğum çiçeğin aynısı.")
+		if not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
+			_busy = false
+			return
+	DialogueManager.say("Noroi", "Tek bir kırmızı çiçek. Her uyandığımda yanımda bulduğumun aynısı.")
 	if not PuzzleManager.is_solved(&"decay_garden_trust"):
-		DialogueManager.say("Noroi", "Bunu buraya biri bırakıyor. Shilda bilir.")
+		var follow := "Bunu buraya biri koyuyor. Shilda'ya sormalıyım." if GameState.is_shilda_named() else "Bunu buraya biri koyuyor. O silüet biliyordur."
+		DialogueManager.say("Noroi", follow)
 	await DialogueManager.dialogue_finished
 	_busy = false

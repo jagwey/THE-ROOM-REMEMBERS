@@ -2,7 +2,7 @@ extends "res://scripts/world/room_atmosphere.gd"
 ## Uyanış odası — gotik oda atmosferi (motes, vignetting, ışıklandırma).
 ## Dalga 2A: canlı oyuncu ceset plakasına basınca tek satırlık yön ipucu (oda ziyareti başına bir kez).
 
-const PLATE_HINT := "Ağırlığın çekilince sürgü düşüyor — plakada kalacak bir beden gerek."
+const PLATE_HINT := "İnince sürgü geri düşüyor. Plakada benim yerime bir beden kalmalı."
 const PLATE_PUZZLE := &"awakening_corpse_plate"
 
 var _plate_hint_shown := false
@@ -11,8 +11,10 @@ var _plate_hint_shown := false
 func _ready() -> void:
 	super._ready()
 	var plate := get_node_or_null("Interactive/CorpsePlate") as Area2D
-	if plate != null and not plate.body_entered.is_connected(_on_plate_body_entered):
-		plate.body_entered.connect(_on_plate_body_entered)
+	if plate != null:
+		plate.collision_mask |= 2
+		if not plate.body_entered.is_connected(_on_plate_body_entered):
+			plate.body_entered.connect(_on_plate_body_entered)
 	if not GameState.room_changed.is_connected(_on_room_changed):
 		GameState.room_changed.connect(_on_room_changed)
 

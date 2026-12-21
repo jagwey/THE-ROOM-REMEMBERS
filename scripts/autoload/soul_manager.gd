@@ -16,11 +16,11 @@ const SPARK_PATH := "res://scripts/world/soul_spark.gd"
 ## sayaçlar yalnız SOULS içindeki id'leri saydığı için zararsızdır.
 const SOULS := {
 	"library_hall": [
-		{"id": "library_hall/crawler", "kind": "crawler", "x": 330.0},
+		{"id": "library_hall/crawler", "kind": "crawler", "x": 520.0},
 		{"id": "library_hall/whisper", "kind": "whisper", "x": 800.0},
 	],
 	"experiment_quarantine": [
-		{"id": "experiment_quarantine/crawler", "kind": "crawler", "x": 430.0},
+		{"id": "experiment_quarantine/crawler", "kind": "crawler", "x": 355.0},
 		{"id": "experiment_quarantine/warden", "kind": "warden", "x": 780.0},
 		{"id": "experiment_quarantine/whisper", "kind": "whisper", "x": 900.0},
 	],
@@ -93,7 +93,7 @@ func has_souls(room_id: String) -> bool:
 	return SOULS.has(room_id)
 
 
-## HUD: "Ruhlar 1/2 (3/9)" — oda ve toplam. Ruhsuz odada boş.
+## HUD: "Ruhlar 1/2 (3/7)" — oda ve toplam. Ruhsuz odada boş.
 func hud_text(room_id: String) -> String:
 	if not has_souls(room_id):
 		return ""

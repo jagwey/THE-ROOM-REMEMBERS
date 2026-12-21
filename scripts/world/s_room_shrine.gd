@@ -16,7 +16,7 @@ const PAGES := [
 	"Ekim 1921. Görevli bir adı deftere yazdı: kayıt, anahtar, boş defter. Bugün çalışmaya başladım.",
 	"Bahar 1923. Seradaki çürüme benim notlarımda başladı. Sera kapatıldı; çiçeği ben buldum.",
 	"1924–1925. Yasak rafın anahtarını aldım. Eksik deney sayfaları saat odasındaydı.",
-	"1926. Gözlem kayıtlarında yanlış bir sayı buldum. Müdür onu kilit altına aldı.",
+	"1926. Gözlem kayıtlarında yanlış bir sayı buldum. Kurucu onu kilit altına aldı.",
 	"Haziran 1927. Galerideki yansımam benden geç kaldı. Bu satırı bitiremeden saat durdu.",
 ]
 
@@ -27,7 +27,7 @@ const EXCHANGE := [
 	["Noroi", "O zaman yarım kalanı tamamlarız. Kaydı ben sürdürürüm."],
 ]
 const BEFORE_END := [
-	["Shilda", "Bu defteri bitirmeden Çekirdek'e gitmeyelim."],
+	["Shilda", "Artık defterin tamamını biliyorsun. Çekirdek'e gidelim."],
 	["Noroi", "Bu kez unutmadan çıkacağız."],
 ]
 const AFTER_END := [
@@ -72,14 +72,14 @@ func get_glow_kind() -> StringName:
 
 
 func on_interact(_by: Node) -> void:
-	if _busy:
+	if _busy or DialogueManager.is_open:
 		return
 	_busy = true
 	for page in PAGES:
 		DialogueManager.say("S.'nin Defteri", String(page))
 	var ok: bool = await DialogueManager.dialogue_finished
 	if ok and is_inside_tree():
-		_finish()
+		await _finish()
 	_busy = false
 
 
@@ -97,3 +97,5 @@ func _finish() -> void:
 			who = GameState.keeper_speaker_name()
 		DialogueManager.say(who, String(e[1]))
 	SaveManager.save_game()
+	if DialogueManager.is_open:
+		await DialogueManager.dialogue_finished

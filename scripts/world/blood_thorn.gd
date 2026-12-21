@@ -3,7 +3,7 @@ extends Area2D
 ## İlk "ağırlık cesedi" dersi: kapıyı açık tutmak için kendi cesedini bırak.
 
 @export var anchor_x: float = 340.0 ## ölüm anında bedenin düşeceği x (plaka merkezi)
-@export var puzzle_hint: StringName = &"awakening_seal_weight"
+@export var puzzle_hint: StringName = &"awakening_corpse_plate"
 ## Odaya özgü satırlar (boşsa Uyanış plakası metni).
 @export var body_line: String = "Dokunursam ölürüm ama beden plakanın üstünde kalır."
 @export var solved_line: String = "Kristal sustu. Beden plakayı tutuyor."

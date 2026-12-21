@@ -92,7 +92,7 @@ func on_interact(_by: Node) -> void:
 		_camera_focus()
 		match reaction:
 			&"same_life":
-				DialogueManager.say("Noroi", "Yankıdaki sayı buydu: %s." % _spaced(entered))
+				DialogueManager.say("Noroi", "Doğru sayı buydu: %s." % _spaced(entered))
 			&"past_life":
 				DialogueManager.say("Noroi", "Bu sembollerin anlamını bilmiyorum.")
 				DialogueManager.say("Noroi", "Bu şifreyi nereden biliyorum?")

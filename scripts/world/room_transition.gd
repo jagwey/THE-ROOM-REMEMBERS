@@ -21,13 +21,9 @@ const NookCount := preload("res://scripts/world/nook_record.gd")
 const ROOM_TITLES: Dictionary = preload("res://scripts/autoload/room_manager.gd").ROOM_TITLES_TR
 const NOOK_ROOMS := {
 	"balcony": "awakening_balcony",
-	"crypt": "awakening_crypt",
-	"catacombs": "decay_catacombs",
-	"cistern": "decay_cistern",
 	"hall": "library_hall",
 	"forbidden": "library_forbidden_wing",
 	"cells": "experiment_cells",
-	"observation": "experiment_observation",
 }
 
 const LOCKED_VARIANTS := [
@@ -83,6 +79,11 @@ func _ready() -> void:
 	_build_visuals()
 	_label = Label.new()
 	_label.name = "DoorLabel"
+	var scrim := StyleBoxFlat.new()
+	scrim.bg_color = Color("0b08137a")
+	scrim.set_corner_radius_all(3)
+	scrim.set_expand_margin_all(2.0)
+	_label.add_theme_stylebox_override("normal", scrim)
 	_label.size.y = 36
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 14)
@@ -292,7 +293,7 @@ func _show_missing_nooks() -> void:
 	for id in NOOK_ROOMS:
 		if NookCount.has_nook(id):
 			continue
-		var title := String(ROOM_TITLES[NOOK_ROOMS[id]])
+		var title := String(ROOM_TITLES.get(NOOK_ROOMS[id], id))
 		if line.length() + separator.length() + title.length() > 70:
 			DialogueManager.say("", line + ".")
 			line = title
@@ -391,7 +392,7 @@ func on_interact(by: Node) -> void:
 		var msg: String = locked_message if idx == 0 else String(LOCKED_VARIANTS[idx - 1])
 		## Yetenek kilidi sabit cümle kullanır; mühür kapılarındaki LOCKED_VARIANTS döngüsü aynı kalır.
 		if _ability_blocked():
-			msg = "Ardında kırmızı perde var; Ayna Tapınağı'ndan Gölge Atılması'nı alınca dönerim."
+			msg = "Ardında yoğun bir kırmızı perde var; içinden süzülecek bir güç olmadan geçemem."
 		## Ruh mührü: yetenek yoksa "nerede bulunur", varsa "nasıl açılır" söylenir (genel varyantlar yanıltmasın).
 		elif String(required_puzzle).begins_with("soul_seal"):
 			var has_slash := bool(GameState.player_progress_knowledge.get("ability_soul_slash", false))

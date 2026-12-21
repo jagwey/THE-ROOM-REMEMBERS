@@ -13,59 +13,54 @@ func check_it(label: String, value: bool, detail: Variant = "") -> void:
 	checks.append({"name": label, "pass": value, "detail": str(detail)})
 	print("PASS " if value else "FAIL ", label, " ", detail)
 
-## Bulmacanın çözüldüğü oda + (varsa) önkoşul bulmacası/yeteneği. Kapı grafiği softlock analizi için.
+## Bulmacanın çözüldüğü aktif oda + (varsa) önkoşul bulmacası/yeteneği. Kapı grafiği softlock analizi için.
+## Yalnız 31 aktif oda kaynakları (M-P2-12: emekli PUZZLE_SOURCE girdileri temizlendi).
 const PUZZLE_SOURCE := {
+	"awakening_corpse_plate": ["awakening", ""],
+	"awakening_balcony_crossed": ["awakening_balcony", ""],
 	"awakening_passage_rings": ["awakening_passage", ""],
-	"awakening_memory_code": ["awakening_seal", ""],
 	"awakening_vigil": ["awakening_vigil", ""],
+	"awakening_s_room": ["awakening_s_room", ""],
+	"decay_vines": ["decay_vines", ""],
+	"decay_weight_latch": ["decay_weight", ""],
+	"decay_weight_corpse": ["decay_weight", ""],
 	"decay_greenhouse": ["decay_greenhouse", ""],
-	"library_clockroom": ["library_clockroom", ""],
-	"experiment_intake": ["experiment_intake", ""],
-	"core_ascent": ["core_ascent", ""],
-	"awakening_seal_weight": ["awakening_seal", ""],
-	"core_seal": ["core_seal_chamber", "core_seal_bond_3"],
-	"core_threshold": ["core_threshold", "core_threshold_crossed"],
-	"experiment_authority": ["experiment_authority", ""],
-	"experiment_cells_seen": ["experiment_cells", ""],
-	"experiment_circuit": ["experiment_circuit", ""],
+	"decay_shilda_wall_broken": ["decay_shilda_wall", ""],
+	"decay_garden_trust": ["decay_garden", ""],
 	"library_catalog": ["library_hall", ""],
-	"library_page_order": ["library_page", ""],
 	"library_witnesses": ["library_witness", ""],
-	"mirrors_dual": ["mirrors_dual", ""],
-	"mirrors_reverse": ["mirrors_reverse", ""],
-	"mirrors_unbroken": ["mirrors_unbroken", ""],
-	"mirrors_gallery": ["mirrors_gallery", ""],
+	"library_clockroom": ["library_clockroom", ""],
+	"library_page_order": ["library_page", ""],
+	"ability_soul_slash": ["library_forbidden_wing", ""],
+	"soul_seal_forbidden": ["library_forbidden_wing", "ability_soul_slash"],
+	"soul_seal_forbidden_2": ["library_forbidden_wing", "soul_seal_forbidden"],
+	"seal_shard_1": ["library_forbidden_wing", "soul_seal_forbidden"],
+	"experiment_cells_seen": ["experiment_cells", ""],
+	"experiment_intake": ["experiment_intake", ""],
+	"experiment_circuit": ["experiment_circuit", ""],
+	"experiment_authority": ["experiment_authority", ""],
+	"experiment_quarantine_done": ["experiment_quarantine", ""],
 	"mirrors_reverse_crossed": ["mirrors_reverse", ""],
-	"mirrors_dual_echo": ["mirrors_dual", ""],
-	"mirrors_dual_weight": ["mirrors_dual", ""],
-	"mirrors_gallery_plate_1": ["mirrors_gallery", ""],
+	"mirrors_reverse": ["mirrors_reverse", ""],
 	"mirrors_gallery_plate_2": ["mirrors_gallery", ""],
 	"mirrors_gallery_plate_3": ["mirrors_gallery", ""],
+	"mirrors_gallery": ["mirrors_gallery", ""],
 	"mirrors_unbroken_mimic": ["mirrors_unbroken", ""],
-	"decay_shilda_wall_broken": ["decay_shilda_wall", ""],
-	"ability_soul_slash": ["library_forbidden_wing", ""],
-	"awakening_balcony_crossed": ["awakening_balcony", ""],
-	## Faz 3 (v1.17.0) dogrusal yol kilitleri
-	"library_shelf_order": ["library_upper_stacks", ""],
-	"soul_seal_forbidden_2": ["library_forbidden_wing", ""],
-	"library_reading_cell": ["library_reading_cell", ""],
-	"experiment_quarantine_done": ["experiment_quarantine", ""],
-	"experiment_conduit": ["experiment_core_conduit", ""],
-	"experiment_observation": ["experiment_observation", ""],
-	"seal_shard_1": ["library_forbidden_wing", ""],
-	"seal_shard_2": ["mirrors_shrine", ""],
-	## Faz 4 (v1.18.0) dogrusal yol kilitleri (oda 28-40)
+	"mirrors_unbroken": ["mirrors_unbroken", ""],
 	"mirrors_labyrinth_crossed": ["mirrors_labyrinth", ""],
 	"mirrors_shrine_trial": ["mirrors_shrine", ""],
+	"seal_shard_2": ["mirrors_shrine", ""],
+	"mirrors_1927": ["mirrors_1927", ""],
 	"core_threshold_crossed": ["core_threshold", ""],
+	"core_threshold": ["core_threshold", "core_threshold_crossed"],
 	"core_seal_bond_1": ["core_seal_chamber", ""],
 	"core_seal_bond_2": ["core_seal_chamber", "core_seal_bond_1"],
 	"core_seal_bond_3": ["core_seal_chamber", "core_seal_bond_2"],
-	"mirrors_1927": ["mirrors_1927", ""],
+	"core_seal": ["core_seal_chamber", "core_seal_bond_3"],
 	"core_vault_order": ["core_memory_vault", ""],
+	"core_bloom_weight": ["core_bloom_garden", ""],
 	"core_bloom_order": ["core_bloom_garden", ""],
 	"core_defense": ["core", "core_seal"],
-	"core_bloom_weight": ["core_bloom_garden", ""],
 }
 
 
@@ -110,6 +105,12 @@ func _graph_checks(rm: Node) -> void:
 			elif spawn != &"default" and spawn != &"checkpoint" and not (rm._rooms[StringName(target)].spawns as Dictionary).has(spawn):
 				bad_targets.append("%s -> %s:%s (spawn)" % [rid, target, spawn])
 	check_it("Every door targets a real room and spawn", bad_targets.is_empty(), bad_targets)
+	var retired_sources: Array = []
+	for pid in PUZZLE_SOURCE.keys():
+		var src_room := String((PUZZLE_SOURCE[pid] as Array)[0])
+		if rm.is_retired_room(src_room) or not rm.has_room(StringName(src_room)):
+			retired_sources.append("%s:%s" % [pid, src_room])
+	check_it("All PUZZLE_SOURCE entries map to active 31 rooms (M-P2-12)", retired_sources.is_empty(), retired_sources)
 	## Softlock analizi: kilitleri, kaynağı erişilebilir olan bulmacalar çözüldükçe aç.
 	var reach := {"awakening": true}
 	var solved := {}

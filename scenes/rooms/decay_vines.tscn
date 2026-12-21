@@ -35,7 +35,7 @@ size = Vector2(40, 48)
 size = Vector2(28, 72)
 
 [sub_resource type="GDScript" id="SDiary2Script"]
-script/source = "extends Area2D\n\nconst LorePointScript := preload(\"res://scripts/world/lore_point.gd\")\nvar _busy: bool = false\n\nfunc _ready() -> void:\n\tcollision_layer = 8\n\tcollision_mask = 0\n\tmonitoring = false\n\tmonitorable = true\n\tvar spr := Sprite2D.new()\n\tspr.texture = load(\"res://assets/props/ledger.png\")\n\tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\tspr.scale = Vector2(0.5, 0.5)\n\tspr.position = Vector2(0, -18)\n\tspr.modulate = Color(0.92, 0.82, 0.98, 1.0)\n\tadd_child(spr)\n\nfunc get_interact_label() -> String:\n\treturn \"S.'nin Günlüğü II\"\n\nfunc get_glow_kind() -> StringName:\n\treturn &\"memory\"\n\nfunc on_interact(_by: Node) -> void:\n\tif _busy:\n\t\treturn\n\t_busy = true\n\tvar first := not bool(GameState.player_progress_knowledge.get(\"memories\", {}).get(\"decay\", false))\n\tDialogueManager.say(\"S.'nin Günlüğü\", \"Mart 1923. Seradaki ilk kırmızı çiçeği ben buldum. Mayısa kadar çürüme notlarımdan sayfalara, sayfalardan seraya yayıldı. Sera kapatıldı; anahtarı bana bıraktılar.\")\n\tif first:\n\t\tDialogueManager.say(GameState.keeper_speaker_name(), \"Bu el yazısı… bir yerden tanıyorum. Nereden, hatırlamıyorum.\")\n\tvar ok: bool = await DialogueManager.dialogue_finished\n\tif ok:\n\t\tif GameState.has_method(\"mark_s_diary_read\"):\n\t\t\tGameState.mark_s_diary_read(\"s_diary_2\")\n\t\tvar mem: Dictionary = GameState.player_progress_knowledge.get(\"memories\", {}).duplicate()\n\t\tmem[\"decay\"] = true\n\t\tGameState.player_progress_knowledge[\"memories\"] = mem\n\t\tPuzzleManager.mark_solved(&\"memory_decay\")\n\t\tLorePointScript.record_evidence(\"memory_decay\", \"S.'nin Günlüğü II · Sera 1923\", \"Mart–Mayıs 1923: ilk kırmızı çiçek, ardından çürüme. Sera kapatıldı, anahtar S.'de kaldı.\", \"notlar\")\n\t\tif first:\n\t\t\tvar cnt := int(GameState.call(\"get_s_diary_count\")) if GameState.has_method(\"get_s_diary_count\") else 1\n\t\t\tDialogueManager.say(\"Kayıt\", \"S.'nin Günlüğü %d/5.\" % cnt)\n\t\t\tawait DialogueManager.dialogue_finished\n\t\tSaveManager.save_game()\n\t_busy = false\n"
+script/source = "extends Area2D\n\nconst LorePointScript := preload(\"res://scripts/world/lore_point.gd\")\nvar _busy: bool = false\n\nfunc _ready() -> void:\n\tcollision_layer = 8\n\tcollision_mask = 0\n\tmonitoring = false\n\tmonitorable = true\n\tvar spr := Sprite2D.new()\n\tspr.texture = load(\"res://assets/props/ledger.png\")\n\tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\tspr.scale = Vector2(0.5, 0.5)\n\tspr.position = Vector2(0, -18)\n\tspr.modulate = Color(0.92, 0.82, 0.98, 1.0)\n\tadd_child(spr)\n\nfunc get_interact_label() -> String:\n\treturn \"S.'nin Günlüğü II\"\n\nfunc get_glow_kind() -> StringName:\n\treturn &\"memory\"\n\nfunc on_interact(_by: Node) -> void:\n\tif _busy:\n\t\treturn\n\t_busy = true\n\tvar first := not bool(GameState.player_progress_knowledge.get(\"memories\", {}).get(\"decay\", false))\n\tDialogueManager.say(\"S.'nin Günlüğü\", \"Mart 1923’te ilk kırmızı çiçeği buldum, nisanda fideler çürüdü. Mayısta serayı kapatıp anahtarı bana verdiler.\")\n\tif first:\n\t\tDialogueManager.say(GameState.keeper_speaker_name(), \"Bu yazıyı tanıyorum. Nereden, sorma.\")\n\tvar ok: bool = await DialogueManager.dialogue_finished\n\tif ok:\n\t\tif GameState.has_method(\"mark_s_diary_read\"):\n\t\t\tGameState.mark_s_diary_read(\"s_diary_2\")\n\t\tvar mem: Dictionary = GameState.player_progress_knowledge.get(\"memories\", {}).duplicate()\n\t\tmem[\"decay\"] = true\n\t\tGameState.player_progress_knowledge[\"memories\"] = mem\n\t\tPuzzleManager.mark_solved(&\"memory_decay\")\n\t\tLorePointScript.record_evidence(\"memory_decay\", \"S.'nin Günlüğü II · Sera 1923\", \"Mart–Mayıs 1923: ilk kırmızı çiçek, ardından çürüme. Sera kapatıldı, anahtar S.'de kaldı.\", \"notlar\")\n\t\tif first:\n\t\t\tvar cnt := int(GameState.call(\"get_s_diary_count\")) if GameState.has_method(\"get_s_diary_count\") else 1\n\t\t\tDialogueManager.say(\"Kayıt\", \"S.'nin Günlüğü %d/5.\" % cnt)\n\t\t\tawait DialogueManager.dialogue_finished\n\t\tSaveManager.save_game()\n\t_busy = false\n"
 
 [sub_resource type="RectangleShape2D" id="DiaryInteract"]
 size = Vector2(40, 48)
@@ -160,10 +160,11 @@ shape = SubResource("TransitionHit")
 position = Vector2(180, 288)
 script = ExtResource("lore")
 lore_id = &"decay_vines_sign"
+interact_label = "Sarmaşık İzi"
 texture_path = "res://assets/props/curse.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Duvar boyu sarmaşık. Kılıç işlemez, dallar çiçek kokusuna doğru uzanıyor.", "Noroi|Kökte yanık izi var. Bir bedeni çiçekle getirirsem yolu açar.")
-repeat_line = "Noroi|Çiçeği al, bedeni sarmaşığa taşı."
+lines = PackedStringArray("Noroi|Duvar boyu sarmaşık, kılıç kesmiyor. Dallar çiçek kokusuna uzanıyor.", "Noroi|Kökün dibi yanık. Buraya çiçekli bir beden getirirsem dallar çekilir.")
+repeat_line = "Noroi|Çiçeği alıp bir bedeni sarmaşığın dibine taşımalıyım."
 
 [node name="FlowerSource" type="Area2D" parent="Interactive"]
 position = Vector2(330, 288)
@@ -208,6 +209,7 @@ modulate = Color(0.55, 0.65, 0.45, 0.95)
 [node name="Hazards" type="Node2D" parent="."]
 
 [node name="FloorHazard" type="Area2D" parent="Hazards"]
+z_index = 3
 position = Vector2(590, 306)
 collision_layer = 0
 collision_mask = 2
@@ -220,9 +222,17 @@ lethal = true
 shape = SubResource("HazardShape")
 
 [node name="Sprite2D" type="Sprite2D" parent="Hazards/FloorHazard"]
-texture_filter = 0
-modulate = Color(0.65, 0.25, 0.22, 0.42)
-centered = true
+position = Vector2(0, -22)
+scale = Vector2(0.6, 0.28)
+
+[node name="BrokenGlass" type="Polygon2D" parent="Hazards/FloorHazard"]
+polygon = PackedVector2Array(-12, -18, -11, -27, -6, -22, -3, -33, 1, -23, 7, -30, 6, -22, 12, -25, 12, -18)
+color = Color(0.84, 0.09, 0.2, 1)
+
+[node name="GlassEdge" type="Line2D" parent="Hazards/FloorHazard"]
+points = PackedVector2Array(-11, -26, -6, -21, -3, -32, 1, -22, 7, -29, 6, -21, 11, -24)
+width = 1.5
+default_color = Color(1, 0.71, 0.63, 1)
 
 [node name="CorpseDrop" type="Marker2D" parent="Hazards/FloorHazard"]
 position = Vector2(32, -18)

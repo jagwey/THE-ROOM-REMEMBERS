@@ -19,9 +19,12 @@ var _closed_scale: Vector2
 var _fade: Tween
 
 
+const LAYER_BREAKABLE := 32
+
+
 func _ready() -> void:
 	add_to_group("vine_gate")
-	collision_layer = 1
+	collision_layer = 1 | LAYER_BREAKABLE
 	collision_mask = 0
 	GameState.world_flag_changed.connect(_on_flag)
 	PuzzleManager.puzzle_solved.connect(_on_puzzle)
@@ -88,7 +91,7 @@ func _check_burn() -> void:
 
 
 func _apply(open: bool, animate := true) -> void:
-	RoomManager.set_room_layer(self, 0 if open else 1)
+	RoomManager.set_room_layer(self, 0 if open else (1 | LAYER_BREAKABLE))
 	if _fade and _fade.is_valid():
 		_fade.kill()
 	if shape:

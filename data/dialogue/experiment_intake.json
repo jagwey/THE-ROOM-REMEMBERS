@@ -2,37 +2,28 @@
   "room": "experiment_intake",
   "sets": {
     "file": [
-      {"s": "Noroi", "t": "Kabul Terminali — 1995, Denek 14: Noroi. Kaynak: Ses ve Hafıza Kliniği."},
-      {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık fotoğraf, bir defter."},
-      {"s": "Noroi", "t": "Kabul işlemi: göğüs sol kıymık, hafıza sıfırlandı."},
-      {"s": "@shilda", "t": "Çiçek listede yok. Cebine seradan koparıp ben koydum; unutsan bile seninle kalsın diye."},
-      {"s": "Noroi", "t": "Kayıtta «kendi isteğiyle» yazıyor, imzalı. Alt köşedeki son hane: sekiz."}
+      {"s": "Noroi", "t": "Kabul kaydı, 1995. Ses ve Hafıza Kliniği, Denek 14: Noroi."},
+      {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık bir fotoğraf, bir defter."},
+      {"s": "Noroi", "t": "Ek işlem: göğüs, sol. Hafıza sıfırlandı."},
+      {"s": "@shilda", "t": "Çiçek listede yok. Unutursan diye onu seradan koparıp cebine ben koydum."},
+      {"s": "Noroi", "t": "«Kendi isteğiyle» yazmışlar, altında benim imzam var. Köşede bir not: son hane sekiz."}
     ],
     "coat": [
-      {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı ve yırtık fotoğrafın diğer parçası duruyor."},
-      {"s": "Noroi", "t": "Yırtık fotoğraftaki kayıp ses dışarıda yitirdiğim yakınıma aitti."},
-      {"s": "Noroi", "t": "X onu bana geri vereceği vaadiyle bu belgeyi imzalattı."},
-      {"s": "@shilda", "t": "Kabul günü bu paltoyu ben katladım, Noroi."},
-      {"s": "@shilda", "t": "Sahte bir vaatle seni içeri alıp kıymığı taktılar."},
-      {"s": "Noroi", "t": "Denek 14 benim. Şimdi teraziyi dengeleyip ötedeki devre odasına geçmeliyim."}
+      {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı var. Bir de fotoğrafın yırtık öbür yarısı."},
+      {"s": "Noroi", "t": "Bu yarıda da yüz yok. Sadece bir omuz, bir el."},
+            {"s": "@shilda", "t": "Kabul günü bu paltoyu ben katladım."},
+      {"s": "Noroi", "t": "Sen mi katladın?"},
+      {"s": "@shilda", "t": "Biri katlamalıydı. Sen ayakta duracak hâlde değildin."},
+      {"s": "Noroi", "t": "Hiçbirini hatırlamıyorum."}
     ],
     "intake_ledger": [
-      {"s": "Noroi", "t": "Bu kabul defterinde on üç satır dolu. On dördüncüsü benim."},
-      {"s": "Noroi", "t": "Önceki on üç denekten hiçbirinin çıkış kaydı yok."},
-      {"s": "@shilda", "t": "Onlar çıkamadı. Defterin çıkış sütunu boş, kenarları rutubetten kabarmış."},
+      {"s": "Noroi", "t": "Defterde on üç satır dolu. On dördüncü satırda benim adım var."},
+      {"s": "Noroi", "t": "Hiçbirinin çıkış tarihi yazılmamış."},
+      {"s": "@shilda", "t": "Hiçbiri o kapıdan çıkamadı."},
       {"s": "Noroi", "t": "Neden ben?"},
-      {"s": "@shilda", "t": "Çünkü sen düşsen de dönüyorsun. Ötekiler dönmedi."},
-      {"s": "Noroi", "t": "Bu iyi bir şey mi?"},
-      {"s": "@shilda", "t": "İyi demedim. Ama hâlâ buradasın ve defterin on dördüncü satırı hâlâ açık."}
-    ],
-    "intake_slip": [
-      {"s": "Noroi", "t": "Kabul formunun arka yüzünde küçük bir çizim: iki el."},
-      {"s": "Noroi", "t": "Biri diğerinin cebine bir şey koyuyor."},
-      {"s": "@shilda", "t": "Ön yüzü makine bastı. Arkasını ben kurşun kalemle çizdim."},
-      {"s": "Noroi", "t": "Neden arka yüze?"},
-      {"s": "@shilda", "t": "Eski bir alışkanlık; ön yüz kayıt içindir, arka yüz bizim için kalırdı."},
-      {"s": "Noroi", "t": "Bunu benim için sakladın. Sağ ol."},
-      {"s": "@shilda", "t": "Teşekküre gerek yok. Yeter ki bu sefer unutma."}
+      {"s": "@shilda", "t": "Sen ölünce geri geliyorsun. Onlar gelmedi."},
+      {"s": "Noroi", "t": "İyi bir şey mi bu?"},
+      {"s": "@shilda", "t": "İyi demedim. Ama senin satırın daha kapanmadı."}
     ]
   }
 }

@@ -294,6 +294,21 @@ func _run() -> void:
 					break
 			check(called, "%s has a gameplay play_once caller" % cid)
 
+	## ---- 6) M-P2-12: Hayalet preload, emekli dosya & hayalet UI korumaları ----
+	var jm_src := FileAccess.get_file_as_string("res://scripts/ui/journal_map.gd")
+	var ju_src := FileAccess.get_file_as_string("res://scripts/ui/journal_ui.gd")
+	check(not jm_src.contains("memory_shrine.gd") and not ju_src.contains("memory_shrine.gd"), "journal_map/journal_ui have 0 memory_shrine.gd preloads")
+	check(not jm_src.contains("nook_record.gd") and not ju_src.contains("nook_record.gd"), "journal_map/journal_ui have 0 nook_record.gd preloads")
+	var nr_script = load("res://scripts/world/nook_record.gd")
+	check(nr_script != null and (nr_script.ROOM_NOOKS as Dictionary).is_empty(), "NookRecord.ROOM_NOOKS is empty (0 ghost diamonds)")
+	var jm_script = load("res://scripts/ui/journal_map.gd")
+	check(jm_script != null and (jm_script.SHORTCUT_LINKS as Dictionary).is_empty(), "JournalMap.SHORTCUT_LINKS is empty (0 fake shortcuts)")
+	var retired_tscn_on_disk: Array = []
+	for rid in RETIRED_ROOMS:
+		if FileAccess.file_exists("res://scenes/rooms/%s.tscn" % rid):
+			retired_tscn_on_disk.append(rid)
+	check(retired_tscn_on_disk.is_empty(), "0 retired room .tscn files remain on disk %s" % str(retired_tscn_on_disk))
+
 	print("PAKETB failures=%d" % failures)
 	quit(1 if failures > 0 else 0)
 

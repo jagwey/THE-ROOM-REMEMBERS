@@ -4,8 +4,8 @@ extends SceneTree
 ## Çıktı klasörü verilmezse user://room_visual/ kullanılır.
 
 const ROOMS := [
-	&"awakening", &"awakening_crypt", &"core", &"core_bloom_garden",
-	&"decay_garden", &"decay_shilda_wall", &"experiment_cells", &"experiment_observation",
+	&"awakening", &"awakening_balcony", &"core", &"core_bloom_garden",
+	&"decay_garden", &"decay_shilda_wall", &"experiment_cells", &"experiment_authority",
 	&"library_hall", &"library_clockroom", &"mirrors_gallery", &"mirrors_1927",
 ]
 

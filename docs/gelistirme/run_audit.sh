@@ -35,6 +35,9 @@ done
 suites+=(m1_forensic_auditor_suite m1_stress_challenger2 m2_adversarial_forensic_suite
          m2_challenger1_stress audio_probe e2e_runner faz67_smoke)
 if $full; then
+    if [[ " ${suites[*]} " != *" v122_regression_audit "* ]]; then
+        suites+=(v122_regression_audit)
+    fi
     suites+=(playtime_measure traversal_bot_audit)
 fi
 if (( ${#requested[@]} )); then
@@ -72,12 +75,16 @@ failed=0
             args+=(--script "res://scripts/dev/$name.gd")
         fi
         if [[ $name == start_flow_audit ]]; then export TORIMON_FORCE_TITLE=1; fi
+        if [[ $name == v122_regression_audit ]]; then args+=(--verbose); fi
         rc=0
         XDG_DATA_HOME="$data/$name" timeout 90 godot "${args[@]}" >"$log" 2>&1 || rc=$?
         if (( rc == 124 )); then echo "FAIL timeout 90s (rc=124)" >>"$log"; fi
         unset TORIMON_FORCE_TITLE TORIMON_SMOKE
         status=PASS
         if (( rc != 0 )) || grep -Eq "$failure" "$log"; then
+            status=FAIL
+            ((failed+=1))
+        elif [[ $name == v122_regression_audit ]] && grep -Eq "ObjectDB instance.*leaked|RID.*was leaked" "$log"; then
             status=FAIL
             ((failed+=1))
         fi

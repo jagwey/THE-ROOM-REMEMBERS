@@ -135,7 +135,17 @@ func _build_glass() -> void:
 	_label = Label.new()
 	_label.position = anchor + Vector2(-48, -86)
 	_label.add_theme_font_size_override("font_size", UiTheme.HINT)
-	_label.modulate = Color(0.85, 0.9, 1.0, 0.7)
+	_label.add_theme_color_override("font_color", Color("d9e6ff"))
+	_label.add_theme_color_override("font_outline_color", Palette.VOID)
+	_label.add_theme_constant_override("outline_size", 3)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("100e1cc0")
+	frame.border_color = Color("9689a663")
+	frame.set_border_width_all(1)
+	frame.set_content_margin_all(3.0)
+	frame.content_margin_left = 6.0
+	frame.content_margin_right = 6.0
+	_label.add_theme_stylebox_override("normal", frame)
 	_label.z_index = 4
 	add_child(_label)
 	_refresh_count()

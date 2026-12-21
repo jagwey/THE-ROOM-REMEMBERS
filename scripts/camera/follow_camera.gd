@@ -17,7 +17,6 @@ const ZOOM_WIDE := 0.9
 ## Mimari ihtişam: geniş salonlarda varsayılan zoom-out.
 const ROOM_BASE_ZOOM := {
 	"library_hall": ZOOM_WIDE,
-	"library_upper_stacks": ZOOM_WIDE,
 	"core": ZOOM_WIDE,
 	"core_seal_chamber": 0.95,
 	"mirrors_labyrinth": 0.95,

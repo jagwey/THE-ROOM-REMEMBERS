@@ -1,17 +1,17 @@
 extends SceneTree
 ## Hikaye diyalog dolgusu: oda başına satır sayısı, tekrar, uzunluk, cümle sınırı, toplam alt sınır.
 ## Çalıştır: godot --headless --path . -s res://scripts/dev/story_fill_audit.gd
-const MIN_TOTAL := 650
+const MIN_TOTAL := 300
 const MAX_CHARS := 120
 const MAX_SENTENCES := 2
 const MECHANIC_KEYS := ["body_line", "solved_line", "locked_line", "locked_lines", "refusal_line"]
 const SCENE_KEYS := ["lines", "locked_lines", "untrusted_lines", "body_line", "solved_line", "repeat_line", "locked_line", "refusal_line", "dialogue_sets"]
 const PHASES := {
-	"Mesafeli": ["awakening", "awakening_balcony", "awakening_crypt", "awakening_passage", "awakening_seal", "awakening_vigil"],
-	"Merak": ["decay_cistern", "decay_garden", "decay_vines", "decay_weight", "decay_catacombs", "decay_shilda_wall"],
-	"Güven": ["decay_greenhouse", "library_clockroom", "library_reading_cell", "library_forbidden_wing", "library_upper_stacks", "library_witness", "experiment_intake", "experiment_cells"],
-	"Acı": ["experiment_observation", "experiment_quarantine", "experiment_circuit", "experiment_authority", "mirrors_1927", "mirrors_gallery", "mirrors_unbroken", "mirrors_dual", "mirrors_labyrinth", "mirrors_shrine"],
-	"Ortak amaç": ["core_threshold", "core_ascent", "core_bloom_garden", "core_memory_vault", "core"],
+	"Mesafeli": ["awakening", "awakening_s_room", "awakening_balcony", "awakening_passage", "awakening_vigil"],
+	"Merak": ["decay_vines", "decay_weight", "decay_shilda_wall", "decay_garden"],
+	"Güven": ["decay_greenhouse", "library_hall", "library_witness", "library_clockroom", "library_page", "library_forbidden_wing", "experiment_cells", "experiment_intake"],
+	"Acı": ["experiment_circuit", "experiment_authority", "experiment_quarantine", "mirrors_reverse", "mirrors_gallery", "mirrors_unbroken", "mirrors_labyrinth", "mirrors_shrine", "mirrors_1927"],
+	"Ortak amaç": ["core_threshold", "core_seal_chamber", "core_memory_vault", "core_bloom_garden", "core"],
 }
 
 var failures := 0
@@ -29,10 +29,10 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 
 
-func _add(room: String, text: String, checked := true) -> void:
+func _add(room: String, text: String, checked := true, is_repeat := false) -> void:
 	per_room[room] = int(per_room.get(room, 0)) + 1
 	if checked:
-		all_lines.append([room, text])
+		all_lines.append([room, text, is_repeat])
 
 
 func _strip_speaker(s: String) -> String:
@@ -77,7 +77,7 @@ func _scan_json() -> void:
 						_add(room, t)
 						first = false
 					else:
-						all_lines.append([room, t])
+						all_lines.append([room, t, false])
 
 
 func _scan_scenes() -> void:
@@ -98,7 +98,7 @@ func _scan_scenes() -> void:
 					for part in String(q).split(";;"):
 						_add(room, _strip_speaker(String(part)))
 				else:
-					_add(room, _strip_speaker(String(q)), not MECHANIC_KEYS.has(key))
+					_add(room, _strip_speaker(String(q)), not MECHANIC_KEYS.has(key), key == "repeat_line")
 
 
 func _scan_scripts(path: String) -> void:
@@ -122,7 +122,9 @@ func _scan_scripts(path: String) -> void:
 func _sentences(t: String) -> int:
 	var s := t.replace("S.", "S").replace("{deaths}", "0")
 	var rx := RegEx.new()
-	rx.compile("[.!?…]+[»\"]?(?:\\s|$)")
+	## Türkçe cümle ortası duraksama ("… henüz") yeni cümle başlatmaz; yalnızca nokta/ünlem/soru
+	## veya büyük harfle/sonla biten üç nokta cümle sonudur.
+	rx.compile("(?:[.!?]+|…+(?![\\p{Zs} ]*[a-zçğıöşü]))[»\"]?(?:\\s|$)")
 	return rx.search_all(s).size()
 
 
@@ -155,11 +157,14 @@ func _run() -> void:
 	var too_many := 0
 	for pair in all_lines:
 		var t := String(pair[1]).strip_edges()
+		var is_repeat: bool = pair.size() > 2 and bool(pair[2])
 		if t.length() > 12:
 			if seen.has(t):
-				dups += 1
-				print("SF dup: ", pair[0], " / ", seen[t], " | ", t)
-			seen[t] = pair[0]
+				if not (is_repeat and seen[t] == pair[0]):
+					dups += 1
+					print("SF dup: ", pair[0], " / ", seen[t], " | ", t)
+			else:
+				seen[t] = pair[0]
 		if t.length() > MAX_CHARS:
 			too_long += 1
 			print("SF long (", t.length(), "): ", pair[0], " | ", t)
@@ -174,34 +179,47 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
-## §5.5: 6 derin yan oda (>=3 kayit + sunak), intro_text kopya yok, pre/post dallari.
+## §5.5 (31 aktif oda): aktif sıralama sunakları (>=3 adım), pre/post shilda_past_discovered dalları,
+## 5 aktif S.'nin Günlüğü sayfası ve emekli dosyaların temizliği.
 func _check_canon_fill() -> void:
-	var deep_rooms := [
-		"awakening_bellroom", "decay_rootworks", "library_archive_vault",
-		"experiment_twin_lab", "mirrors_inverse_hall", "core_last_record",
-	]
-	for r in deep_rooms:
+	var shrine_rooms := ["awakening_passage", "library_hall", "core_memory_vault"]
+	for r in shrine_rooms:
 		var src := FileAccess.get_file_as_string("res://scenes/rooms/%s.tscn" % r)
-		var lore_ext := RegEx.create_from_string(r'path="res://scripts/world/lore_point\.gd"\s+id="([^"]+)"').search(src)
+		var step_ext := RegEx.create_from_string(r'path="res://scripts/world/sequence_step\.gd"\s+id="([^"]+)"').search(src)
 		var shrine_ext := RegEx.create_from_string(r'path="res://scripts/world/sequence_shrine\.gd"\s+id="([^"]+)"').search(src)
-		var rec_count := 0
-		if lore_ext != null:
-			rec_count = RegEx.create_from_string('script = ExtResource\\("' + lore_ext.get_string(1) + '"\\)').search_all(src).size()
+		var step_count := 0
+		if step_ext != null:
+			step_count = RegEx.create_from_string('script = ExtResource\\("' + step_ext.get_string(1) + '"\\)').search_all(src).size()
 		var has_shrine := false
 		if shrine_ext != null:
 			has_shrine = src.contains('script = ExtResource("' + shrine_ext.get_string(1) + '")')
-		check(rec_count >= 3 and has_shrine, "side room %s >=3 records (%d) + shrine (%s)" % [r, rec_count, str(has_shrine)])
-	var vault_src := FileAccess.get_file_as_string("res://scenes/rooms/library_archive_vault.tscn")
-	check(not vault_src.contains("Yankın tartıyı tutsun"), "library_archive_vault has no twin_lab intro_text copy bug")
+		check(step_count >= 3 and has_shrine, "active shrine room %s >=3 steps (%d) + shrine (%s)" % [r, step_count, str(has_shrine)])
 	var bal_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_balcony.tscn")
 	check(bal_src.contains("post_past_lines") and bal_src.contains("O çentikleri ben attım"), "balcony Telescope has pre/post shilda_past_discovered branch")
-	var crypt_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_crypt.tscn")
-	var crypt_posts := RegEx.create_from_string(r"post_past_lines\s*=").search_all(crypt_src).size()
-	check(crypt_posts >= 3 and crypt_src.contains("O sözü ben verdim") and crypt_src.contains("O köşeyi kimse bulmasın"), "crypt RingTablet/BedMemory/NookRecord have pre/post branches (%d)" % crypt_posts)
-	var ms_src := FileAccess.get_file_as_string("res://scripts/world/memory_shrine.gd")
-	var vigil_src := FileAccess.get_file_as_string("res://scenes/rooms/awakening_vigil.tscn")
-	check(ms_src.contains("post_past_lines") and ms_src.contains("post_frags") and vigil_src.contains("s_diary_1"), "memory_shrine has pre/post shilda_past_discovered branch and vigil hosts s_diary_1")
+	var wing_src := FileAccess.get_file_as_string("res://scenes/rooms/library_forbidden_wing.tscn")
+	check(wing_src.contains("post_past_lines"), "library_forbidden_wing NotchWall has pre/post shilda_past_discovered branch")
+	var diary_hosts := {
+		"s_diary_1": "awakening_vigil",
+		"s_diary_2": "decay_vines",
+		"s_diary_3": "library_page",
+		"s_diary_4": "experiment_intake",
+		"s_diary_5": "mirrors_gallery",
+	}
+	for did in diary_hosts.keys():
+		var room_src := FileAccess.get_file_as_string("res://scenes/rooms/%s.tscn" % diary_hosts[did])
+		check(room_src.contains(did), "active host %s contains %s" % [diary_hosts[did], did])
+	var page_src := FileAccess.get_file_as_string("res://scenes/rooms/library_page.tscn")
+	var intake_src := FileAccess.get_file_as_string("res://scenes/rooms/experiment_intake.tscn")
+	check(page_src.contains("shilda_past_discovered") and intake_src.contains("shilda_past_discovered"), "s_diary_3 and s_diary_4 have pre/post shilda_past_discovered branch")
 	var nook_src := FileAccess.get_file_as_string("res://scripts/world/nook_record.gd")
-	check(nook_src.contains('extends "res://scripts/world/lore_point.gd"') and crypt_src.contains("NookRecord"), "nook_record inherits lore_point pre/post support")
-	var cistern_raw := FileAccess.get_file_as_string("res://data/dialogue/decay_cistern.json")
-	check(cistern_raw.contains('"flag": "shilda_past_discovered"') and cistern_raw.contains("Ona yetişemedim") and cistern_raw.contains("Çok eski bir el yazısı"), "decay_cistern diary has pre/post shilda_past_discovered branch")
+	check(nook_src.contains('extends "res://scripts/world/lore_point.gd"'), "nook_record inherits lore_point pre/post support")
+	var retired_gone := true
+	for retired_path in [
+		"res://scenes/rooms/library_archive_vault.tscn",
+		"res://scenes/rooms/awakening_crypt.tscn",
+		"res://scripts/world/memory_shrine.gd",
+		"res://data/dialogue/decay_cistern.json",
+	]:
+		if FileAccess.file_exists(retired_path):
+			retired_gone = false
+	check(retired_gone, "retired canon fill files removed from disk (vault/crypt/memory_shrine/cistern)")

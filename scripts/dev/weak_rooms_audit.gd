@@ -65,10 +65,10 @@ func _run() -> void:
 		check(rec != null and cells_txt.contains("Denek 14"), "cells: Subject14Record carries the Denek 14 trace")
 		cells.free()
 
-	# library_page: kartlar başlık + olay cümlesi taşır; library_hall Arşivci raf sırasını verir.
+	# library_page: kartlar olay başlığı + cümlesi taşır (numara/cevap sızıntısı yok); library_hall Arşivci raf sırasını verir.
 	var po := _src("res://scripts/story/page_order_puzzle.gd")
-	check(po.contains("Kayıt I —") and po.contains("Kayıt II —") and po.contains("Kayıt III —"), "page order: cards have titles")
-	check(po.contains("Önce deney, sonra kapı, sonda mühür"), "page order: audited orientation phrase kept")
+	check(po.contains("Deney başlatıldı") and po.contains("Kapı kapatıldı") and po.contains("Mühür devreye girdi") and not po.contains("Kayıt I —"), "page order: cards have unnumbered event titles")
+	check(po.contains("Kayıtları olayların gerçekleştiği sıraya diz.") and not po.contains("Önce deney, sonra kapı, sonda mühür"), "page order: neutral chronological prompt without answer leak")
 	var hall := _src("res://scenes/rooms/library_hall.tscn")
 	check(hall.contains("önce Saat, sonra Çiçek, en son Mühür"), "library_hall HallBeat gives shelf order")
 	check(not hall.contains('body = "Önce deney, sonra kapı."'), "library_hall: old Kayıt B line gone")

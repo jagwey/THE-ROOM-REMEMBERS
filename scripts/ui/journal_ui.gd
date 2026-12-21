@@ -3,9 +3,6 @@ extends CanvasLayer
 
 signal closed
 
-const NookRecordScript := preload("res://scripts/world/nook_record.gd")
-const EchoTrialScript := preload("res://scripts/world/echo_trial.gd")
-const MemoryShrineScript := preload("res://scripts/world/memory_shrine.gd")
 @onready var book_art: TextureRect = $BookRoot/BookArt
 @onready var tab_gunluk: Button = $BookRoot/Tabs/Gunluk
 @onready var tab_notlar: Button = $BookRoot/Tabs/Notlar
@@ -244,7 +241,7 @@ func _build_unified_entries() -> Array:
 
 
 func _active_room_puzzle_id(room_id: StringName) -> StringName:
-	var room := String(room_id)
+	var room := String(RoomManager.resolve_room_id(room_id))
 	var legacy_map: Variant = PuzzleManager.get("LEGACY_ROOM_DONE")
 	if legacy_map is Dictionary:
 		for legacy in legacy_map.get(room, []):
@@ -252,10 +249,15 @@ func _active_room_puzzle_id(room_id: StringName) -> StringName:
 				return &""
 	var room_map: Variant = PuzzleManager.get("ROOM_PUZZLES")
 	if room_map is Dictionary:
+		var live_fallback := &""
 		for candidate in room_map.get(room, []):
 			var pid := StringName(String(candidate))
 			if not PuzzleManager.is_solved(pid):
-				return pid
+				if not PuzzleManager.is_live(pid):
+					return pid
+				live_fallback = pid
+		if live_fallback != &"":
+			return live_fallback
 	return &""
 
 
@@ -292,7 +294,7 @@ func _build_room_hint_entry() -> Dictionary:
 	var body := ""
 	if _hint_override_by_room.has(room_key):
 		var ov: Dictionary = _hint_override_by_room[room_key]
-		if int(ov.get("tier", 0)) >= tier and String(ov.get("body", "")) != "":
+		if StringName(ov.get("pid", &"")) == pid and int(ov.get("tier", 0)) >= tier and String(ov.get("body", "")) != "":
 			tier = clampi(int(ov.get("tier", tier)), 1, 3)
 			body = String(ov.get("body", ""))
 	if body == "":
@@ -331,7 +333,7 @@ func _on_reveal_next_hint() -> void:
 		next_body = _hint_text_for_tier(pid, next_tier)
 	if next_body == "":
 		next_body = _hint_text_for_tier(pid, next_tier)
-	_hint_override_by_room[room_key] = {"tier": next_tier, "body": next_body}
+	_hint_override_by_room[room_key] = {"pid": pid, "tier": next_tier, "body": next_body}
 	if not _entries.is_empty():
 		_entries[0] = _build_room_hint_entry()
 		_on_entry_selected(0)
@@ -353,7 +355,7 @@ func _build_timeline_entry() -> Dictionary:
 					if ttl != "":
 						head = ("%s · %s" % [yr, ttl]) if yr != "" else ttl
 					if not unlocked:
-						blocks.append("[b]%s[/b]\n%s" % [head if head != "" else "???", txt if txt != "" else "Henüz açılmadı."])
+						blocks.append("[b]%s · ???[/b]\nHenüz açılmadı." % (yr if yr != "" else "???"))
 					elif head != "" and txt != "":
 						blocks.append("[b]%s[/b]\n%s" % [head, txt])
 					elif head != "":
@@ -364,10 +366,10 @@ func _build_timeline_entry() -> Dictionary:
 					blocks.append(String(item).strip_edges())
 	if blocks.is_empty():
 		var ev: Dictionary = GameState.player_progress_knowledge.get("evidence", {})
-		var s1921 := "Ekim 1921. S. tesiste yardımcı olarak göreve başladı." if MemoryShrineScript.has_memory("uyanis") else "İlk kayıtlar hâlâ karanlıkta."
-		var s1927 := "Aynalı galeride yansıma koptu; boyut kırıldı." if (MemoryShrineScript.has_memory("aynalar") or PuzzleManager.is_solved(&"mirrors_1927_walk") or GameState.has_story_flag(&"dimension_origin_discovered")) else "Durmuş saatlerin ve kırık aynaların yılı."
-		var s1995 := "Saat dokuzda durdu; arşiv kayıtları mühürlendi." if (ev.has("ev_clock_1995") or PuzzleManager.is_solved(&"library_clockroom")) else "Saatlerde işaretli ama izi henüz tam değil."
-		var stoday := "Noroi bu odada uyandı. Oda her ölümü hatırlıyor."
+		var s1921 := "Ekim 1921. Araştırma Yardımcısı S. klinikte göreve başladı." if (GameState.get_s_diary_count() > 0 or GameState.has_story_flag(&"shilda_past_discovered") or PuzzleManager.is_solved(&"memory_uyanis")) else "İlk kayıtlar henüz okunmadı."
+		var s1927 := "17 Haziran 1927. Aynalı galeride saatler durdu, kapılar kilitlendi." if (PuzzleManager.is_solved(&"memory_aynalar") or PuzzleManager.is_solved(&"mirrors_1927_walk") or GameState.has_story_flag(&"dimension_origin_discovered")) else "Durmuş saatlerin ve kırık aynaların yılı."
+		var s1995 := "Saat dokuzda durdu; arşiv dosyaları mühürlendi." if (ev.has("ev_clock_1995") or PuzzleManager.is_solved(&"library_clockroom")) else "Saatlerde işaretli, ama kaydı henüz eksik."
+		var stoday := "Oda her ölümü ve her adımı kayıt altında tutuyor."
 		blocks.append("[b]1921[/b]\n" + s1921)
 		blocks.append("[b]1927[/b]\n" + s1927)
 		blocks.append("[b]1995[/b]\n" + s1995)
@@ -404,18 +406,49 @@ func _rebuild_list() -> void:
 		entry_list.add_child(b)
 
 
-## İzler sayaçları: başlığa sığmadığı için listenin ilk satırında, sarılan küçük etiket olarak.
-func _add_stats_row() -> void:
-	var l := Label.new()
-	l.text = "Kayıtlar %d/%d · Sınavlar %d/%d · Anılar %d/%d" % [NookRecordScript.count(), NookRecordScript.TOTAL, EchoTrialScript.count(), EchoTrialScript.TOTAL, MemoryShrineScript.count(), MemoryShrineScript.TOTAL]
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(148, 0)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_color_override("font_color", INK_SOFT)
-	UiTheme.apply_label(l, UiTheme.scaled(UiTheme.HINT))
-	entry_list.add_child(l)
-	entry_list.move_child(l, 0)
-	_list_offset = 1
+static func _is_sentence_start(text: String, pos: int) -> bool:
+	var i := pos - 1
+	while i >= 0:
+		var ch := text[i]
+		if ch == " " or ch == "\t":
+			i -= 1
+			continue
+		if ch == "]":
+			var open_i := text.rfind("[", i)
+			if open_i >= 0:
+				i = open_i - 1
+				continue
+		return ch == "\n" or ch == "." or ch == "!" or ch == "?" or ch == ":" or ch == "—"
+	return true
+
+
+static func _mask_shilda_name(text: String) -> String:
+	if not text.contains("Shilda"):
+		return text
+	const FORMS := [
+		["Shilda'yı", "Silüeti", "silüeti"],
+		["Shilda'nın", "Silüetin", "silüetin"],
+		["Shilda'ya", "Silüete", "silüete"],
+		["Shilda'da", "Silüette", "silüette"],
+		["Shilda ile", "Silüet ile", "silüet ile"],
+		["Shilda", "Silüet", "silüet"],
+	]
+	var out := text
+	var idx := out.find("Shilda")
+	while idx >= 0:
+		var cap := _is_sentence_start(out, idx)
+		var matched := false
+		for form in FORMS:
+			var src: String = form[0]
+			if out.substr(idx, src.length()) == src:
+				var rep: String = form[1] if cap else form[2]
+				out = out.substr(0, idx) + rep + out.substr(idx + src.length())
+				idx = out.find("Shilda", idx + rep.length())
+				matched = true
+				break
+		if not matched:
+			idx = out.find("Shilda", idx + 6)
+	return out
 
 
 func _on_entry_selected(index: int) -> void:
@@ -432,12 +465,8 @@ func _on_entry_selected(index: int) -> void:
 	var raw_title := String(n.get("title", ""))
 	var raw_body := String(n.get("body", ""))
 	if not GameState.is_shilda_named():
-		raw_body = raw_body.replace("Shilda'yı", "gölgeyi") \
-			.replace("Shilda'nın", "gölgenin") \
-			.replace("Shilda'ya", "gölgeye") \
-			.replace("Shilda ile", "gölge ile") \
-			.replace("Shilda", "Gölge")
-		raw_title = raw_title.replace("Shilda", "Gölge")
+		raw_body = _mask_shilda_name(raw_body)
+		raw_title = _mask_shilda_name(raw_title)
 	detail_title.text = raw_title
 	detail_body.text = raw_body
 	scroll.scroll_vertical = 0
@@ -480,22 +509,28 @@ func _highlight_tabs() -> void:
 func _append_world_traces(notes: Array) -> void:
 	var flags: Dictionary = GameState.world_memory_state.get("flags", {})
 	if bool(flags.get("awakening_trap_sprung", false)):
-		notes.append({"title": "Yarık", "body": "Zemin yalan söyledi. Oda bunu hatırlıyor."})
-	if bool(flags.get("awakening_door_opened", false)):
-		notes.append({"title": "Ağırlık", "body": "Bir beden plakaya yetti. Yol açıldı."})
+		notes.append({"title": "Yarık", "body": "Zemin çöküktü. Kırmızı halkaya bir daha basmam."})
+	if bool(flags.get("awakening_door_opened", false)) or PuzzleManager.is_solved(&"awakening_corpse_plate"):
+		notes.append({"title": "Ağırlık", "body": "Plakaya bir beden yetti. Kapı açıldı."})
 	var codes: Dictionary = GameState.player_progress_knowledge.get("memory_codes", {})
 	if codes.has("awakening_passage"):
-		notes.append({"title": "Geçit: 3-1-4", "body": "Yarıktaki yankı halkaların sırasını fısıldadı."})
+		notes.append({"title": "Geçit: 3-1-4", "body": "Yarıktaki ses halkaların sırasını verdi."})
 	var seal_solved := PuzzleManager.is_solved(&"awakening_memory_code")
-	var digits := PackedStringArray()
+	var has_any_seal_digit := false
 	for digit in GameState.SEAL_CODE:
-		digits.append(digit if seal_solved or GameState.has_seal_digit(digit) else "?")
-	notes.append({"title": "Mühür: " + "-".join(digits), "body": "İzler balkondaki mercekte, mahzendeki tablette ve yatakta."})
+		if GameState.has_seal_digit(digit):
+			has_any_seal_digit = true
+			break
+	if seal_solved or has_any_seal_digit:
+		var digits := PackedStringArray()
+		for digit in GameState.SEAL_CODE:
+			digits.append(digit if seal_solved or GameState.has_seal_digit(digit) else "?")
+		notes.append({"title": "Mühür: " + "-".join(digits), "body": "İzler balkondaki mercekte, mahzendeki tablette ve yatakta."})
 	for t in GameState.world_memory_state.get("traces", []):
 		if t is Dictionary:
 			notes.append({
 				"title": String(TRACE_KIND_TR.get(String(t.get("kind", "")), "İz")),
-				"body": "Fazla cesetten kalan iz. Oda unutmaz.",
+				"body": "Önceki düşüşten kalan iz. Hâlâ yerinde duruyor.",
 			})
 	## Parçalanmış Ruhlar: oda başına durum (toplam + oda satırları).
 	if SoulManager.collected_count() > 0 or SoulManager.total_count() > 0:

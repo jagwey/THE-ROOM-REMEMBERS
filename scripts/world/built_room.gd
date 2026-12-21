@@ -144,7 +144,7 @@ func _build_floor() -> void:
 		r2.size = Vector2((g.y - g.x) + 28.0, 160)
 		cs2.shape = r2
 		pit.add_child(cs2)
-		pit.body_entered.connect(func(b): if b.is_in_group("player") and not DeathManager.is_dying: DeathManager.request_death(&"hazard"))
+		pit.body_entered.connect(func(b): if b.is_in_group("player") and not DeathManager.is_dying: DeathManager.request_death.call_deferred(&"hazard"))
 		add_child(pit)
 		if not has_node("RoomArchitecture"):
 			var abyss := Polygon2D.new()

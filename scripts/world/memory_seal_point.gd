@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func get_interact_label() -> String:
 	if CurseManager == null or CurseManager.curse <= 0.0:
-		return "Sessiz Mühür"
+		return "Arınma Mührü"
 	return "Laneti Mühürle (%d%%)" % int(round(CurseManager.curse))
 
 

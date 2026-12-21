@@ -244,7 +244,8 @@ func _ai_idle(delta: float, p: Node2D) -> void:
 
 ## Müzik için: düşman oyuncuyla çatışmada mı (saldırı döngüsünde ya da algı menzilinde).
 func is_engaged() -> bool:
-	if _dead or not is_inside_tree():
+	## Tüm odalar aynı ağaçta durur: gizli (pasif) odadaki düşman çatışma müziği tetiklemez (M-P1-06).
+	if _dead or not is_inside_tree() or not is_visible_in_tree():
 		return false
 	if _state != S.IDLE:
 		return true

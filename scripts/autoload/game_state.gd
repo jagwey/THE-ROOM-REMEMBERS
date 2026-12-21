@@ -16,6 +16,14 @@ const SEAL_CODE := "725"
 const S_DIARY_TOTAL := 5
 ## Eski kayıt göçü: bu hafıza bulmacaları çözülmüşse ilgili günlük sayfası okunmuş sayılır.
 const S_DIARY_LEGACY_PUZZLES := ["memory_uyanis", "memory_decay", "memory_kutuphane", "memory_deney", "memory_aynalar"]
+## Eski `memory_*` sayfa kimlikleri → kanonik `s_diary_1..5` (aynı sayfa iki kez sayılmasın).
+const S_DIARY_LEGACY_MAP := {
+	"memory_uyanis": "s_diary_1",
+	"memory_decay": "s_diary_2",
+	"memory_kutuphane": "s_diary_3",
+	"memory_deney": "s_diary_4",
+	"memory_aynalar": "s_diary_5",
+}
 
 ## Oyuncu meta bilgisi (ölümler arası kalır).
 var player_progress_knowledge: Dictionary = {
@@ -486,14 +494,33 @@ func _s_diary_pages() -> Array:
 	var arr: Array = pages
 	if not bool(player_progress_knowledge.get("s_diary_migrated", false)):
 		player_progress_knowledge["s_diary_migrated"] = true
-		var solved: Dictionary = world_memory_state.get("puzzles", {})
-		for pid in S_DIARY_LEGACY_PUZZLES:
-			if bool(solved.get(pid, false)) and not arr.has(pid):
-				arr.append(pid)
+		var solved: Variant = world_memory_state.get("puzzles", {})
+		if solved is Dictionary:
+			for pid in S_DIARY_LEGACY_PUZZLES:
+				if bool((solved as Dictionary).get(pid, false)) and not arr.has(pid):
+					arr.append(pid)
+	_canonicalize_s_diary(arr)
 	return arr
 
 
+static func canonical_s_diary_id(page_id: String) -> String:
+	return String(S_DIARY_LEGACY_MAP.get(page_id, page_id))
+
+
+## Yerinde tekilleştirir: `memory_*` → `s_diary_N`, yinelenenler düşer (sıra korunur). Idempotent.
+func _canonicalize_s_diary(arr: Array) -> void:
+	var out: Array = []
+	for raw in arr:
+		var id := canonical_s_diary_id(String(raw))
+		if id != "" and not out.has(id):
+			out.append(id)
+	if out != arr:
+		arr.clear()
+		arr.append_array(out)
+
+
 func mark_s_diary_read(page_id: String) -> void:
+	page_id = canonical_s_diary_id(page_id)
 	if page_id == "":
 		return
 	var arr := _s_diary_pages()
@@ -519,33 +546,33 @@ func get_timeline_entries() -> Array:
 	var visited: int = (player_progress_knowledge.get("rooms_visited", []) as Array).size()
 	var deaths := int(player_progress_knowledge.get("deaths", 0))
 	var total_rooms: int = RoomManager.PROGRESS_ORDER.size()
-	var now_body := "%d/%d odayı gördün. %d kez öldün; oda hepsini hatırlıyor." % [mini(visited, total_rooms), total_rooms, deaths]
+	var now_body := "%d/%d odayı gezdin. %d kez öldün; oda her birini tutuyor." % [mini(visited, total_rooms), total_rooms, deaths]
 	if diary > 0:
 		now_body += " S.'nin günlüğünden %d/%d sayfa okudun." % [diary, S_DIARY_TOTAL]
 	if has_story_flag(&"game_completed"):
-		now_body += " Mühür kırıldı; kapılar açık."
+		now_body += " Mühür kırıldı; çıkış açık."
 	return [
 		{
 			"year": "1921",
-			"title": "Araştırma Başlangıcı",
-			"body": "Tesis kuruldu. Genç bir araştırmacı, S., ilk notlarını tuttu: hafıza bir odaya kaydedilebilir mi?",
-			"unlocked": diary > 0 or has_story_flag(&"shilda_past_discovered") or _visited("library_reading_cell"),
+			"title": "Klinik Kuruluşu",
+			"body": "Ses ve Hafıza Kliniği açıldı. Araştırma Yardımcısı S., ilk gözlem defterini tutmaya başladı.",
+			"unlocked": diary > 0 or has_story_flag(&"shilda_past_discovered") or _visited("library_forbidden_wing"),
 		},
 		{
 			"year": "1927",
-			"title": "17 Haziran, 03:14 — Mühür Gecesi",
-			"body": "Saatler aynı dakikada durdu. Mühür kapandı; içeridekiler o geceyi sonsuza dek yaşamaya başladı.",
-			"unlocked": bool(player_progress_knowledge.get("pocket_watch_seen", false)) or _visited("library_clockroom") or _visited("mirrors_1927"),
+			"title": "17 Haziran, 03:14 · Mühür Gecesi",
+			"body": "Bütün saatler 03:14'te durdu. Kapılar dışarıdan kilitlendi; içeridekiler o geceden çıkamadı.",
+			"unlocked": _visited("library_clockroom") or _visited("mirrors_1927"),
 		},
 		{
 			"year": "1995",
-			"title": "Denek 14: Noroi",
-			"body": "Yeni bir denek kayda geçti. Göğsüne bir kıymık yerleştirildi; ölüm onu her seferinde geri getirecekti.",
-			"unlocked": _visited("experiment_cells") or _visited("experiment_intake") or has_story_flag(&"dimension_origin_discovered"),
+			"title": "Denek 14 · Noroi",
+			"body": "Kabul formu imzalandı, denek içeri alındı. Dosyada tamamlanmamış bir ek işlem kaydı var.",
+			"unlocked": _visited("experiment_intake"),
 		},
 		{
-			"year": "BUGÜN · 03:14",
-			"title": "Oda Hatırlıyor",
+			"year": "BUGÜN · 03:14" if bool(player_progress_knowledge.get("pocket_watch_seen", false)) else "BUGÜN",
+			"title": "Kayıt Devam Ediyor",
 			"body": now_body,
 			"unlocked": true,
 		},

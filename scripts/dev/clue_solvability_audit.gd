@@ -345,7 +345,9 @@ func _clockroom() -> void:
 	# "03:14" etiket olarak geciyor; rakamlari sira tespitine karismasin.
 	var rule := _any_seq(parts.map(func(x): return String(x).replace("03:14", "")), [3, 9, 6])
 	check(rule != "", "clockroom: a clue states dial sequence 3,9,6 in order", rule)
-	check(_any_match(parts, "1927, 1995 ve 03:14 sırasını") != "", "clockroom: clue states dial order 1927, 1995, 03:14")
+	check(_any_match(parts, "kadranlar.*rakam|saatlerin durduğu rakam|1927.*1995.*03:14") != "", "clockroom: natural clue links dials to stopped clock numbers")
+	var clock_json := _source_literals("res://data/dialogue/library_clockroom.json")
+	check(not clock_json.contains("1927 için üç, 1995 için dokuz"), "clockroom: dialogue does not leak explicit dial sequence")
 	check(_any_match(parts, "1927[^.\\n]*üç|üç[^.\\n]*1927") != "", "clockroom: 1927 clock text gives 3")
 	check(_any_match(parts, "1995[^.\\n]*dokuz|dokuz[^.\\n]*1995") != "", "clockroom: 1995 clock text gives 9")
 	check(_any_match(parts, "03:14[^.\\n]*altı") != "", "clockroom: 03:14 pocket watch gives 6")
@@ -374,25 +376,26 @@ func _garden() -> void:
 func _authority() -> void:
 	var seals := _nodes_with("experiment_authority", "story_code")
 	check(seals.size() == 1 and String(seals[0].get("story_code")) == "418", "authority: seal code is 418")
-	# Hucre A / B kayitlari story_beat.gd icinde (_cell_record -> _evidence).
-	var sb := _source_literals("res://scripts/story/story_beat.gd")
+	# Hucre A / B kayitlari aktif experiment_cells.tscn satir ici betiginde (record_evidence).
+	var cells_src := _source_literals("res://scenes/rooms/experiment_cells.tscn")
+	var cells_unesc := cells_src.replace("\\\"", "\"")
 	var re_a := RegEx.new()
 	re_a.compile("\"ev_cell_a\",\\s*\"[^\"]*\",\\s*\"([^\"]*)\"")
 	var re_b := RegEx.new()
 	re_b.compile("\"ev_cell_b\",\\s*\"[^\"]*\",\\s*\"([^\"]*)\"")
-	var ma := re_a.search(sb)
-	var mb := re_b.search(sb)
+	var ma := re_a.search(cells_unesc)
+	var mb := re_b.search(cells_unesc)
 	var body_a := ma.get_string(1) if ma else ""
 	var body_b := mb.get_string(1) if mb else ""
 	check(_has_digit(body_a, 4) and _any_match([body_a], "ilk hane\\W+dört") != "", "authority: cell A record gives first digit 4", body_a)
 	check(_has_digit(body_b, 1) and _any_match([body_b], "ikinci hane\\W+bir") != "", "authority: cell B record gives second digit 1", body_b)
 	var intake := _parts("experiment_intake")
 	check(_any_match(intake, "son hane\\W+sekiz") != "", "authority: intake record gives last digit 8")
-	var cells_src := _source_literals("res://scenes/rooms/experiment_cells.tscn")
 	check(cells_src.contains("ilk hane: dört") and cells_src.contains("ikinci hane: bir"), "authority: experiment_cells records give first digit 4 and second digit 1")
 	check(_nodes_with("experiment_cells", "puzzle_id").any(func(n): return String(n.get("puzzle_id")) == "experiment_cell_a"), "authority: cell A record point exists in experiment_cells")
 	check(_before("experiment_cells", "experiment_authority") and _before("experiment_intake", "experiment_authority"), "authority: cells + intake precede authority room")
-	check(_any_match([sb], "mühür kodu üç hane\\. haneler kayıtlara dağıtılmış") != "", "authority: desk record tells player the 3 digits are spread over records")
+	var auth_src := _source_literals("res://scenes/rooms/experiment_authority.tscn").replace("\\\"", "\"")
+	check(_any_match([auth_src], "üç hane(?:li)?\\.\\s*haneler.*kayıtlarına dağıtılmış") != "", "authority: desk record tells player the 3 digits are spread over records")
 	_hint_reach("experiment_authority", ["experiment_authority"])
 
 
@@ -441,7 +444,8 @@ func _orders() -> void:
 	# --- unutulmus sayfa: deney, kapi, muhur ---
 	var po := _source_literals("res://scripts/story/page_order_puzzle.gd")
 	check(po.contains("const ORDER: Array[String] = [\"experiment_started\", \"door_closed\", \"seal_engaged\"]"), "page: order is experiment_started, door_closed, seal_engaged")
-	check(po.contains("Önce deney, sonra kapı, sonda mühür"), "page: panel text states deney, kapı, mühür")
+	check(po.contains("Kayıtları olayların gerçekleştiği sıraya diz.") and not po.contains("Önce deney, sonra kapı, sonda mühür"), "page: panel prompts chronological order without leaking answer")
+	check(po.contains("Deney başlatıldı") and po.contains("Kapı kapatıldı") and po.contains("Mühür devreye girdi"), "page: cards carry event descriptions for chronological solving")
 	check(_hint_text("library_page_order").to_lower().contains("önce deney, sonra kapı"), "page: hint states deney then kapı")
 	_hint_reach("library_page", ["library_page_order"])
 	# --- mezarlik sayfalari: Paket B ile emekli ---

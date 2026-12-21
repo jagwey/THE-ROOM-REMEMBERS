@@ -1,11 +1,11 @@
 extends SceneTree
 ## Milestone 2 Mühür/Lanet (Sessiz Mühür, hızlı yolculuk) — Paket B+ geriye uyumluluk denetimi.
 ## Ek: memory_seal_point.gd hızlı yolculuk yöntemleri (_open_travel/_travel_to) geri gelmedi.
-## Paket B memory_seal_point katmanını kesti (12 mühür; kalanlar yalnız emekli odalarda). Denetim: aktif 31 odada
-## mühür düğümü/betiği yok; mühür taşıyan emekli odalar aktif odaya çözülür; eski kayıt (discovered_seals emekli
-## odalarla dolu) çökmeden yüklenir ve seal listesi temiz kalır; oyuncu metninde "Sessiz Mühür" yok.
+## Arınma mühürleri yalnız decay_shilda_wall ve experiment_circuit odalarında bulunur.
+## Emekli mühür odaları ve eski discovered_seals kayıtları yüklenebilmeli.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/m2_seal_audit.gd
 const Lib := preload("res://scripts/dev/retired_compat_lib.gd")
+const SealAudit := preload("res://scripts/dev/memory_seal_audit.gd")
 const SEAL_ROOMS := ["awakening_crypt", "decay_catacombs", "experiment_core_conduit"]
 var lib
 
@@ -28,7 +28,7 @@ func _run() -> void:
 	for rid in SEAL_ROOMS:
 		await lib.check_retired_room(rid)
 	await lib.visit_all_rooms()
-	lib.check_absent("memory seal points", ["memory_seal_point"], ["memory_seal_point.gd"], ["MemorySeal", "SealPoint"])
+	SealAudit.check_purification_rooms(lib)
 	lib.check_scene_text_absent("Sessiz Mühür label", ["Sessiz Mühür"])
 	var gs: Node = lib.node("GameState")
 	for rid in SEAL_ROOMS:

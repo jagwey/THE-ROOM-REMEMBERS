@@ -120,7 +120,7 @@ func _run() -> void:
 	check(sm.load_committed(false), "rewind to base")
 	await process_frame
 	check(seal._vis.visible and not seal._shape.disabled and vines.visible and not vines.shape.disabled, "rewind closes seal and vine gate")
-	check(seal.collision_layer == 0 and vines.collision_layer == 0 and seal.get_meta("room_saved_layer") == 33 and vines.get_meta("room_saved_layer") == 1, "closed barriers remain suspended while outside their rooms")
+	check(seal.collision_layer == 0 and vines.collision_layer == 0 and seal.get_meta("room_saved_layer") == 33 and vines.get_meta("room_saved_layer") == 33, "closed barriers remain suspended while outside their rooms")
 	check(vfx._shown == 0.0 and vfx._vig_smooth == 0.0 and not vfx.seal.visible, "rewind removes curse effects")
 	check(not pm.is_solved(&"library_hall_shelves") and wall.max_hits == 2 and not brick.visible and not vigil.get_child(0)._running, "rewind clears solved visuals and mercy")
 	gs.set_world_flag(&"dirty", true)
