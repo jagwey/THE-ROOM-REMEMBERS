@@ -1,0 +1,141 @@
+[gd_resource type="SpriteFrames" load_steps=17 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/guide_shadow_sheet.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_1"]
+atlas = ExtResource("1")
+region = Rect2(96, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_2"]
+atlas = ExtResource("1")
+region = Rect2(192, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_3"]
+atlas = ExtResource("1")
+region = Rect2(288, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_4"]
+atlas = ExtResource("1")
+region = Rect2(384, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_glide_5"]
+atlas = ExtResource("1")
+region = Rect2(480, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_wait_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 96, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_wait_1"]
+atlas = ExtResource("1")
+region = Rect2(96, 96, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_wait_2"]
+atlas = ExtResource("1")
+region = Rect2(192, 96, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_wait_3"]
+atlas = ExtResource("1")
+region = Rect2(288, 96, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_dissolve_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 192, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_dissolve_1"]
+atlas = ExtResource("1")
+region = Rect2(96, 192, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_dissolve_2"]
+atlas = ExtResource("1")
+region = Rect2(192, 192, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_dissolve_3"]
+atlas = ExtResource("1")
+region = Rect2(288, 192, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_dissolve_4"]
+atlas = ExtResource("1")
+region = Rect2(384, 192, 96, 96)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_glide_5")
+}],
+"loop": true,
+"name": &"glide_walk",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_wait_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_wait_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_wait_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_wait_3")
+}],
+"loop": true,
+"name": &"wait_beckon",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_dissolve_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_dissolve_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_dissolve_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_dissolve_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_dissolve_4")
+}],
+"loop": false,
+"name": &"dissolve",
+"speed": 10.0
+}]

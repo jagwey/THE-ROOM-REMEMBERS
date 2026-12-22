@@ -55,6 +55,11 @@ func _build_ui() -> void:
 
 func open_puzzle() -> void:
 	if PuzzleManager.is_solved(&"library_page_order"):
+		if not GameState.has_story_flag(&"memory_book_taken") and not _verifying:
+			_verifying = true
+			await _reveal_memory_book()
+			_verifying = false
+			return
 		DialogueManager.say("Noroi", "Sayfa yerinde.")
 		return
 	if not has_node("Panel"):
@@ -146,6 +151,10 @@ func _success_flow() -> void:
 		GameState.set_world_flag(&"experiment_unlocked", true)
 		_evidence_own_seal()
 		SaveManager.save_game()
+		await _reveal_memory_book()
+		if not is_inside_tree():
+			_hide_puzzle()
+			return
 		var cam := get_tree().get_first_node_in_group("follow_camera")
 		var door: Node2D = null
 		# Bu bulmacanın açtığı kapı (required_puzzle); yoksa pulse yapılmaz.
@@ -159,6 +168,57 @@ func _success_flow() -> void:
 		if am:
 			am.play_sfx(&"seal_open")
 	_hide_puzzle()
+
+
+func _reveal_memory_book() -> void:
+	if GameState.has_story_flag(&"memory_book_taken") or not is_inside_tree():
+		return
+	DialogueManager.say("Noroi", "Sayfanın altında kızıl ciltli bir kitap duruyor. Kapağında benim adım yazılı.")
+	DialogueManager.say("Shilda", "Unutulanların Kitabı. Daha önce her öldüğünde unuttuğun tüm döngüler içinde yazılı.")
+	var seen_intro: bool = await DialogueManager.dialogue_finished
+	if not seen_intro or not is_inside_tree():
+		return
+	await CinematicOverlay.play_once(get_tree(), "cs05_memory_book")
+	if not is_inside_tree():
+		return
+	GameState.set_story_flag(&"memory_book_taken", true)
+	_evidence_memory_book()
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("flash_memory_book"):
+		hud.flash_memory_book("Unutulanların Kitabı alındı")
+	SaveManager.save_game()
+	DialogueManager.say("Noroi", "Burada daha önce de öldüm… ve seni her seferinde unuttum.")
+	DialogueManager.say("Shilda", "Kitabı yanında taşı. Bir daha düşersen anıların sayfalarından geri gelir.")
+	await DialogueManager.dialogue_finished
+
+
+func _evidence_memory_book() -> void:
+	if not GameState.player_progress_knowledge.has("evidence"):
+		GameState.player_progress_knowledge["evidence"] = {}
+	var ev: Dictionary = GameState.player_progress_knowledge["evidence"]
+	var eid := "ev_memory_book"
+	if ev.has(eid):
+		return
+	var title := "Unutulanların Kitabı"
+	var body := "Kızıl ciltli kitap. Geçmiş döngülerin yazılı; düştüğünde anılarını geri getirir."
+	ev[eid] = {
+		"id": eid,
+		"discovered": true,
+		"kind": "artifact",
+		"title": title,
+		"body": body,
+		"section": "gunluk",
+	}
+	var notes: Array = GameState.player_progress_knowledge.get("journal_notes", [])
+	notes.append({
+		"evidence_id": eid,
+		"section": "gunluk",
+		"title": title,
+		"body": body,
+		"kind": "artifact",
+	})
+	GameState.player_progress_knowledge["journal_notes"] = notes
+	EchoManager.journal_updated.emit()
 
 
 func _evidence_own_seal() -> void:

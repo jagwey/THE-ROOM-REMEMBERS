@@ -249,6 +249,9 @@ func _active_unsolved_puzzle_for_room(room_id: StringName) -> StringName:
 			if not is_live(id):
 				return id
 			live_fallback = id
+	## Son dalga bitti ama final görülmedi: odanın kalan tek adımı kristale son dokunuş.
+	if live_fallback == &"" and room == "core" and is_solved(&"core_defense") and not GameState.has_story_flag(&"game_completed"):
+		return &"core_last_touch"
 	return live_fallback
 
 
@@ -463,6 +466,11 @@ const HINTS: Dictionary = {
 		"goal": "Çekirdek kristali son gölge dalgasını çekiyor.",
 		"orientation": "Gölgeler iki uçtan kristale yürür. Kristalin başında dur, onları kes.",
 		"explicit": "Kristale dokun, gelen dört gölgeyi kes; kristal üç darbe dayanır."
+	},
+	&"core_last_touch": {
+		"goal": "Ruhlar arındı ve kristal hazır. Mühür hâlâ kapalı.",
+		"orientation": "Işığı yükselen kristal son bir dokunuş bekliyor.",
+		"explicit": "Kristale son kez dokun; mühür kırılır."
 	},
 	&"core_bloom_order": {
 		"goal": "Perdeyi aşınca bahçenin ortasındaki kırmızı çiçeğe yürü.",
@@ -681,6 +689,11 @@ func helper_hint_for_room(room_id: StringName) -> String:
 
 
 func get_hints(puzzle_id: StringName) -> Dictionary:
+	if puzzle_id == &"core_last_touch" and is_inside_tree() and is_solved(&"core_defense"):
+		var crystal := get_tree().get_first_node_in_group("core_crystal")
+		if crystal != null and crystal.has_method("is_ready_for_final") and not crystal.is_ready_for_final():
+			var hint := "Ruhlar kristale akıyor. Akış bitene kadar bekle."
+			return {"goal": hint, "orientation": hint, "explicit": hint}
 	return HINTS.get(puzzle_id, {
 		"goal": "Odadaki izleri ve düzenekleri incele.",
 		"orientation": "Çevredeki yankılar ve nesneler yön gösterir.",

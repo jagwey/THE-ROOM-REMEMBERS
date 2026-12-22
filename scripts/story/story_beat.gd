@@ -2,6 +2,8 @@ extends Area2D
 
 ## Bölge hikâye etkileşimi — kanıt, bulmaca, diyalog. İptal ödül vermez.
 
+const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
+
 @export var beat_id: StringName = &"library_hall"
 
 var _busy: bool = false
@@ -63,8 +65,12 @@ func _mirrors_unbroken() -> void:
 	DialogueManager.say("Noroi", "Konuyu değiştirme. Kimi bekliyorsun burada?")
 	DialogueManager.say("Shilda", "Kimseyi beklemiyorum. Sadece birinin hatırlaması lazım.")
 	DialogueManager.say("Noroi", "O zaman benden ne saklıyorsun?")
-	DialogueManager.say("Noroi", "Bu aynalarda yoksun. Neden hiçbir camda yansıman çıkmıyor?")
-	DialogueManager.say("Shilda", "Mührün tuttuğu kişinin yansıması olmaz. Cam sadece seni görüyor.")
+	if MirrorGlass.is_reflection_absent():
+		DialogueManager.say("Noroi", "Camda sen yoksun. Şimdi ben de yokum.")
+		DialogueManager.say("Shilda", "Mühür beni tuttuğundan beri yansımam çıkmıyor. Seninki lanetin azalınca geri gelir.")
+	else:
+		DialogueManager.say("Noroi", "Camda ben varım ama sen yoksun. Neden?")
+		DialogueManager.say("Shilda", "Mühür beni tuttuğundan beri yansımam çıkmıyor.")
 	DialogueManager.say("Noroi", "Cebimdeki çiçek, duvardaki çentikler; hepsi beni buraya çekmek içindi.")
 	DialogueManager.say("Shilda", "Elimden başka bir şey gelmedi. Bir çiçek bırakmak, bir de beklemek.")
 	DialogueManager.say("Noroi", "Beni bu yere sen mi getirdin? Doğruyu söyle.")
@@ -104,6 +110,14 @@ func _mirrors_unbroken() -> void:
 
 func _core_threshold() -> void:
 
+	if bool(GameState.player_progress_knowledge.get("core_threshold_talk", false)):
+
+		DialogueManager.say("Noroi", "Eşik bir beden istiyor. Kristale yürürüm.")
+
+		await DialogueManager.dialogue_finished
+
+		return
+
 	DialogueManager.say("Noroi", "Buradan ikimiz de çıkacağız.")
 	DialogueManager.say("Shilda", "Bunu söyleyen ilk kişi sen değilsin.")
 	DialogueManager.say("Noroi", "Farkındayım.")
@@ -118,9 +132,18 @@ func _core_threshold() -> void:
 		return
 
 
+	GameState.player_progress_knowledge["core_threshold_talk"] = true
 	SaveManager.save_game()
 
 func _core_seal_chamber() -> void:
+
+	if PuzzleManager.is_solved(&"core_seal"):
+
+		DialogueManager.say("Noroi", "Üç bağ da koptu.")
+
+		await DialogueManager.dialogue_finished
+
+		return
 
 	if not PuzzleManager.is_solved(&"core_seal_bond_3"):
 

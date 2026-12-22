@@ -15,15 +15,17 @@ const EVIDENCE_BODY := "Defter Ekim 1921'de başlar, Haziran 1927'de yarım kal�
 const PAGES := [
 	"Ekim 1921. Görevli bir adı deftere yazdı: kayıt, anahtar, boş defter. Bugün çalışmaya başladım.",
 	"Bahar 1923. Seradaki çürüme benim notlarımda başladı. Sera kapatıldı; çiçeği ben buldum.",
-	"1924–1925. Yasak rafın anahtarını aldım. Eksik deney sayfaları saat odasındaydı.",
-	"1926. Gözlem kayıtlarında yanlış bir sayı buldum. Kurucu onu kilit altına aldı.",
+	"1924–1925. Yasak rafın anahtarını aldım. Koparılan sayfaları kütüphaneye sakladım.",
+	"1926. Kabul defterindeki sayı hücrelerdekiyle tutmadı. Kurucu defteri kilit altına aldı.",
 	"Haziran 1927. Galerideki yansımam benden geç kaldı. Bu satırı bitiremeden saat durdu.",
 ]
+
+const REPEAT_LINE := "Defter Haziran 1927'de yarım kalıyor. Son satırın mürekkebi dağılmış."
 
 const EXCHANGE := [
 	["Shilda", "İnsanken burası benim odamdı. Defterimi burada tutardım."],
 	["Noroi", "Duvardaki her sayfa senin elinden geçmiş."],
-	["Shilda", "Lanet bu defterin yarım kaldığı yerde başladı, Noroi."],
+	["Shilda", "Mühür beni bu defterin yarım kaldığı gece tuttu, Noroi."],
 	["Noroi", "O zaman yarım kalanı tamamlarız. Kaydı ben sürdürürüm."],
 ]
 const BEFORE_END := [
@@ -75,8 +77,11 @@ func on_interact(_by: Node) -> void:
 	if _busy or DialogueManager.is_open:
 		return
 	_busy = true
-	for page in PAGES:
-		DialogueManager.say("S.'nin Defteri", String(page))
+	if done():
+		DialogueManager.say("Noroi", REPEAT_LINE)
+	else:
+		for page in PAGES:
+			DialogueManager.say("S.'nin Defteri", String(page))
 	var ok: bool = await DialogueManager.dialogue_finished
 	if ok and is_inside_tree():
 		await _finish()

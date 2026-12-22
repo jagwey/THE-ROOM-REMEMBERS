@@ -54,6 +54,7 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukt
         <li><strong>Geçmiş Bedenlerin Kalır:</strong> Düştüğün yerde bedenin kaybolmaz — basamak olur, mekanizmaları çalıştırır, karanlıkta yolunu aydınlatır.</li>
         <li><strong>Yankı Mekaniği:</strong> Birkaç saniyelik hareketini kaydet; kendi gölgenle eşzamanlı hareket ederek tek başına aşılamayacak kapıları aç.</li>
         <li><strong>Lanet ve Denge:</strong> Her hamle bir bedel taşır. Lanet yükselirken kontrolü kaybetmeden mühür noktalarında nefes al.</li>
+        <li><strong>Aynalara Dikkat:</strong> Yansıman her zaman sana eşlik etmez; bazı camların ardında başkaları da var.</li>
       </ul>
     </td>
     <td width="48%" align="center" valign="middle">
@@ -70,6 +71,7 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukt
         <li><strong>Çevik Savaş:</strong> 3'lü kılıç kombosu, gölge izli atılma (<em>dash</em>) ve yolculuk boyunca uyanan özel ruh yetenekleri.</li>
         <li><strong>Parçalanmış Ruhlar:</strong> Karanlık odalarda dolaşan tehditlerle yüzleş, düşen ruh kıvılcımlarını yakala.</li>
         <li><strong>Canlı Günlük &amp; Hızlı Seyahat:</strong> Bulduğun her notu, haritayı ve gizli yan odaları tek kitapta takip et; keşfettiğin odalara anında dön.</li>
+        <li><strong>Ara Sahneler:</strong> Yolculuğun dönüm noktaları, oyunun gotik dünyasına uygun çizim animasyonlarla anlatılır.</li>
       </ul>
     </td>
   </tr>
@@ -160,7 +162,7 @@ Android'de ilk açılışta **Sabit Joystick**, **Yüzen Joystick** veya **Yön 
 | **Hareket** | `A / D` veya `← / →` | Joystick veya Yön Tuşları |
 | **Zıpla** | `W`, `Space` veya `↑` | **Zıpla** butonu *(isteğe bağlı joystick yukarı)* |
 | **Kılıç Kombosu** | `Z` veya `J` | **Kılıç** butonuna dokun |
-| **Atılma (Dash)** | `X` veya `K` | **Atıl** butonuna dokun *(açıldıktan sonra)* veya hızlıca **kaydır** |
+| **Atılma (Dash)** | `X` veya `K` | **Atıl** butonuna dokun veya hızlıca **kaydır** |
 | **Etkileş / Konuş** | `E` veya `F` | Nesneye / kişiye **dokun** ya da alttaki **el simgeli hedef çipine** dokun |
 | **Özel Yetenek** | `Q` veya `C` | **Kılıç** butonunu **basılı tut** |
 | **Günlük, Harita & Menü** | `I`, `Tab` veya `Esc` | Sağ Üst **Kitap** ikonu / Geri tuşu |

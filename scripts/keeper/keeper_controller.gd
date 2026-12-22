@@ -2,6 +2,8 @@ extends CharacterBody2D
 
 const LorePointScript := preload("res://scripts/world/lore_point.gd")
 const SealBanner := preload("res://scripts/ui/seal_banner.gd")
+const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
+const MirrorTalk := preload("res://scripts/world/mirror_talk.gd")
 ## Bekçi — senaryolu koruyucu. Klasik düşman değil. Erken oyunda öldürmez.
 
 enum Mode { OBSERVE, WARN, INTERVENE, MOURNING, INTIMACY, COMBAT }
@@ -650,15 +652,16 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 		await DeathManager._wait(0.6)
 		DialogueManager.whisper(GameState.keeper_speaker_name(), "…")
 		DialogueManager.whisper(GameState.keeper_speaker_name(), "Bedenin soğuyor. Oda onu burada tutacak.")
-		DialogueManager.whisper(GameState.keeper_speaker_name(), "Kalk. Bu kez unutmamaya çalış.")
+		DialogueManager.whisper(GameState.keeper_speaker_name(), "Kalk. Yol yarım kaldı.")
 		_show_hint("Sessizce bekle.")
 		## Dokunuşla geçilir; geçilmezse kendiliğinden ilerler — ölüm akışı asla kilitlenmez.
 		await DeathManager.wait_dialogue()
 		await DeathManager._wait(0.25)
 	else:
 		## Sonraki ölümler: diyalog kutusu yok, kısa fısıltı + çiçek.
-		_show_hint("Yine unuttun.")
-		await DeathManager._wait(1.0)
+		var whisper := "Yine düştün."
+		_show_hint(whisper)
+		await DeathManager.wait_mourning_hint(whisper)
 	set_mode(Mode.OBSERVE)
 	hint.visible = false
 	_busy = false
@@ -674,21 +677,31 @@ func _set_blocker(enabled: bool) -> void:
 		blocker.visible = enabled
 
 
-## Baş üstü ipucu: 14 px fildişi yazı, koyu yarı saydam zemin (okunurluk).
 func _style_hint() -> void:
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Palette.IVORY)
+	var overlay := CanvasLayer.new()
+	overlay.name = "MourningHintLayer"
+	overlay.layer = 11
+	add_child(overlay)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.apply_outlined(hint, 14)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(HINT_SCRIM, 0.84)
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
+	sb.bg_color = HINT_SCRIM
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
 	hint.add_theme_stylebox_override("normal", sb)
 
 
 func _show_hint(text: String) -> void:
+	var mourning := mode == Mode.MOURNING and not DeathManager.cinematic
+	var host: Node = self
+	if mourning:
+		host = $MourningHintLayer
+	if hint.get_parent() != host:
+		hint.reparent(host, false)
+	hint.add_theme_font_size_override("font_size", 20 if mourning else 14)
 	hint.text = text
 	hint.clip_text = false
 	## Diyalog açıkken ipucu konuşma kutusuyla yarışmasın.
@@ -699,11 +712,21 @@ func _show_hint(text: String) -> void:
 		var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 		if tex:
 			top = sprite.position.y + sprite.offset.y * sprite.scale.y - tex.get_height() * absf(sprite.scale.y) * 0.5
-	var w := maxf(168.0, float(text.length()) * 8.0)
-	hint.offset_left = -w * 0.5
-	hint.offset_right = w * 0.5
-	hint.offset_bottom = top - 2.0
-	hint.offset_top = hint.offset_bottom - 20.0
+	hint.reset_size()
+	if mourning:
+		var safe := get_viewport_rect()
+		var hud := get_tree().get_first_node_in_group("hud")
+		var safe_area := hud.get_node_or_null("SafeArea") as Control if hud else null
+		if safe_area and safe_area.size.x > 0.0 and safe_area.size.y > 0.0:
+			safe = safe.intersection(safe_area.get_global_rect())
+		safe = safe.grow(-12.0)
+		var anchor := get_global_transform_with_canvas() * Vector2(0.0, top)
+		var preferred := anchor - Vector2(hint.size.x * 0.5, hint.size.y + 4.0)
+		var minimum := Vector2(safe.position.x, minf(safe.position.y + 46.0, safe.end.y - hint.size.y))
+		hint.position = preferred.clamp(minimum, safe.end - hint.size).round()
+	else:
+		hint.size.x = maxf(hint.size.x, 168.0)
+		hint.position = Vector2(-hint.size.x * 0.5, top - hint.size.y - 2.0)
 
 
 ## Shilda yalnız sakinken konuşulabilir (savaş modunda etkileşim hedefi olmaz).
@@ -766,9 +789,15 @@ func on_interact(_by: Node) -> void:
 		_queue_stage_talk(active_room)
 		await _await_dialogue_or_smoke()
 		return
-	# İyi yol: hazırlık varsa güven teklifi
+	## Aynalar: her odanın konuşması bir kez, güven/uyarı satırlarından önce.
+	if active_room.begins_with("mirrors") and MirrorTalk.play(active_room, MirrorGlass.is_reflection_absent()):
+		await _await_dialogue_or_smoke()
+		return
+	# İyi yol: hazırlık varsa güven teklifi. Bahçede "tek başıma" diyene teklif açılmaz (seçim oyuncunun).
 	var st: Dictionary = EndingManager.prep_status()
-	if active_room.begins_with("core") and EndingManager.has_both_shards() \
+	var chose: Variant = EndingManager.explicit_final_choice()
+	var chose_alone: bool = typeof(chose) == TYPE_BOOL and not chose
+	if not chose_alone and active_room.begins_with("core") and EndingManager.has_both_shards() \
 			and st["weight"] and st["code"] and st["echo"] and not st["trusted"] \
 			and not bool(GameState.player_progress_knowledge.get("keeper_trust_offered", false)):
 		DialogueManager.say(GameState.keeper_speaker_name(), "Bana… güvenebilir misin?")
@@ -779,6 +808,10 @@ func on_interact(_by: Node) -> void:
 		GameState.add_vigil_trust(1)
 		set_mode(Mode.INTIMACY)
 		SaveManager.save_game()
+		return
+	if chose_alone and active_room.begins_with("core"):
+		DialogueManager.say(GameState.keeper_speaker_name(), "Kristal orada. Yolunu kesmeyeceğim.")
+		await _await_dialogue_or_smoke()
 		return
 	if st["trusted"]:
 		var line := "Kristal önümüzde. Hazırsan yaklaş." if active_room.begins_with("core") else "Çekirdek seni bekliyor."
@@ -798,10 +831,26 @@ func on_interact(_by: Node) -> void:
 
 
 ## §19 asama konusmasi: bolgeye gore Shilda sozu (1 Mesafeli, 2 Merak, 3 Guven, 4 Aci, 5 Ortak amac).
+## Bölge konuşması kayıt başına bir kez tam çalar (`stage_talk_<bölge>`); sonrası tek kısa satır.
+const STAGE_TALK_AGAIN := {
+	"library": "Kapıları açmaya devam et.",
+	"experiment": "Burada oyalanma.",
+	"core": "Yanındayım.",
+}
+
+
 func _queue_stage_talk(room: String) -> void:
 	if room == "library_witness":
 		DialogueManager.say("Shilda", "Sus biraz. Üçü de konuşuyor.")
-	elif room.begins_with("library"):
+		return
+	for region in STAGE_TALK_AGAIN:
+		if room.begins_with(region):
+			var key := "stage_talk_%s" % region
+			if bool(GameState.player_progress_knowledge.get(key, false)):
+				DialogueManager.say("Shilda", STAGE_TALK_AGAIN[region])
+				return
+			GameState.player_progress_knowledge[key] = true
+	if room.begins_with("library"):
 		DialogueManager.say("Noroi", "Peşimden mi geliyorsun?")
 		DialogueManager.say("Shilda", "Peşinden gelmiyorum.")
 		DialogueManager.say("Noroi", "O zaman her odada karşıma nasıl çıkıyorsun?")
@@ -811,9 +860,8 @@ func _queue_stage_talk(room: String) -> void:
 		DialogueManager.say("Noroi", "Sen dayandın.")
 		DialogueManager.say("Shilda", "Çıkışım yoktu.")
 	elif room.begins_with("mirrors"):
-		DialogueManager.say("Shilda", "Aynalara uzun bakma.")
-		DialogueManager.say("Noroi", "Neden?")
-		DialogueManager.say("Shilda", "İçlerinde kalanlar oldu.")
+		## Asıl konuşmalar mirror_talk.gd'de (oda başına bir kez); burası yalnız ikinci temasın kısa karşılığı.
+		DialogueManager.say("Shilda", "Sen devam et, ben de geliyorum.")
 	elif room.begins_with("core"):
 		DialogueManager.say("Shilda", "Artık sona geldik.")
 		DialogueManager.say("Noroi", "Korkuyor musun?")
@@ -1087,7 +1135,11 @@ func _maybe_bandage_line() -> void:
 		return
 	GameState.world_memory_state["keeper_bandage_line_pending"] = false
 	DialogueManager.say("Shilda", "Vurduğun yer hâlâ ağrıyor.")
-	DialogueManager.say("Shilda", "Sen unuttun ama ben unutmadım.")
+	## Kitap alındıktan sonra Noroi ölünce unutmaz; "sen unuttun" yanlış olur.
+	if GameState.has_story_flag(&"memory_book_taken"):
+		DialogueManager.say("Shilda", "Bunu da kitabına yaz.")
+	else:
+		DialogueManager.say("Shilda", "Sen unuttun ama ben unutmadım.")
 
 
 # --- Savaş karşılaşması: pençe + atılma + çatlak duvar ------------------------------------

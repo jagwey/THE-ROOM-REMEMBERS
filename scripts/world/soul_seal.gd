@@ -15,11 +15,17 @@ extends StaticBody2D
 @export var blocking: bool = true
 @export var wrong_line: String = ""
 
+const SEAL_BREAK_SHEET_PATH := "res://assets/props/soul_seal_break_sheet.png"
+const SEAL_BREAK_FRAMES := 4
+
 var _vis: Node2D
+var _vines: Sprite2D
+var _sigil: Sprite2D
 var _shape: CollisionShape2D
 var _hint_done: bool = false
 var _solving: bool = false
-var _fade: Tween
+var _open_gen: int = 0
+var _fx_nodes: Array[Node] = []
 
 
 func _ready() -> void:
@@ -35,34 +41,45 @@ func _ready() -> void:
 	add_child(_shape)
 	_vis = Node2D.new()
 	add_child(_vis)
-	var vines := Sprite2D.new()
-	vines.texture = load("res://assets/layers/vines.png")
-	vines.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	vines.position = Vector2(0, -height * 0.5)
-	vines.scale = Vector2(0.5, height / 128.0)
-	vines.modulate = Color(0.7, 0.45, 1.0, 1.0)
-	_vis.add_child(vines)
-	var sigil := Sprite2D.new()
-	sigil.texture = load("res://assets/props/seal.png")
-	sigil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sigil.position = Vector2(0, -height * 0.55)
-	sigil.scale = Vector2(0.5, 0.5)
-	sigil.modulate = Color(0.85, 0.6, 1.0, 1.0)
-	_vis.add_child(sigil)
-	var tw := sigil.create_tween().set_loops()
-	tw.tween_property(sigil, "modulate:a", 0.5, 0.9)
-	tw.tween_property(sigil, "modulate:a", 1.0, 0.9)
+	_vines = Sprite2D.new()
+	_vines.name = "SealVines"
+	_vines.texture = load("res://assets/layers/vines.png")
+	_vines.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_vines.position = Vector2(0, -height * 0.5)
+	_vines.scale = Vector2(0.5, height / 128.0)
+	_vines.modulate = Color(0.7, 0.45, 1.0, 1.0)
+	_vis.add_child(_vines)
+	_sigil = Sprite2D.new()
+	_sigil.name = "SealSigil"
+	_sigil.texture = load(SEAL_BREAK_SHEET_PATH)
+	_sigil.hframes = SEAL_BREAK_FRAMES
+	_sigil.vframes = 1
+	_sigil.frame = 0
+	_sigil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sigil.position = Vector2(0, -height * 0.55)
+	_sigil.scale = Vector2.ONE
+	_sigil.modulate = Color.WHITE
+	_vis.add_child(_sigil)
 	PuzzleManager.puzzle_solved.connect(func(id: StringName): if id == puzzle_id and not _solving and (_shape.disabled == false or not blocking): _open(false))
 	if back_side != 0:
 		_add_back_sensor()
 	sync_from_state()
 
 
+func _exit_tree() -> void:
+	_clear_fx()
+
+
 func sync_from_state() -> void:
-	if _fade and _fade.is_valid():
-		_fade.kill()
+	_open_gen += 1
+	_clear_fx()
 	_solving = false
 	_vis.modulate = Color.WHITE
+	if _sigil != null:
+		_sigil.frame = 0
+		_sigil.visible = true
+	if _vines != null:
+		_vines.visible = true
 	if PuzzleManager.is_solved(puzzle_id):
 		_open(false)
 	else:
@@ -140,6 +157,14 @@ func receive_sword_hit(_from: Node, _dir: float, _combo: int) -> void:
 func set_trial_ghost(on: bool) -> void:
 	if not PuzzleManager.is_solved(puzzle_id) or _vis == null:
 		return
+	if on:
+		_open_gen += 1
+		_clear_fx()
+		if _sigil != null:
+			_sigil.frame = 0
+			_sigil.visible = true
+		if _vines != null:
+			_vines.visible = true
 	_vis.visible = on
 	_vis.modulate = Color(0.85, 0.55, 1.0, 0.55) if on else Color(1.0, 1.0, 1.0, 0.0)
 
@@ -147,12 +172,81 @@ func set_trial_ghost(on: bool) -> void:
 func _open(animate: bool) -> void:
 	RoomManager.set_room_layer(self, 0)
 	_shape.set_deferred("disabled", true)
-	if animate:
-		_fade = create_tween()
-		_fade.tween_property(_vis, "modulate:a", 0.0, 0.6)
-		_fade.tween_callback(_vis.hide)
+	_open_gen += 1
+	var gen := _open_gen
+	if animate and is_inside_tree():
+		_play_break_fx(gen)
 	else:
+		_clear_fx()
 		_vis.visible = false
+
+
+func _play_break_fx(gen: int) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx(&"wall_crack", -2.0)
+	var dm := get_node_or_null("/root/DeathManager")
+	if dm != null and dm.has_method("hold_time_scale"):
+		dm.hold_time_scale(0.05, 0.05)
+	_vis.visible = true
+	if _sigil != null:
+		_sigil.visible = true
+		_sigil.frame = 1
+	await get_tree().create_timer(0.05, true, false, true).timeout
+	if gen != _open_gen or not is_inside_tree():
+		return
+	if _sigil != null:
+		_sigil.frame = 2
+	_spawn_pixel_burst(10, Color("#7E2D3A"), Color("#AB98A9"), Vector2(0, 280), 85.0, 150.0, 0.45, 3.0)
+	await get_tree().create_timer(0.10).timeout
+	if gen != _open_gen or not is_inside_tree():
+		return
+	if _sigil != null:
+		_sigil.frame = 3
+	if _vines != null:
+		_vines.visible = false
+	await get_tree().create_timer(0.10).timeout
+	if gen != _open_gen or not is_inside_tree():
+		return
+	if _sigil != null:
+		_sigil.visible = false
+	_vis.visible = false
+	_spawn_pixel_burst(6, Color("#AB98A9"), Color("#E1D3D1"), Vector2(0, -35), 18.0, 42.0, 0.35, 2.0)
+	await get_tree().create_timer(0.45).timeout
+	if gen == _open_gen:
+		_clear_fx()
+
+
+func _spawn_pixel_burst(count: int, col_a: Color, col_b: Color, grav: Vector2, vel_min: float, vel_max: float, life: float, px_size: float) -> void:
+	var p := CPUParticles2D.new()
+	p.position = Vector2(0, -height * 0.55)
+	p.z_index = 6
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	p.amount = count
+	p.lifetime = life
+	p.spread = 180.0
+	p.direction = Vector2(0, -1)
+	p.gravity = grav
+	p.initial_velocity_min = vel_min
+	p.initial_velocity_max = vel_max
+	p.scale_amount_min = px_size
+	p.scale_amount_max = px_size
+	var grad := Gradient.new()
+	grad.set_color(0, col_a)
+	grad.set_color(1, col_b)
+	p.color_initial_ramp = grad
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(p)
+	_fx_nodes.append(p)
+
+
+func _clear_fx() -> void:
+	for n in _fx_nodes:
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.queue_free()
+	_fx_nodes.clear()
 
 
 func _toast(text: String) -> void:

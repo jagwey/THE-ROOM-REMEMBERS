@@ -3,7 +3,7 @@ extends SceneTree
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/dialogue_data_audit.gd
 
 var failures := 0
-const WHEN_OK := ["min_deaths", "flag", "not_flag", "named", "solved"]
+const WHEN_OK := ["min_deaths", "flag", "not_flag", "named", "solved", "lore", "relic"]
 
 
 func _initialize() -> void:

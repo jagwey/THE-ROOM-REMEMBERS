@@ -208,12 +208,13 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	var s2 := hs
 	while s2 > 10 and _text_w(row2_text, s2) > lw:
 		s2 -= 1
+	var title_text := "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Harita & Mühürler"
 	var title_size := 17
-	while title_size > 11 and _text_w("Harita & Mühürler", title_size, true) > lw:
+	while title_size > 11 and _text_w(title_text, title_size, true) > lw:
 		title_size -= 1
 	var lh := maxf(_text_h(hs), 14.0) + 2.0
 	var row_y := _text_h(title_size, true) + 2.0
-	_text(Vector2.ZERO, "Harita & Mühürler", title_size, INK, true, "hdr")
+	_text(Vector2.ZERO, title_text, title_size, INK, true, "hdr")
 	var cy_seal := row_y + lh * 0.5
 	_diamond(Vector2(7, cy_seal), 6.0, shard1, INK, "hdr")
 	_diamond(Vector2(25, cy_seal), 6.0, shard2, INK, "hdr")

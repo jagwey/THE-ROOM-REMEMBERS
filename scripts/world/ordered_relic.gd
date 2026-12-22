@@ -19,6 +19,8 @@ const LorePointScript := preload("res://scripts/world/lore_point.gd")
 @export var dash_refusal_line: String = ""
 @export var evidence_title: String = ""
 @export_multiline var evidence_body: String = ""
+## Doluysa: iz bir kez tam okunduktan sonra yalnız bu kısa satır söylenir ("Konuşan|metin").
+@export var repeat_line: String = ""
 
 var _busy: bool = false
 
@@ -104,11 +106,14 @@ func on_interact(_by: Node) -> void:
 		await DialogueManager.dialogue_finished
 		_busy = false
 		return
-	if dialogue_set != &"":
+	var repeating := repeat_line != "" and bool(seen.get(relic_id, false))
+	if repeating:
+		LorePointScript.say_inline(repeat_line)
+	elif dialogue_set != &"":
 		var lines: Array = DialogueData.get_set(dialogue_room, dialogue_set)
 		for line in lines:
 			DialogueManager.say(String(line[0]), String(line[1]))
-	if count_line:
+	if count_line and not repeating:
 		var body_count := CorpseManager.get_corpses().size()
 		if body_count <= 0:
 			body_count = int(GameState.player_progress_knowledge.get("deaths", 0))

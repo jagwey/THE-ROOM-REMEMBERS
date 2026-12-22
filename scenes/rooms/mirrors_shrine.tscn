@@ -90,7 +90,7 @@ npc_id = &"echo_shrine"
 idle_anim = "echo_idle"
 walk_anim = "echo_walk"
 ghostly = true
-dialogue_sets = PackedStringArray("Yansıma|Buraya kadar düşe kalka geldin. Shilda hep bir adım gerindeydi.;;Yansıma|Bu kez ondan kaçma.", "Yansıma|Mührü tek başına kıramazsın. İkiniz de aynı kapının önündesiniz.")
+dialogue_sets = PackedStringArray("Yansıma|Buraya kadar düşe kalka geldin. Shilda hep bir adım gerindeydi.;;Yansıma|Bu kez ondan kaçma.", "Yansıma|Mührü kırmaya yaklaştın. Shilda hâlâ aynı kapının önünde.")
 
 [node name="ShadowDash" type="Area2D" parent="Interactive"]
 position = Vector2(410.0, 288.0)
@@ -130,7 +130,7 @@ grant_world_flag = &"seal_shard_2"
 title = "2. Mühür Parçası"
 texture_path = "res://assets/props/seal.png"
 tint = Color(1, 0.75, 0.8, 1)
-lines = PackedStringArray("Noroi|Mührün öbür yarısında benim adım kazılı.", "Noroi|İki isim, tek mühür. Çekirdek'tekini tek başıma açamayacağım.")
+lines = PackedStringArray("Noroi|Mührün öbür yarısı. İkisi birbirine oturuyor.", "Noroi|İki parça da tamam. Artık Çekirdek kapısı açılır.")
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(480, 170)

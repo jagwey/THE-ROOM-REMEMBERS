@@ -83,6 +83,7 @@ const STORY_FLAGS := [
 	&"first_corpse_discovered", &"shilda_name_known", &"first_archive_record_read",
 	&"dimension_origin_discovered", &"shilda_past_discovered", &"core_access_granted",
 	&"final_seal_broken", &"x_revealed", &"game_completed", &"final_together",
+	&"memory_book_taken",
 ]
 var story_flags: Dictionary = {}
 ## Etkinleştirilmiş Hafıza Mühürleri (oda id). Uyanış mührü her zaman açıktır.
@@ -551,27 +552,31 @@ func get_timeline_entries() -> Array:
 		now_body += " S.'nin günlüğünden %d/%d sayfa okudun." % [diary, S_DIARY_TOTAL]
 	if has_story_flag(&"game_completed"):
 		now_body += " Mühür kırıldı; çıkış açık."
+	var relics: Dictionary = player_progress_knowledge.get("relics", {})
+	## Odaya adım atmak yetmez: olay/belge okununca açılır.
+	var night_known: bool = PuzzleManager.is_solved(&"mirrors_1927") or bool(relics.get("night_1927", false)) or has_story_flag(&"x_revealed")
+	var s_role_known: bool = has_story_flag(&"shilda_past_discovered") or _visited("library_clockroom") or _visited("library_forbidden_wing")
 	return [
 		{
 			"year": "1921",
-			"title": "Klinik Kuruluşu",
-			"body": "Ses ve Hafıza Kliniği açıldı. Araştırma Yardımcısı S., ilk gözlem defterini tutmaya başladı.",
+			"title": "İlk Defter",
+			"body": "Tesiste deney başladı. Araştırma Yardımcısı S., ilk gözlem defterini tutmaya başladı." if s_role_known else "Tesiste ilk gözlem defterleri tutulmaya başlandı. Satırların altında tek bir harf var: S.",
 			"unlocked": diary > 0 or has_story_flag(&"shilda_past_discovered") or _visited("library_forbidden_wing"),
 		},
 		{
 			"year": "1927",
-			"title": "17 Haziran, 03:14 · Mühür Gecesi",
-			"body": "Bütün saatler 03:14'te durdu. Kapılar dışarıdan kilitlendi; içeridekiler o geceden çıkamadı.",
-			"unlocked": _visited("library_clockroom") or _visited("mirrors_1927"),
+			"title": "17 Haziran, 03:14 · Mühür Gecesi" if night_known else "Duran Saatler",
+			"body": "Bütün saatler 03:14'te durdu. Kapılar dışarıdan kilitlendi; içeridekiler o geceden çıkamadı." if night_known else "Duvar saatleri 03:14'te durmuş. O gece ne olduğu kayıtlarda yok.",
+			"unlocked": _visited("library_clockroom") or night_known,
 		},
 		{
 			"year": "1995",
 			"title": "Denek 14 · Noroi",
 			"body": "Kabul formu imzalandı, denek içeri alındı. Dosyada tamamlanmamış bir ek işlem kaydı var.",
-			"unlocked": _visited("experiment_intake"),
+			"unlocked": bool(relics.get("intake_file", false)) or PuzzleManager.is_solved(&"experiment_intake"),
 		},
 		{
-			"year": "BUGÜN · 03:14" if bool(player_progress_knowledge.get("pocket_watch_seen", false)) else "BUGÜN",
+			"year": "BUGÜN",
 			"title": "Kayıt Devam Ediyor",
 			"body": now_body,
 			"unlocked": true,

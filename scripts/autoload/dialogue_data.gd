@@ -93,6 +93,14 @@ func _when_matches(when: Dictionary) -> bool:
 			"solved":
 				if not PuzzleManager.is_solved(StringName(String(value))):
 					return false
+			"lore": ## isteğe bağlı bir kayıt (lore_point) görüldü mü
+				var lore: Variant = GameState.player_progress_knowledge.get("lore_seen", [])
+				if not (lore is Array and (lore as Array).has(String(value))):
+					return false
+			"relic": ## isteğe bağlı bir kalıntı (ordered_relic) görüldü mü
+				var relics: Variant = GameState.player_progress_knowledge.get("relics", {})
+				if not (relics is Dictionary and bool((relics as Dictionary).get(String(value), false))):
+					return false
 			_:
 				return false
 	return true

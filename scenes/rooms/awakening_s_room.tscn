@@ -80,7 +80,8 @@ script = ExtResource("lore")
 lore_id = &"s_wall_nooks_1"
 texture_path = "res://assets/props/photograph.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|Duvara kâğıtlar iğnelenmiş. Hepsinin altında aynı harf: S.", "Kayıt|Balkon: “Anne, burada gökyüzü yok.” Kenarda: S.", "Kayıt|Sera: “Mayıs 1923’te kapatıldı.” Altında: “1927, mühürden sonra yine çiçek açtı.”", "Kayıt|Salon: “Okuma izni: yalnız S.”", "Noroi|Notların hepsi aynı elden. Defteri de rafın yanında.")
+lines = PackedStringArray("Noroi|Duvara kâğıtlar iğnelenmiş. Hepsinin altında aynı harf: S.", "Kayıt|Balkon: “Her yıl merceğe bir çentik attım.” Kenarda: S.", "Kayıt|Sera: “Mayıs 1923’te kapatıldı.” Altında: “1927, mühürden sonra yine çiçek açtı.”", "Kayıt|Yasak kanat: “Deney aksarsa kayıtları S. tutacak.”", "Noroi|Notların hepsi aynı elden. Defteri de rafın yanında.")
+repeat_line = "Noroi|Notların hepsi aynı elden. Altlarında aynı harf: S."
 
 [node name="SDiaryShelf" type="Area2D" parent="Interactive"]
 position = Vector2(750, 288)

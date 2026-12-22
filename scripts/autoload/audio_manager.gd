@@ -18,9 +18,21 @@ const CINEMATIC_DUCK_DB := -6.0
 const CINEMATIC_DUCK_IN_SEC := 0.25
 const CINEMATIC_DUCK_OUT_SEC := 0.35
 const COMBAT_POLL_SEC := 0.4
-const AMB_DB := -7.0
+const COMBAT_ROOM_EXIT_FADE_SEC := 0.8
+const AMB_DB := -11.0
 const FOOT_INTERVAL := 0.28
 const TYPE_INTERVAL := 0.045
+## Uzun / ağır SFX'lerin aynı anda üst üste binip metalik flanging yapmaması için tür bazlı bekleme (ms).
+const SFX_COOLDOWN_MS := {
+	&"corpse_drag": 160,
+	&"seal_open": 200,
+	&"curse_whisper": 450,
+	&"clock_tick": 120,
+	&"plate_press": 90,
+	&"wall_crack": 90,
+	&"wall_break": 180,
+}
+const MUSIC_WATCHDOG_SEC := 1.0
 ## P2-4: yoğun efekt yığınları için SFX kanalında ~3 dB pay; Master sonunda sınırlayıcı.
 const SFX_HEADROOM_DB := -3.0
 const LIMITER_CEILING_DB := -0.5
@@ -91,6 +103,16 @@ var _combat_tween: Tween
 var _duck_tween: Tween
 var _bed_duck_db: float = 0.0
 var _cinematic_duck: bool = false
+## v1.23: bölge içi oda atmosfer ayrışması (LPF + perde + dB, parça baştan başlamaz) ve mobil kurtarma.
+var _bed_lpf: AudioEffectLowPassFilter
+var _bed_lpf_idx: int = -1
+var _bed_lpf_hz: float = MusicMap.DEFAULT_LPF_HZ
+var _mood_pitch: float = 1.0
+var _mood_tween: Tween
+var _app_paused: bool = false
+var _saved_music_pos: float = 0.0
+var _saved_amb_pos: float = 0.0
+var _music_watchdog_t: float = 0.0
 
 
 func _ready() -> void:
@@ -129,10 +151,12 @@ func _exit_tree() -> void:
 				(c as AudioStreamPlayer).stop()
 				(c as AudioStreamPlayer).stream = null
 		_streams.clear()
-		for bname in ["Music", "SFX", "Ambience"]:
+		for bname in ["Music", "SFX", "Ambience", MUSIC_BED_BUS]:
 			var bi := AudioServer.get_bus_index(bname)
 			while bi >= 0 and AudioServer.get_bus_effect_count(bi) > 0:
 				AudioServer.remove_bus_effect(bi, 0)
+		_bed_lpf = null
+		_bed_lpf_idx = -1
 		_remove_master_limiter()
 	if _thread != null and _thread.is_started():
 		_mutex.lock()
@@ -166,7 +190,8 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch: float = -1.0) -> vo
 	if s == null:
 		return
 	var now := Time.get_ticks_msec()
-	if now - int(_last_play_ms.get(id, -1000)) < 25:
+	var cooldown: int = int(SFX_COOLDOWN_MS.get(id, 25))
+	if now - int(_last_play_ms.get(id, -1000)) < cooldown:
 		return
 	_last_play_ms[id] = now
 	var p := _free_sfx_player()
@@ -215,19 +240,103 @@ func _play_region_music(region: StringName) -> void:
 		_prioritize(music_key, &"music", region)
 
 
-## MusicMap parçasını döngülü çalar; aynı parça zaten çalıyorsa dokunmaz. Parça/dosya yoksa false.
-func _play_music_file(track_id: String) -> bool:
+## MusicMap parçasını döngülü çalar; aynı parça sağlıklı biçimde zaten çalıyorsa baştan başlatmaz,
+## yalnız oda atmosferini (filtre/perde/seviye) yumuşakça günceller. Oynatıcı beklenmedik biçimde
+## durduysa (ör. Android ses odağı kaybı) son konumdan yumuşakça toparlar.
+func _play_music_file(track_id: String, resume_pos: float = -1.0, fade_override: float = -1.0) -> bool:
 	if track_id == "" or not MusicMap.TRACKS.has(track_id):
 		return false
 	var key := "file:%s" % track_id
+	var mood_room := "" if (_title_mode or _finale_music) else String(_room_id)
+	var target_db := MusicMap.effective_db_for(track_id, mood_room)
 	if _music_track == key:
+		if _is_channel_healthy(&"music"):
+			_apply_room_mood(StringName(mood_room), target_db)
+			return true
+		## Aynı parça beklenmedik biçimde durmuş: kaldığı yerden hızlı ve yumuşak toparla.
+		var recover_stream := _load_ogg(MusicMap.file_of(track_id), true)
+		if recover_stream == null:
+			return false
+		var pos := resume_pos if resume_pos >= 0.0 else _saved_music_pos
+		_crossfade(&"music", recover_stream, target_db, fade_override if fade_override >= 0.0 else 0.35, pos)
+		_apply_room_mood(StringName(mood_room), target_db, 0.25)
 		return true
 	var stream := _load_ogg(MusicMap.file_of(track_id), true)
 	if stream == null:
 		return false
 	_set_music_track(key)
-	_crossfade(&"music", stream, MusicMap.db_of(track_id), MusicMap.xfade_of(track_id))
+	var xfade := fade_override if fade_override >= 0.0 else MusicMap.xfade_of(track_id)
+	_crossfade(&"music", stream, target_db, xfade, resume_pos)
+	_apply_room_mood(StringName(mood_room), target_db, xfade)
 	return true
+
+
+func _is_channel_healthy(kind: StringName) -> bool:
+	if not _chan.has(kind):
+		return false
+	var ch: Dictionary = _chan[kind]
+	var cur: int = int(ch["cur"])
+	var ps: Array = ch["players"]
+	if cur < 0 or cur >= ps.size():
+		return false
+	var p := ps[cur] as AudioStreamPlayer
+	return is_instance_valid(p) and p.stream != null and p.playing and not p.stream_paused
+
+
+func _apply_room_mood(room_id: StringName, target_db: float = NAN, fade_override: float = -1.0) -> void:
+	if not _enabled or _shutting_down:
+		return
+	var mood := MusicMap.mood_for_room(String(room_id))
+	var want_lpf: float = float(mood["lpf_hz"])
+	var want_pitch: float = float(mood["pitch"])
+	var fade_sec: float = fade_override if fade_override >= 0.0 else float(mood["fade"])
+	if _mood_tween != null and _mood_tween.is_valid():
+		_mood_tween.kill()
+	var active_p: AudioStreamPlayer = null
+	var xfade_running := false
+	if _chan.has(&"music"):
+		var ch: Dictionary = _chan[&"music"]
+		var cur: int = int(ch["cur"])
+		var ps: Array = ch["players"]
+		if cur >= 0 and cur < ps.size():
+			active_p = ps[cur] as AudioStreamPlayer
+		var tw: Tween = ch.get("tween")
+		xfade_running = tw != null and tw.is_valid() and tw.is_running()
+	if fade_sec <= 0.0:
+		_apply_bed_lpf(want_lpf)
+		_mood_pitch = want_pitch
+		if active_p != null:
+			active_p.pitch_scale = want_pitch
+			if not is_nan(target_db) and not xfade_running:
+				active_p.volume_db = target_db
+		return
+	_mood_tween = create_tween().set_parallel(true)
+	_mood_tween.tween_method(_apply_bed_lpf, _bed_lpf_hz, want_lpf, fade_sec)
+	_mood_tween.tween_method(_apply_music_pitch, _mood_pitch, want_pitch, fade_sec)
+	if active_p != null and not is_nan(target_db) and not xfade_running:
+		_mood_tween.tween_property(active_p, "volume_db", target_db, fade_sec)
+
+
+func _apply_bed_lpf(hz: float) -> void:
+	_bed_lpf_hz = clampf(hz, 200.0, MusicMap.DEFAULT_LPF_HZ)
+	var bi := AudioServer.get_bus_index(MUSIC_BED_BUS)
+	if bi < 0 or _bed_lpf == null or _bed_lpf_idx < 0 or _bed_lpf_idx >= AudioServer.get_bus_effect_count(bi):
+		return
+	_bed_lpf.cutoff_hz = _bed_lpf_hz
+	AudioServer.set_bus_effect_enabled(bi, _bed_lpf_idx, _bed_lpf_hz < 19500.0)
+
+
+func _apply_music_pitch(p: float) -> void:
+	_mood_pitch = clampf(p, 0.5, 2.0)
+	if not _chan.has(&"music"):
+		return
+	var ch: Dictionary = _chan[&"music"]
+	var cur: int = int(ch["cur"])
+	var ps: Array = ch["players"]
+	if cur >= 0 and cur < ps.size():
+		var pl := ps[cur] as AudioStreamPlayer
+		if is_instance_valid(pl):
+			pl.pitch_scale = _mood_pitch
 
 
 ## Bölgenin (oda istisnası olmadan) dosya parçası var mı — varsa synth müziği hiç üretilmez.
@@ -249,11 +358,7 @@ func _update_combat_music(delta: float) -> void:
 	_combat_poll = COMBAT_POLL_SEC
 	if _title_mode or _finale_music or _cinematic_duck or _region == &"":
 		return
-	var engaged := false
-	for e in get_tree().get_nodes_in_group("soul_enemy"):
-		if e.has_method("is_engaged") and bool(e.call("is_engaged")):
-			engaged = true
-			break
+	var engaged := _has_engaged_soul_enemy()
 	var now := Time.get_ticks_msec()
 	if engaged:
 		_combat_last_ms = now
@@ -261,6 +366,13 @@ func _update_combat_music(delta: float) -> void:
 			_combat_music = true
 	elif _combat_music and now - _combat_last_ms > int(MusicMap.COMBAT_HOLD_SEC * 1000.0):
 		_stop_combat_layer(MusicMap.COMBAT_OUT_SEC)
+
+
+func _has_engaged_soul_enemy() -> bool:
+	for e in get_tree().get_nodes_in_group("soul_enemy"):
+		if is_instance_valid(e) and e.has_method("is_engaged") and bool(e.call("is_engaged")):
+			return true
+	return false
 
 
 func _start_combat_layer() -> bool:
@@ -394,9 +506,12 @@ static func region_for_room(room_id: StringName) -> StringName:
 ## açılışta. Bölge müziği/ortamı odadan seçilir, lanet katmanı CurseManager'ın güncel değerinden.
 func resume_session(room_id: StringName) -> void:
 	_title_mode = false
+	_cinematic_duck = false
 	if not _enabled or _shutting_down:
 		return
 	_finale_music = false
+	_stop_combat_layer(0.0)
+	_set_bed_duck(0.0, 0.2)
 	if room_id != &"":
 		_room_id = room_id
 		var region := region_for_room(room_id)
@@ -558,10 +673,26 @@ func _setup_buses() -> void:
 				rv.wet = 0.25
 				rv.dry = 1.0
 				AudioServer.add_bus_effect(idx, rv)
+			elif bname == MUSIC_BED_BUS:
+				_ensure_bed_lpf(idx)
+	var bed_idx := AudioServer.get_bus_index(MUSIC_BED_BUS)
+	if bed_idx >= 0 and _bed_lpf == null:
+		_ensure_bed_lpf(bed_idx)
 	_ensure_master_limiter()
 	set_music_enabled(_music_on)
 	set_sfx_volume(_sfx_linear)
 	set_master_volume(_master_linear)
+
+
+func _ensure_bed_lpf(bus_idx: int) -> void:
+	if _bed_lpf != null:
+		return
+	_bed_lpf = AudioEffectLowPassFilter.new()
+	_bed_lpf.cutoff_hz = MusicMap.DEFAULT_LPF_HZ
+	_bed_lpf.resonance = 0.5
+	AudioServer.add_bus_effect(bus_idx, _bed_lpf)
+	_bed_lpf_idx = AudioServer.get_bus_effect_count(bus_idx) - 1
+	AudioServer.set_bus_effect_enabled(bus_idx, _bed_lpf_idx, false)
 
 
 ## P2-4: Master sonunda sınırlayıcı — eşzamanlı efektlerde tepe tam ölçeği (1.0) aşmasın.
@@ -622,7 +753,10 @@ func _connect_hooks() -> void:
 	GameState.room_changed.connect(_on_room_changed)
 	DialogueManager.page_shown.connect(_on_page_shown)
 	DialogueManager.typing_finished.connect(_on_typing_finished)
-	DeathManager.death_started.connect(func(_r: StringName) -> void: play_death_stinger())
+	DeathManager.death_started.connect(func(_r: StringName) -> void:
+		if _combat_music:
+			_stop_combat_layer(0.6)
+		play_death_stinger())
 	DeathManager.rebirth_completed.connect(func() -> void: play_wake_stinger())
 	CurseManager.curse_whisper.connect(func(_t: String) -> void: play_sfx(&"curse_whisper", -4.0))
 	CurseManager.curse_changed.connect(_on_curse_changed)
@@ -762,7 +896,7 @@ func _free_sfx_player() -> AudioStreamPlayer:
 	return q
 
 
-func _crossfade(kind: StringName, stream: AudioStream, target_db: float = NAN, sec: float = XFADE_SEC) -> void:
+func _crossfade(kind: StringName, stream: AudioStream, target_db: float = NAN, sec: float = XFADE_SEC, seek_pos: float = -1.0) -> void:
 	if _shutting_down:
 		return
 	var ch: Dictionary = _chan[kind]
@@ -774,12 +908,29 @@ func _crossfade(kind: StringName, stream: AudioStream, target_db: float = NAN, s
 		tw.kill()
 	var newp: AudioStreamPlayer = ps[nxt]
 	newp.stop()
+	newp.stream_paused = false
 	newp.stream = stream
-	newp.volume_db = -60.0
-	newp.play()
+	newp.pitch_scale = _mood_pitch if kind == &"music" else 1.0
 	var target := MUSIC_DB if kind == &"music" else AMB_DB
 	if not is_nan(target_db):
 		target = target_db
+	var start_at := 0.0
+	if seek_pos > 0.0 and stream != null:
+		var slen := stream.get_length()
+		if slen > 0.2:
+			start_at = clampf(fmod(seek_pos, slen), 0.0, slen - 0.1)
+	if sec <= 0.0:
+		if cur >= 0:
+			var oldp_imm: AudioStreamPlayer = ps[cur]
+			oldp_imm.stop()
+			oldp_imm.volume_db = -80.0
+		newp.volume_db = target
+		newp.play(start_at)
+		ch["cur"] = nxt
+		ch["tween"] = null
+		return
+	newp.volume_db = -60.0
+	newp.play(start_at)
 	tw = create_tween().set_parallel(true)
 	tw.tween_property(newp, "volume_db", target, sec)
 	if cur >= 0:
@@ -797,9 +948,13 @@ func _on_room_changed(room_id: StringName) -> void:
 	if _title_mode:
 		return
 	_room_id = room_id
+	## Yeni odada çatışan ruh yoksa önceki odanın çatışma katmanı yeni bölgeye sızmasın.
+	if _combat_music and not _has_engaged_soul_enemy():
+		_stop_combat_layer(COMBAT_ROOM_EXIT_FADE_SEC)
 	var region := region_for_room(room_id)
 	set_region(region)
-	## Aynı bölgede oda istisnası (MusicMap.ROOM_ROUTES) varsa parçayı değiştir; aynıysa dokunmaz.
+	## Aynı bölgede oda istisnası (MusicMap.ROOM_ROUTES) veya oda atmosferi (ROOM_MOODS) varsa uygula;
+	## parça aynıysa baştan başlatmaz.
 	if _enabled and not _shutting_down and _region == region and not _finale_music:
 		_play_region_music(region)
 
@@ -840,6 +995,81 @@ func _on_ending(_ending_id: StringName) -> void:
 		_finale_music = true
 		_stop_combat_layer(MusicMap.COMBAT_OUT_SEC)
 
+func _notification(what: int) -> void:
+	if not _enabled or _shutting_down:
+		return
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_snapshot_playback_positions()
+		NOTIFICATION_APPLICATION_PAUSED:
+			_app_paused = true
+			_snapshot_playback_positions()
+			_set_beds_stream_paused(true)
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			_app_paused = false
+			_set_beds_stream_paused(false)
+			_recover_beds_if_stopped()
+			_apply_bed_duck(_target_bed_duck_db())
+
+
+func _snapshot_playback_positions() -> void:
+	if _chan.has(&"music"):
+		var ch: Dictionary = _chan[&"music"]
+		var cur: int = int(ch["cur"])
+		var ps: Array = ch["players"]
+		if cur >= 0 and cur < ps.size():
+			var p := ps[cur] as AudioStreamPlayer
+			if is_instance_valid(p) and p.playing:
+				_saved_music_pos = p.get_playback_position()
+	if _chan.has(&"amb"):
+		var cha: Dictionary = _chan[&"amb"]
+		var cura: int = int(cha["cur"])
+		var psa: Array = cha["players"]
+		if cura >= 0 and cura < psa.size():
+			var pa := psa[cura] as AudioStreamPlayer
+			if is_instance_valid(pa) and pa.playing:
+				_saved_amb_pos = pa.get_playback_position()
+
+
+func _set_beds_stream_paused(paused: bool) -> void:
+	for kind in [&"music", &"amb"]:
+		if not _chan.has(kind):
+			continue
+		for p in (_chan[kind]["players"] as Array):
+			if is_instance_valid(p):
+				(p as AudioStreamPlayer).stream_paused = paused
+	if is_instance_valid(_combat_player):
+		_combat_player.stream_paused = paused
+	if is_instance_valid(_curse_player):
+		_curse_player.stream_paused = paused
+
+
+func _recover_beds_if_stopped() -> void:
+	if not _enabled or _shutting_down or _app_paused:
+		return
+	if not _is_channel_healthy(&"music"):
+		if _title_mode:
+			_play_music_file(MusicMap.track_for_cue("title"), _saved_music_pos, 0.35)
+		elif _finale_music:
+			_play_music_file(MusicMap.track_for_cue("finale"), _saved_music_pos, 0.35)
+		elif _music_track.begins_with("file:"):
+			_play_music_file(_music_track.substr(5), _saved_music_pos, 0.35)
+		elif _region != &"":
+			_play_region_music(_region)
+	if not _is_channel_healthy(&"amb") and _region != &"":
+		var amb_key := "amb:%s" % String(_region)
+		if _streams.has(amb_key):
+			_crossfade(&"amb", _streams[amb_key], AMB_DB, 0.35, _saved_amb_pos)
+	## Çatışma katmanı odak kaybında durduysa geri getir; yoksa MusicBed boşuna kısık kalır.
+	if _combat_music and is_instance_valid(_combat_player) and not _combat_player.playing and _combat_player.stream != null:
+		if _combat_tween != null and _combat_tween.is_valid():
+			_combat_tween.kill()
+		_combat_player.volume_db = -40.0
+		_combat_player.play()
+		_combat_tween = create_tween()
+		_combat_tween.tween_property(_combat_player, "volume_db", MusicMap.db_of(MusicMap.track_for_cue("combat")), 0.35)
+
+
 # --- per-frame -----------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -849,10 +1079,24 @@ func _process(delta: float) -> void:
 		_boot_delay -= 1
 		return
 	_collect_done()
+	_update_music_watchdog(delta)
 	_update_combat_music(delta)
 	_update_curse_layer(delta)
 	_update_typing(delta)
 	_update_footsteps(delta)
+
+
+func _update_music_watchdog(delta: float) -> void:
+	if _app_paused or _music_track == "":
+		return
+	_music_watchdog_t += delta
+	if _music_watchdog_t < MUSIC_WATCHDOG_SEC:
+		return
+	_music_watchdog_t = 0.0
+	if _is_channel_healthy(&"music"):
+		_snapshot_playback_positions()
+		return
+	_recover_beds_if_stopped()
 
 
 func _update_curse_layer(delta: float) -> void:
@@ -992,6 +1236,9 @@ func shutdown_for_quit() -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 	_duck_tween = null
+	if _mood_tween != null and _mood_tween.is_valid():
+		_mood_tween.kill()
+	_mood_tween = null
 	for kind in _chan:
 		var ch: Dictionary = _chan[kind]
 		var tw: Tween = ch.get("tween")

@@ -25,9 +25,15 @@ func _ready() -> void:
 	collision_mask = 0
 	monitoring = false
 	monitorable = true
-	if has_node("Sprite2D"):
-		$Sprite2D.texture = load("res://assets/props/seal.png")
-		$Sprite2D.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var seal := get_node_or_null("Sprite2D") as Sprite2D
+	if seal:
+		seal.texture = preload("res://assets/props/seal.png")
+		seal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Eski ölçeğin alt kenarını koru; zemine basan mühür büyürken yukarı açılır.
+		var bottom := seal.texture.get_image().get_used_rect().end.y - seal.texture.get_height() * 0.5
+		seal.position.y -= bottom * (1.0 - seal.scale.y)
+		seal.position.y = roundf(seal.position.y)
+		seal.scale = Vector2.ONE
 	sync_from_state()
 
 

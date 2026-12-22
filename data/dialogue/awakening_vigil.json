@@ -2,9 +2,9 @@
   "room": "awakening_vigil",
   "sets": {
     "meeting": [
-      {"variants": [{"when": {"min_deaths": 3}, "s": "@shilda", "t": "Yine sen. O yarığa her düşüşünü saydım."}, {"s": "@shilda", "t": "O kırmızı yarığa yaklaşma. Seni daha önce de yuttu."}]},
+      {"variants": [{"when": {"min_deaths": 3}, "s": "@shilda", "t": "Yine sen. O gölgelerden yalnız biri doğru yolu bilir."}, {"s": "@shilda", "t": "Şu gölgelere dikkat et. Biri seni kapıya götürür, ötekiler yanıltır."}]},
       {"s": "Noroi", "t": "Kimsin sen?"},
-      {"s": "@shilda", "t": "Burada kalan biri. Sağdaki kapıya kadar izimi sür."},
+      {"s": "@shilda", "t": "Burada kalan biri. Sağdaki kapıya giden izi bırakacağım, sen yalnız onu izle."},
       {"s": "Noroi", "t": "Sen gelmiyor musun?"},
       {"s": "@shilda", "t": "Ben bu odalardan çıkamam. Git."}
     ]

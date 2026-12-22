@@ -135,10 +135,10 @@ monitorable = true
 script = ExtResource("lore")
 lore_id = &"catalog_conflict"
 texture_path = ""
-lines = PackedStringArray("Arşivci|Yine geldin, Noroi. Kurucu hakkında iki kayıt var.", "Arşivci|Birinde kurtarıcı yazıyor, ötekinde kapıyı kilitleyen. İkisinde de imza kazınmış.", "Noroi|Raflar kilitli. Hangisinden başlayayım?", "Arşivci|Kayıt A'nın kenarına düşülmüş: önce Saat, sonra Çiçek, en son Mühür.", "Arşivci|Bu sırayı bozarsan kilit kendini toplar.")
+lines = PackedStringArray("Arşivci|Yavaş bas. Bu tesiste yedi ses dolaşıyor, ikisi bu rafların arasında.", "Noroi|Kimin sesi bunlar?", "Arşivci|Adlarını hatırlamıyorlar. Her geleni kapıyı kilitleyen sanıp saldırıyorlar.", "Arşivci|O kapı açılana kadar da çıkamazlar.", "Noroi|Kapıyı kim kilitledi?", "Arşivci|Kurucu hakkında iki kayıt var: birinde kurtarıcı, ötekinde kapıyı kilitleyen.", "Arşivci|Kayıt A'nın kenarında bir sıra yazılı: önce Saat, sonra Çiçek, en son Mühür.")
 repeat_line = "Arşivci|Kayıt A hâlâ aynı sırayı söylüyor: önce Saat, sonra Çiçek, en son Mühür."
 evidence_title = "Arşivci"
-evidence_body = "Kayıt A'daki sıra: önce Saat, sonra Çiçek, en son Mühür. Kurucu'yla ilgili iki kayıt birbirini tutmuyor; imzalar kazınmış, en altta 1995 yazıyor."
+evidence_body = "Kayıt A'daki sıra: önce Saat, sonra Çiçek, en son Mühür. Kurucu'yla ilgili iki kayıt birbirini tutmuyor; imzalar kazınmış. Tesiste yedi ses dolaşıyor, kapı açılmadan çıkamıyorlar."
 evidence_section = "notlar"
 metadata/hide_interact_name = true
 

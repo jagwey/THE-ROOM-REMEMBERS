@@ -15,27 +15,22 @@ func on_interact(_by: Node) -> void:
 	if _busy:
 		return
 	_busy = true
-	## "Hâlâ aynı yerde" yalnız BU hayatta saate zaten bakıldıysa söylenir (karakter bilgisi).
-	## Önceki hayatta bakılmış olması Noroi'ye geçmez; kanıt/günlük oyuncu ilerlemesinde kalır.
-	var life_flags: Dictionary = GameState.character_current_life_knowledge.get("dialogue_flags", {})
-	if bool(life_flags.get("pocket_watch_inspected", false)):
-		DialogueManager.say("Noroi", "Akrep ve yelkovan hâlâ aynı yerde.")
+	## Ölüm hafızayı silmez (K-09): saate bir kez bakıldıysa sonraki hayatlarda da kısa satır yeter.
+	if bool(GameState.player_progress_knowledge.get("pocket_watch_seen", false)):
+		DialogueManager.say("Noroi", "Akrep hâlâ altıda.")
 		await DialogueManager.dialogue_finished
 		_busy = false
 		return
-	life_flags["pocket_watch_inspected"] = true
-	GameState.character_current_life_knowledge["dialogue_flags"] = life_flags
-
 	_opening_hook()
-	DialogueManager.say("Noroi", "Saat durmuş ama camın ardından hâlâ tıkırtı geliyor.")
-	DialogueManager.say("Noroi", "Duvardaki üçü on dört geçe durmuş. Benimkiyle tutmuyor.")
+	DialogueManager.say("Noroi", "Saat durmuş. Tıkırtı ondan değil, göğsümün solundan geliyor. Kalbim olmalı.")
+	DialogueManager.say("Noroi", "Kayışı kopmuş, akrebi altıda. Duvardaki üçü on dört geçe durmuş.")
 	await DialogueManager.dialogue_finished
 
 	if not bool(GameState.player_progress_knowledge.get("pocket_watch_seen", false)):
 		_add_evidence(
 			"ev_awakening_watch",
 			"Durmuş cep saati",
-			"Duvar saati 03:14’te durmuş. Cep saatimle aynı zamanı göstermiyor.",
+			"Duvar saati 03:14’te durmuş. Cep saatimin akrebi altıda, kayışı kopuk.",
 			"evidence",
 			"notlar",
 		)

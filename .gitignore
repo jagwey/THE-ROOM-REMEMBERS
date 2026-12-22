@@ -36,3 +36,7 @@ docs/specs/refs/staging/noroi_clean/
 docs/specs/refs/staging/shilda_pro_test/
 docs/specs/refs/staging/shilda_trr_clean/
 docs/specs/refs/staging/shilda_v2/
+
+# v1.23 görsel üretim ara dosyaları ve QA ekran görüntüleri (yerel arşiv, 250MB+; raporların .md dosyaları takip edilir)
+docs/specs/refs/staging/v123/
+docs/qa/v123/**/*.png

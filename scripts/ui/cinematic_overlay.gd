@@ -1,7 +1,8 @@
 class_name CinematicOverlay
 extends CanvasLayer
-## 5 saniyelik 2D gotik anime ara sahne oynatıcısı (Theora .ogv + Ken Burns .png yedeği).
+## 2D gotik anime ara sahne oynatıcısı (Theora .ogv + Ken Burns .png yedeği).
 ## Tek satırla çağrılır: `await CinematicOverlay.play_once(get_tree(), "cs01_awakening_rift")`
+## Bayrak yazmayan serbest klip: `await CinematicOverlay.play_clip(get_tree(), id, ogv, png, cues, sfx)`
 
 signal finished
 
@@ -30,7 +31,7 @@ const FONT_REG_PATH := "res://assets/fonts/PixeloidSans.ttf"
 const SUBTITLE_BASE_SIZE := 16
 const SKIP_BTN_BASE_SIZE := 14
 
-## 4 kanonik ara sahne ve 2 zamanlı Türkçe altyazı dizileri.
+## Kanonik ara sahneler ve 2 zamanlı Türkçe altyazı dizileri.
 const CUTSCENES := {
 	"cs01_awakening_rift": [
 		"Saat 03:14'te durmuş. Düştüğün yerde bedenin kalıyor.",
@@ -41,14 +42,56 @@ const CUTSCENES := {
 		"Her düştüğünde yanına o kırmızı çiçeği koyan bendim.",
 	],
 	"cs03_subject_14": [
-		"1995, Denek 14. O sesi bir daha duymak için imza attın.",
-		"Göğsündeki kıymık seni ölümden döndürüyor; bedeli her seferinde unutmak.",
+		"1995, Denek 14. Belgeyi kendin imzaladın; o gece hafızanı sildiler.",
+		"Göğsünün solunda bir iz kaldı. Oraya ne koyduklarını kayda geçmediler.",
 	],
 	"cs04_night_1927": [
-		"17 Haziran 1927, saat 03:14. Klinikteki tüm saatler durdu.",
+		"17 Haziran 1927, saat 03:14. Tesisteki tüm saatler durdu.",
 		"Kapılar dışarıdan kilitlendi. Camın arkasında biri durup içeriyi izledi.",
 	],
+	"cs05_memory_book": [
+		"Kızıl cildin üstünde kendi adın yazıyor; sayfalar eski ölümlerinle dolu.",
+		"Her düşüşte unuttuğun her anı, Unutulanların Kitabı senin için sakladı.",
+	],
+	"cs06_new_horizon": [
+		"Gerçek rüzgâr yüzünüze vuruyor; gökte devasa Kızıl Ay yükseliyor.",
+		"İkiniz de özgürsünüz. X'in izi bu yeni dünyanın ötesine uzanıyor.",
+	],
+	"cs06_new_horizon_apart": [
+		"Gerçek rüzgâr yüzüne vuruyor; gökte devasa Kızıl Ay yükseliyor.",
+		"Eşik geride kaldı. X'in izi bu yeni dünyanın ötesine uzanıyor.",
+	],
 }
+
+## Ayrı medya dosyası yoksa eşleşen ana ara sahnenin .ogv/.png varlığını kullan.
+const MEDIA_FALLBACK := {
+	"cs06_new_horizon_apart": "cs06_new_horizon",
+}
+
+## Zaman damgalı altyazılar (sn). Burada olmayan klipler CUTSCENES'in 2 satırlık orta nokta geçişini kullanır.
+const TIMED_SUBTITLES := {
+	"cs01_awakening_rift": [
+		{"from": 0.3, "to": 3.3, "text": "Saat 03:14'te durmuş."},
+		{"from": 3.8, "to": 7.2, "text": "Düştüğün yerde bedenin kalıyor."},
+		{"from": 7.8, "to": 11.2, "text": "Koridorun ucunda biri duruyor; her uyanışını izliyor."},
+		{"from": 11.6, "to": 14.6, "text": "Sen de ona bakıyorsun."},
+		{"from": 15.2, "to": 17.7, "text": "Gitmiş. Geriye bir zambak kalmış."},
+	],
+}
+
+## Zaman damgalı sesler (sn); AudioManager.play_sfx ile çalınır.
+const TIMED_SFX := {
+	"cs01_awakening_rift": [
+		{"at": 0.0, "id": &"clock_tick", "db": 0.0},
+		{"at": 3.6, "id": &"death_chord", "db": -12.0},
+		{"at": 7.6, "id": &"curse_whisper", "db": -10.0},
+		{"at": 11.2, "id": &"breath", "db": -6.0},
+		{"at": 15.1, "id": &"echo_playback", "db": -8.0},
+	],
+}
+
+const TIMED_TAIL_SEC := 0.3  ## Video yoksa son işaretten sonra ekranda kalma payı.
+const SFX_STALE_SEC := 0.6  ## Takılma sonrası bu kadar geciken ses çalınmaz (üst üste binmesin).
 
 static var _active_overlay: CanvasLayer = null
 static var _fallback_seen_flags: Dictionary = {}
@@ -60,11 +103,19 @@ var _duration: float = DEFAULT_DURATION_SEC
 var _subtitle_index: int = -1
 var _closing: bool = false
 var _using_video: bool = false
+var _video_finished_waiting: bool = false  ## Video bitti, son karede altyazı süresi doluyor.
 var _gate_locked: bool = false
 var _audio_ducked: bool = false
 var _gate_key: StringName = &""
 var _emitted_finished: bool = false
 var _completed: bool = false
+var _timed_cues: Array = []
+var _timed_sfx: Array = []
+var _sfx_cursor: int = 0
+var _cue_time: float = 0.0
+var _write_flag: bool = true
+var _video_override: String = ""
+var _poster_override: String = ""
 
 var _root_control: Control
 var _letterbox: ColorRect
@@ -113,6 +164,27 @@ static func play_once(tree: SceneTree, cutscene_id: String, force: bool = false)
 
 	var overlay := new()
 	overlay._configure(cutscene_id)
+	await _run_overlay(tree, overlay)
+
+
+## Serbest klip oynatır: dünya bayrağı okumaz/yazmaz, her çağrıda oynar.
+## timed_cues: [{"from": sn, "to": sn, "text": String}], timed_sfx: [{"at": sn, "id": StringName, "db": float}]
+## Headless / TORIMON_TEST / TORIMON_SMOKE ortamlarında hiçbir şey açmadan <=0.02 sn'de döner.
+static func play_clip(tree: SceneTree, clip_id: String, video_res: String, poster_res: String, timed_cues: Array = [], timed_sfx: Array = []) -> void:
+	if tree == null or tree.root == null:
+		return
+	if is_headless_or_test():
+		await tree.create_timer(HEADLESS_SETTLE_SEC, true, false, true).timeout
+		return
+	while is_playing():
+		await _active_overlay.finished
+
+	var overlay := new()
+	overlay._configure_clip(clip_id, video_res, poster_res, timed_cues, timed_sfx)
+	await _run_overlay(tree, overlay)
+
+
+static func _run_overlay(tree: SceneTree, overlay: CinematicOverlay) -> void:
 	_active_overlay = overlay
 	var host: Node = tree.current_scene if is_instance_valid(tree.current_scene) else tree.root
 	host.add_child(overlay)
@@ -144,6 +216,34 @@ static func video_path(cutscene_id: String) -> String:
 
 static func poster_path(cutscene_id: String) -> String:
 	return "%s/%s.png" % [CINEMATICS_DIR, cutscene_id]
+
+
+static func _has_media_file(path: String) -> bool:
+	return ResourceLoader.exists(path) or FileAccess.file_exists(path)
+
+
+static func resolve_video_path(cutscene_id: String) -> String:
+	var primary := video_path(cutscene_id)
+	if _has_media_file(primary):
+		return primary
+	var fb := String(MEDIA_FALLBACK.get(cutscene_id, ""))
+	if fb != "":
+		var alt := video_path(fb)
+		if _has_media_file(alt):
+			return alt
+	return primary
+
+
+static func resolve_poster_path(cutscene_id: String) -> String:
+	var primary := poster_path(cutscene_id)
+	if _has_media_file(primary):
+		return primary
+	var fb := String(MEDIA_FALLBACK.get(cutscene_id, ""))
+	if fb != "":
+		var alt := poster_path(fb)
+		if _has_media_file(alt):
+			return alt
+	return primary
 
 
 static func is_headless_or_test() -> bool:
@@ -185,6 +285,29 @@ func _configure(cutscene_id: String) -> void:
 	if lines is Array:
 		for line in lines:
 			_subtitles.append(String(line))
+	_set_timeline(TIMED_SUBTITLES.get(cutscene_id, []), TIMED_SFX.get(cutscene_id, []))
+
+
+func _configure_clip(clip_id: String, video_res: String, poster_res: String, cues: Array, sfx: Array) -> void:
+	_cutscene_id = clip_id
+	_subtitles.clear()
+	_write_flag = false
+	_video_override = video_res
+	_poster_override = poster_res
+	_set_timeline(cues, sfx)
+
+
+func _set_timeline(cues: Array, sfx: Array) -> void:
+	_timed_cues = cues.duplicate()
+	_timed_sfx = sfx.duplicate()
+	_timed_sfx.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("at", 0.0)) < float(b.get("at", 0.0)))
+	_sfx_cursor = 0
+	_cue_time = 0.0
+	## Video açılamazsa poster yedeği bütün işaretleri gösterecek kadar sürsün.
+	for cue: Dictionary in _timed_cues:
+		_duration = maxf(_duration, float(cue.get("to", 0.0)) + TIMED_TAIL_SEC)
+	for hit: Dictionary in _timed_sfx:
+		_duration = maxf(_duration, float(hit.get("at", 0.0)) + TIMED_TAIL_SEC)
 
 
 func _ready() -> void:
@@ -195,7 +318,11 @@ func _ready() -> void:
 	_apply_safe_area()
 	_connect_interrupts()
 	_start_media()
-	_set_subtitle_index(0, false)
+	if _uses_timed_subtitles():
+		_subtitle_label.text = ""
+		_scrim_band.modulate.a = 0.0
+	else:
+		_set_subtitle_index(0, false)
 	_play_fade_in()
 
 
@@ -317,15 +444,81 @@ func _process(delta: float) -> void:
 	if _closing:
 		return
 	_elapsed += delta
-	if _subtitles.size() >= 2 and _subtitle_index == 0 and _elapsed >= _duration * 0.5:
+	_advance_timeline()
+	if not _uses_timed_subtitles() and _subtitles.size() >= 2 and _subtitle_index == 0 and _elapsed >= _duration * 0.5:
 		_set_subtitle_index(1, true)
 
 	if _using_video:
-		if _elapsed >= _duration + VIDEO_WATCHDOG_PAD_SEC:
+		if _video_finished_waiting and _elapsed >= _duration:
+			_finish(false)
+		elif _elapsed >= _duration + VIDEO_WATCHDOG_PAD_SEC:
 			_finish(false)
 	else:
 		if _elapsed >= _duration:
 			_finish(false)
+
+
+## Serbest klipte altyazı yoksa da bant gizli kalır.
+func _uses_timed_subtitles() -> bool:
+	return not _timed_cues.is_empty() or not _write_flag
+
+
+## Zaman damgasız altyazıların rahat okunması için gereken en kısa toplam süre (sn).
+func _min_subtitle_duration() -> float:
+	if _uses_timed_subtitles() or _subtitles.is_empty():
+		return 0.0
+	var total := 0.0
+	for line in _subtitles:
+		total += maxf(2.8, float(line.length()) / 20.0 + 0.65)
+	return total
+
+
+## Altyazı ve sesler videonun kendi saatini izler; video yoksa geçen süreyi.
+func _advance_timeline() -> void:
+	var now := _elapsed
+	if _using_video and _video_player != null and _video_player.is_playing():
+		now = _video_player.stream_position
+	_cue_time = maxf(_cue_time, now)
+
+	while _sfx_cursor < _timed_sfx.size():
+		var hit: Dictionary = _timed_sfx[_sfx_cursor]
+		var at := float(hit.get("at", 0.0))
+		if at > _cue_time:
+			break
+		_sfx_cursor += 1
+		if _cue_time - at <= SFX_STALE_SEC:
+			_play_timed_sfx(hit)
+
+	if not _uses_timed_subtitles():
+		return
+	var active := -1
+	for i in _timed_cues.size():
+		var cue: Dictionary = _timed_cues[i]
+		if _cue_time >= float(cue.get("from", 0.0)) and _cue_time < float(cue.get("to", 0.0)):
+			active = i
+			break
+	if active != _subtitle_index:
+		_show_timed_cue(active)
+
+
+func _play_timed_sfx(hit: Dictionary) -> void:
+	var id := StringName(hit.get("id", &""))
+	var am := _get_autoload(get_tree(), "AudioManager")
+	if id != &"" and am != null and am.has_method("play_sfx"):
+		am.call("play_sfx", id, float(hit.get("db", 0.0)))
+
+
+## idx = -1: iki altyazı arası; bant da söner.
+func _show_timed_cue(idx: int) -> void:
+	_subtitle_index = idx
+	if _subtitle_label == null or _scrim_band == null:
+		return
+	if _sub_tween != null and _sub_tween.is_valid():
+		_sub_tween.kill()
+	if idx >= 0:
+		_subtitle_label.text = String((_timed_cues[idx] as Dictionary).get("text", ""))
+	_sub_tween = create_tween()
+	_sub_tween.tween_property(_scrim_band, "modulate:a", 1.0 if idx >= 0 else 0.0, 0.18).set_trans(Tween.TRANS_QUAD)
 
 
 func _input(event: InputEvent) -> void:
@@ -574,12 +767,14 @@ func _load_fallback_font() -> Font:
 
 
 func _start_media() -> void:
-	var png_res := poster_path(_cutscene_id)
+	var png_res := _poster_override if not _write_flag else resolve_poster_path(_cutscene_id)
 	var poster_tex := _load_poster_texture(png_res)
 	if poster_tex != null:
 		_poster_rect.texture = poster_tex
+	else:
+		_poster_rect.texture = _build_fallback_backdrop(_cutscene_id)
 
-	var ogv_res := video_path(_cutscene_id)
+	var ogv_res := _video_override if not _write_flag else resolve_video_path(_cutscene_id)
 	var stream := _load_video_stream(ogv_res)
 	if stream != null:
 		_video_player.stream = stream
@@ -587,14 +782,47 @@ func _start_media() -> void:
 		var stream_len := _video_player.get_stream_length()
 		if stream_len > 1.0 and stream_len < 30.0:
 			_duration = stream_len
+		_duration = maxf(_duration, _min_subtitle_duration())
 		if _video_player.is_playing():
 			_using_video = true
 			return
 
-	## .ogv yüklenemezse veya oynatılamazsa .png üstünde yumuşak Ken Burns zoom/pan yedeği.
+	## .ogv yüklenemezse veya oynatılamazsa .png (veya gotik yedek fon) üstünde Ken Burns.
 	_using_video = false
+	_duration = maxf(_duration, _min_subtitle_duration())
 	_video_player.hide()
 	_start_ken_burns()
+
+
+## Medya henüz assets/cinematics/ içine alınmadıysa temiz gotik yedek arka plan üretir.
+static func _build_fallback_backdrop(cutscene_id: String) -> Texture2D:
+	var grad := Gradient.new()
+	var tex := GradientTexture2D.new()
+	tex.width = 128
+	tex.height = 72
+	if cutscene_id.begins_with("cs06"):
+		grad.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 1.0])
+		grad.colors = PackedColorArray([
+			Color("#6e1424"),
+			Color("#35101b"),
+			Color("#150b14"),
+			Color("#09060a"),
+		])
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.34)
+		tex.fill_to = Vector2(0.5, 1.0)
+	else:
+		grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		grad.colors = PackedColorArray([
+			Color("#3b1420"),
+			Color("#1a0c16"),
+			Color("#09060a"),
+		])
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.46)
+		tex.fill_to = Vector2(0.5, 1.0)
+	tex.gradient = grad
+	return tex
 
 
 static func _load_poster_texture(path: String) -> Texture2D:
@@ -679,8 +907,13 @@ func _play_fade_in() -> void:
 
 
 func _on_video_finished() -> void:
-	if not _closing:
-		_finish(false)
+	if _closing:
+		return
+	## Klip altyazılardan kısaysa son kare ekranda kalır; atlama hâlâ çalışır.
+	if _elapsed < _duration:
+		_video_finished_waiting = true
+		return
+	_finish(false)
 
 
 func _finish(skipped: bool) -> void:
@@ -692,7 +925,8 @@ func _finish(skipped: bool) -> void:
 		_skip_button.disabled = true
 	## Tamamlandı ya da oyuncu atladı → artık görülmüş sayılır (D2a-08).
 	_completed = true
-	mark_seen(get_tree(), _cutscene_id)
+	if _write_flag:
+		mark_seen(get_tree(), _cutscene_id)
 
 	var out_dur := SKIP_FADE_OUT_SEC if skipped else FADE_OUT_SEC
 	if _fade_curtain != null and is_inside_tree():

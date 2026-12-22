@@ -16,7 +16,7 @@ func _ready() -> void:
 		spr.name = "Sprite2D"
 		spr.texture = load("res://assets/props/seal.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.scale = Vector2(0.45, 0.45)
+		spr.position.y = -16.0
 		spr.modulate = Color(0.55, 0.78, 0.48, 0.9)
 		add_child(spr)
 	if not PuzzleManager.puzzle_solved.is_connected(_on_puzzle_solved):

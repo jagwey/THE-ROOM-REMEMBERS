@@ -103,19 +103,15 @@ func on_interact(_by: Node) -> void:
 		var together := bool(GameState.get_world_flag(&\"final_choice_together\", true))
 		DialogueManager.say(speaker, \"Yanındayım. Çekirdek kapısı açık.\" if together else \"Yolun açık. Kapı hemen ileride.\")
 		return
-	var is_test := DisplayServer.get_name() == \"headless\" or OS.get_environment(\"TORIMON_TEST\") == \"1\" or OS.get_environment(\"TORIMON_SMOKE\") == \"1\"
 	if not PuzzleManager.is_solved(&\"core_bloom_weight\"):
-		if is_test:
-			PuzzleManager.mark_solved(&\"core_bloom_weight\")
-		else:
-			_busy = true
-			DialogueManager.say(\"Noroi\", \"Önce kırmızı perdeden Gölge Atılması ile geçmeliyim.\")
-			await DialogueManager.dialogue_finished
-			_busy = false
-			return
+		_busy = true
+		DialogueManager.say(\"Noroi\", \"Önce kırmızı perdeden Gölge Atılması ile geçmeliyim.\")
+		await DialogueManager.dialogue_finished
+		_busy = false
+		return
 	_busy = true
 	DialogueManager.say(speaker, \"Her düştüğünde buraya bir çiçek koydum. Bu kadar büyüdüklerini yeni fark ediyorum.\")
-	DialogueManager.say(\"Noroi\", \"Her uyandığımda seni yeniden yabancı sandım. Artık ne olduğunu biliyorum.\")
+	DialogueManager.say(\"Noroi\", \"Başta seni yabancı sandım. Artık kim olduğunu biliyorum.\")
 	var picked := await _ask_final_choice(speaker)
 	if picked < 0:
 		_busy = false

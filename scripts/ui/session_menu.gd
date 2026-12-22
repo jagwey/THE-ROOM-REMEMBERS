@@ -16,7 +16,7 @@ static var _force_title: bool = false
 var _title_screen: Control
 var _journal: CanvasLayer
 var _book_menu: Control
-const TOUCH_HELP := "Solda hareket. Sağda Kılıç (basılı: Ruh Kesimi), Zıpla ve açılınca Atıl. Etkileşim için nesneye dokun; sağ yarıda kaydırarak da atılabilirsin."
+const TOUCH_HELP := "Solda hareket. Sağda Kılıç, Zıpla ve Atıl. Nesnelerle etkileşmek için üzerlerine dokun. Sağ yarıda yatay kaydırarak da atılabilirsin. Ruh Kesimi açılınca Kılıç’ı basılı tut. Gölge Atılışı açılınca Atıl güçlenir."
 var _help_scroll: ScrollContainer
 var _menu_help: VBoxContainer
 var _settings_host: Control
@@ -254,6 +254,8 @@ func is_title_open() -> bool:
 
 
 func _open_title() -> void:
+	if not _title_mode and is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"ui_open", -6.0)
 	_title_shown = true
 	_title_mode = true
 	UiGate.set_title(true)
@@ -742,6 +744,8 @@ func close_menu() -> void:
 	UiGate.set_title(false)
 	MobileInputManager.clear_held_inputs()
 	if was_title:
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"ui_close", -6.0)
 		title_closed.emit()
 
 

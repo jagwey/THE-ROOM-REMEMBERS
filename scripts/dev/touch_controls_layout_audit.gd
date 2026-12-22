@@ -2,7 +2,7 @@ extends SceneTree
 ## Dokunmatik kontrol yerleşimi: 2712x1220 / 2400x1080 / 1280x720 / 1024x768, tüm buton boyutları (%80-%120).
 ## Düğmeler + joystick güvenli alan içinde, birbirine ve hedef/kalp/ipucu/günlük metinlerine binmez,
 ## dokunma boyutu >= ~9 mm eşdeğeri (telefon yüksekliği ~70 mm, tablet 4:3 ~120 mm varsayımı).
-## v1.20.6: yalnız Kılıç (basılı = Ruh Kesimi) + Zıpla; diyalogda düğme yok, dokunuş ilerletir.
+## v1.23 (M1): Kılıç (basılı = Ruh Kesimi) + Zıpla + Atıl (oyun başından görünür); diyalogda düğme yok, dokunuş ilerletir.
 ## Çalıştır: TORIMON_TEST=1 godot --headless --path . -s res://scripts/dev/touch_controls_layout_audit.gd
 const SIZES: Array[Vector2i] = [Vector2i(2712, 1220), Vector2i(2400, 1080), Vector2i(1280, 720), Vector2i(1024, 768)]
 const MIN_MM := 9.0
@@ -80,8 +80,8 @@ func _audit_one(sz: Vector2i, tag: String) -> void:
 	for pair in [["Attack", hud.btn_attack], ["Dash", hud.btn_dash], ["Jump", hud.btn_jump], ["Skill", hud.btn_skill], ["Interact", hud.btn_interact]]:
 		if (pair[1] as Control).is_visible_in_tree():
 			items[pair[0]] = (pair[1] as Control).get_global_rect()
-	## El/Kılıç tek düğme (Interact), Atıl kaydırma: Attack/Dash düğmesi görünmez.
-	check(items.size() == 2 and items.has("Jump") and items.has("Interact"), tag + " only Jump+Sword visible (got %s)" % [items.keys()])
+	## v1.23 (M1): El/Kılıç tek düğme (Interact), Zıpla (Jump) ve Atıl (Dash) görünür; Attack/Skill gizli.
+	check(items.size() == 3 and items.has("Dash") and items.has("Jump") and items.has("Interact"), tag + " only Dash+Jump+Sword visible (got %s)" % [items.keys()])
 	if GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS:
 		check(not hud.joystick_base.is_visible_in_tree() and hud._arrows[0].is_visible_in_tree() and hud._arrows[1].is_visible_in_tree(), tag + " both arrows visible")
 		items["Left"] = hud._arrows[0].get_global_rect()
@@ -129,8 +129,8 @@ func _audit_one(sz: Vector2i, tag: String) -> void:
 	DM.ask("S.", "Kısa satır.", PackedStringArray(["Evet", "Hayır"]))
 	await _settle()
 	await _settle()
-	## v1.20.6: diyalogda düğme yok; ekrana dokunmak ilerletir.
-	check(not hud.btn_interact.is_visible_in_tree() and not hud.btn_jump.is_visible_in_tree(), tag + " dialogue: no action buttons")
+	## v1.20.6/v1.23: diyalogda düğme yok; ekrana dokunmak ilerletir.
+	check(not hud.btn_interact.is_visible_in_tree() and not hud.btn_jump.is_visible_in_tree() and not hud.btn_dash.is_visible_in_tree(), tag + " dialogue: no action buttons")
 	DM.clear()
 	await _settle()
 	print("TC ", tag)

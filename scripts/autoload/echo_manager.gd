@@ -46,13 +46,17 @@ var _catalog: Dictionary = {
 			["Yankı", "Kırmızı halka. Zemin yalan söylüyor."],
 			["Yankı", "Üç çatlak, bir nefes, dört kalp atışı."],
 			["Yankı", "Sayı: üç, bir, dört."],
-			["Noroi", "Yarıktan kendi sesim geliyor. Bu ölümden değil, bir öncekinden."],
-			["Noroi", "Ben unutmuşum; sesim burada kalmış."],
+			["Noroi", "Yarıktan gelen ses benim sesim."],
+			["Noroi", "Bunu ne zaman söyledim, hatırlamıyorum."],
+		],
+		## Sonraki dokunuşlar: sayı yeniden duyulur, sahne baştan oynamaz.
+		"repeat_lines": [
+			["Yankı", "Sayı: üç, bir, dört."],
 		],
 		"journal": {
 			"section": "izler",
 			"title": "Yarığın sayısı",
-			"body": "Yarıktan gelen ses: 3-1-4. Önceki bir ölümümden kalmış olmalı.",
+			"body": "Yarıktan gelen ses: 3-1-4. Ses benim ama ne zaman söylediğimi hatırlamıyorum.",
 			"kind": "evidence",
 		},
 		"memory_code": "314",
@@ -63,16 +67,15 @@ var _catalog: Dictionary = {
 		"lines": [
 			["Yankı", "Camın ötesinde bir iz var: eski Noroi bedenini boşluğa bırakmış."],
 			["Yankı", "Karşıya o bedenin üstünden geçti. Elinde bir halka vardı."],
-			["Noroi", "Merceğe yedi çentik kazınmış."],
+			["Noroi", "Merceğe altı çentik kazınmış."],
 		],
 		"journal": {
 			"section": "izler",
 			"title": "Mercekteki Çentikler",
-			"body": "Merceğe yedi çentik kazınmış.",
+			"body": "Merceğe altı çentik kazınmış.",
 			"kind": "evidence",
 		},
 		"memory_code": "",
-		"seal_digit": "7",
 	},
 	"crypt_first_bodies": {
 		"evidence_id": "ev_crypt_rebirth",
@@ -121,10 +124,8 @@ func play_echo(echo_id: StringName) -> bool:
 	var key := String(echo_id)
 	var entry: Dictionary = _catalog.get(key, {})
 	if entry.is_empty():
-		if key.contains("corpse") and bool(GameState.player_progress_knowledge.get("first_death_seen", false)):
-			entry = _catalog["awakening_rift_echo"]
-		else:
-			entry = _catalog["default"]
+		## Kaydı düşmüş ceset yankısı da buraya gelir; 3-1-4 yankısını asla ödünç almaz.
+		entry = _catalog["default"]
 
 	var sites: Array = GameState.world_memory_state["echo_sites"]
 	if not sites.has(key):
@@ -133,8 +134,13 @@ func play_echo(echo_id: StringName) -> bool:
 	var seen: Array = GameState.player_progress_knowledge["echoes_seen"]
 	var first_time := not seen.has(key)
 
-	DialogueManager.say("", "(gözlerin buğulanıyor)")
-	for pair in entry.get("lines", []):
+	## İlk dinleyişte tam sahne; sonra (varsa) kısa tekrar satırı, göz buğulanması olmadan.
+	var spoken: Array = entry.get("lines", [])
+	if first_time:
+		DialogueManager.say("", "(gözlerin buğulanıyor)")
+	elif not (entry.get("repeat_lines", []) as Array).is_empty():
+		spoken = entry["repeat_lines"]
+	for pair in spoken:
 		if pair is Array and pair.size() >= 2:
 			DialogueManager.say(String(pair[0]), String(pair[1]))
 	var completed: bool = await DialogueManager.dialogue_finished
@@ -152,8 +158,6 @@ func play_echo(echo_id: StringName) -> bool:
 		var code := String(entry.get("memory_code", ""))
 		if code != "":
 			GameState.learn_memory_code(entry.get("memory_key", "awakening"), code)
-		if entry.has("seal_digit"):
-			GameState.learn_seal_digit(String(entry["seal_digit"]))
 		GameState.player_progress_knowledge["journal_unlocked"] = true
 		journal_updated.emit()
 		SaveManager.save_game()

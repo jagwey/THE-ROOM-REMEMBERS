@@ -340,7 +340,7 @@ func _clockroom() -> void:
 	var targets: PackedInt32Array = dials[0].get("targets")
 	var labels: PackedStringArray = dials[0].get("labels")
 	check(Array(targets) == [3, 9, 6], "clockroom: dial targets 3,9,6", str(targets))
-	check(Array(labels) == ["1927", "1995", "03:14"], "clockroom: dial order labels 1927,1995,03:14", str(labels))
+	check(Array(labels) == ["1927", "1995", "Cep Saati"], "clockroom: dial order labels 1927,1995,Cep Saati", str(labels))
 	var parts := _parts("library_clockroom")
 	# "03:14" etiket olarak geciyor; rakamlari sira tespitine karismasin.
 	var rule := _any_seq(parts.map(func(x): return String(x).replace("03:14", "")), [3, 9, 6])

@@ -160,7 +160,7 @@ static func resolve_whisper_speaker(speaker: String, _is_whisper: bool, shilda_n
 ## Portre görünen konuşmacıda metin sütunu portre payı kadar daralır.
 func effective_width(speaker: String) -> float:
 	var portraits = load("res://scripts/ui/dialogue_portraits.gd")
-	if portraits.key_for(speaker) != &"":
+	if speaker in ["@shilda:stern", "Shilda:stern"] or portraits.key_for(speaker) != &"":
 		return maxf(40.0, page_max_width - float(portraits.TEXT_INSET))
 	return page_max_width
 
@@ -247,6 +247,10 @@ func has_more_content() -> bool:
 	return _page_index < _pages.size() - 1 or has_queued_lines()
 
 
+func page_count() -> int:
+	return _pages.size()
+
+
 func advance() -> void:
 	if not is_open:
 		return
@@ -312,9 +316,15 @@ func _finish(completed: bool) -> void:
 
 
 func rebuild_pages_for_metrics(width: float, max_lines: int, font_size: int, font: Font = null) -> void:
-	page_max_width = maxf(40.0, width)
-	page_max_lines = maxi(1, max_lines)
-	page_font_size = maxi(8, font_size)
+	width = maxf(40.0, width)
+	max_lines = maxi(1, max_lines)
+	font_size = maxi(8, font_size)
+	if is_equal_approx(width, page_max_width) and max_lines == page_max_lines and font_size == page_font_size \
+			and (font == null or font == page_font):
+		return
+	page_max_width = width
+	page_max_lines = max_lines
+	page_font_size = font_size
 	# Not: HUD ölçümü; genişlik outline payı düşülmüş gelir, satır sayısı panel yüksekliğinden.
 	if font != null:
 		page_font = font

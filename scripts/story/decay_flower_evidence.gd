@@ -2,6 +2,9 @@ extends Area2D
 ## Bahçe — tek kırmızı çiçek (Dalga 2A). Kod/yaprak sayımı yok; çiçeğin kime ait olduğunu sezdirir.
 ## Asıl açıklama Shilda'nın güven konuşmasından sonraki CS02 sinematiğinde gelir.
 
+## Uzun ilk bakış bir kez söylenir; bayrak kayıtta tutulur.
+const SEEN_KEY := "garden_flower_seen"
+
 var _busy: bool = false
 
 
@@ -31,9 +34,20 @@ func on_interact(_by: Node) -> void:
 		if not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
 			_busy = false
 			return
+	var asking := not PuzzleManager.is_solved(&"decay_garden_trust")
+	var named := GameState.is_shilda_named()
+	if bool(GameState.player_progress_knowledge.get(SEEN_KEY, false)):
+		var again := "Aynı kırmızı çiçek."
+		if asking:
+			again += " Shilda'ya sormalıyım." if named else " O silüet biliyordur."
+		DialogueManager.say("Noroi", again)
+		await DialogueManager.dialogue_finished
+		_busy = false
+		return
 	DialogueManager.say("Noroi", "Tek bir kırmızı çiçek. Her uyandığımda yanımda bulduğumun aynısı.")
-	if not PuzzleManager.is_solved(&"decay_garden_trust"):
-		var follow := "Bunu buraya biri koyuyor. Shilda'ya sormalıyım." if GameState.is_shilda_named() else "Bunu buraya biri koyuyor. O silüet biliyordur."
-		DialogueManager.say("Noroi", follow)
-	await DialogueManager.dialogue_finished
+	if asking:
+		DialogueManager.say("Noroi", "Bunu buraya biri koyuyor. " + ("Shilda'ya sormalıyım." if named else "O silüet biliyordur."))
+	if await DialogueManager.dialogue_finished:
+		GameState.player_progress_knowledge[SEEN_KEY] = true
+		SaveManager.save_game()
 	_busy = false

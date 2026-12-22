@@ -1,6 +1,6 @@
 extends Node2D
 ## Çekirdek savunması — 1 kısa, yoğun final dalgası kristale yürür; kristalin canı biterse dalga sıfırlanır.
-## Dalga bitince ikinci etkileşim istemeden BÖLÜM I SONU kesintisiz başlar.
+## Dalga bitince ruhlar kristale toplanır, kristal son dokunuşa hazır olur; BÖLÜM I SONU'nu oyuncu başlatır.
 ## Oyuncu ölmez, ceset oluşmaz. Odadan çıkınca aktif dalga iptal edilir.
 
 signal wave_started(i: int)
@@ -12,7 +12,7 @@ const SHADE_SCENE := "res://scenes/world/memory_shade_walking.tscn"
 @export var waves: PackedInt32Array = PackedInt32Array([4])
 @export var spawn_points: PackedVector2Array = PackedVector2Array([Vector2(120, 288), Vector2(840, 288)])
 @export var crystal_hp: int = 3
-@export var finish_line: String = "Kristal sustu. Mühür artık kırılıyor."
+@export var finish_line: String = "Ruhlar arındı. Kristale son kez dokun; mühür kırılsın."
 @export var fail_line: String = "Kristal titriyor. Gölgeler yeniden geliyor."
 
 var _active: bool = false
@@ -21,6 +21,9 @@ var _hp: int = 0
 var _gen: int = 0
 var _shades: Array = []
 var _label: Label = null
+var _collecting: bool = false
+var _soul_spots: PackedVector2Array = PackedVector2Array()
+var _motes: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -76,6 +79,7 @@ func start() -> void:
 	_hp = crystal_hp
 	_wave = 0
 	_gen += 1
+	_soul_spots.clear()
 	_begin_wave()
 
 
@@ -181,7 +185,13 @@ func _run_unpaused_delay(g: int, sec: float, cb: Callable, wait_dialogue: bool) 
 		cb.call()
 
 
+func _note_soul(shade: Node) -> void:
+	if is_instance_valid(shade) and shade is Node2D:
+		_soul_spots.append((shade as Node2D).position + Vector2(0, -18))
+
+
 func _forget(shade: Node) -> void:
+	_note_soul(shade)
 	_shades.erase(shade)
 	if is_instance_valid(shade) and shade.tree_exited.is_connected(_on_shade_gone.bind(shade)):
 		shade.tree_exited.disconnect(_on_shade_gone.bind(shade))
@@ -190,6 +200,7 @@ func _forget(shade: Node) -> void:
 func _on_shade_gone(shade: Node) -> void:
 	if not _active or not _shades.has(shade):
 		return
+	_note_soul(shade)
 	_shades.erase(shade)
 	_update_label()
 	if _shades.is_empty() and _hp > 0:
@@ -211,36 +222,73 @@ func _finish() -> void:
 		_label.visible = false
 	PuzzleManager.mark_solved(puzzle_id)
 	SaveManager.save_game()
-	var am := get_node_or_null("/root/AudioManager")
-	if am:
-		am.play_sfx(&"seal_open")
-	DialogueManager.say(GameState.keeper_speaker_name(), finish_line)
 	defended.emit()
-	call_deferred("_chain_ending")
+	_collecting = true
+	## Son gölge ağaçtan çıkarken çağrılmış olabilir; yeni düğümler bir sonraki adımda eklenir.
+	_collect_souls.call_deferred(_gen)
 
 
-func _chain_ending() -> void:
-	## M-P0-04: ölüm / Lanet 100 ele geçirme DialogueManager.clear() → dialogue_finished(false) yayar;
-	## iptal edilen bitiş satırı finali başlatmaz.
-	var ok: bool = true
-	if DialogueManager.is_open:
-		ok = await DialogueManager.dialogue_finished
-	if not ok or not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
+## Ruhlar kristale akıyor mu (son dokunuş henüz açılmadı)?
+func is_collecting() -> bool:
+	return _collecting
+
+
+## Düşen gölgelerin ruhları yükselir, kızıldan arınmış ışığa döner ve kristale akar.
+## Final burada BAŞLAMAZ: kristal hazır olur, son dokunuş oyuncunundur (core_crystal.gd).
+func _collect_souls(g: int) -> void:
+	if g != _gen or not _collecting or not is_inside_tree():
 		return
-	if RoomManager.get_active_room_id() != &"core":
+	var c := get_tree().get_first_node_in_group("core_crystal") as Node2D
+	var goal := to_local(c.global_position) if c != null else Vector2(480, 250)
+	var last: Tween = null
+	for i in _soul_spots.size():
+		var m := Node2D.new()
+		m.name = "SoulMote%d" % i
+		m.z_index = 5
+		m.position = _soul_spots[i]
+		m.modulate = Color(1.0, 0.35, 0.42, 0.0)
+		m.draw.connect(_draw_mote.bind(m))
+		add_child(m)
+		_motes.append(m)
+		var tw := m.create_tween()
+		tw.tween_interval(0.16 * i)
+		tw.tween_property(m, "modulate:a", 1.0, 0.15)
+		tw.parallel().tween_property(m, "position:y", m.position.y - 46.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(m, "modulate", Color(0.95, 0.93, 1.0, 1.0), 0.7)
+		tw.tween_property(m, "position", goal, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(m, "modulate:a", 0.0, 0.12)
+		last = tw
+	if last != null:
+		await last.finished
+	if g != _gen or not _collecting or not is_inside_tree():
 		return
-	if EndingManager.current != EndingManager.Ending.NONE:
+	_end_collect()
+	AudioManager.play_sfx(&"seal_open")
+	if DeathManager.is_dying or CurseManager.possessing or RoomManager.get_active_room_id() != &"core":
 		return
-	if GameState.has_story_flag(&"game_completed"):
-		return
-	if EndingManager.can_begin_final():
-		await EndingManager.trigger(EndingManager.Ending.PART_ONE)
+	DialogueManager.say(GameState.keeper_speaker_name(), finish_line)
+
+
+func _draw_mote(m: Node2D) -> void:
+	m.draw_circle(Vector2.ZERO, 9.0, Color(1, 1, 1, 0.16))
+	m.draw_circle(Vector2.ZERO, 5.0, Color(1, 1, 1, 0.4))
+	m.draw_circle(Vector2.ZERO, 2.5, Color.WHITE)
+
+
+func _end_collect() -> void:
+	_collecting = false
+	for m in _motes:
+		if is_instance_valid(m):
+			m.queue_free()
+	_motes.clear()
+	_soul_spots.clear()
 
 
 ## Aktif dalgayı iptal eder: gölgeler silinir, sinyal bağları kopar, savunma pasif.
 func _cancel() -> void:
 	_active = false
 	_gen += 1
+	_end_collect()
 	for s in _shades.duplicate():
 		_forget(s)
 		if is_instance_valid(s):

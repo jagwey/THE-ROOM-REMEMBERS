@@ -156,6 +156,15 @@ func _branch_lines() -> PackedStringArray:
 	return PackedStringArray()
 
 
+## Sonradan açılan konuşma (geçmiş / bitiş) lore_seen'de ayrı anahtarla tutulur; böylece repeat_line onu yutmaz.
+func _branch_key() -> String:
+	if not post_complete_lines.is_empty() and GameState.has_story_flag(&"game_completed"):
+		return "%s#complete" % String(lore_id)
+	if not post_past_lines.is_empty() and GameState.has_story_flag(&"shilda_past_discovered"):
+		return "%s#past" % String(lore_id)
+	return ""
+
+
 func on_interact(_by: Node) -> void:
 	if _busy:
 		return
@@ -179,7 +188,9 @@ func on_interact(_by: Node) -> void:
 		await DialogueManager.dialogue_finished
 		_busy = false
 		return
-	if _done() and repeat_line != "":
+	var branch_key := _branch_key()
+	var heard: Array = GameState.player_progress_knowledge.get("lore_seen", [])
+	if _done() and repeat_line != "" and (branch_key == "" or heard.has(branch_key)):
 		_say(repeat_line)
 		return
 	_busy = true
@@ -205,6 +216,8 @@ func on_interact(_by: Node) -> void:
 	var seen: Array = GameState.player_progress_knowledge.get("lore_seen", [])
 	if not seen.has(String(lore_id)):
 		seen.append(String(lore_id))
+	if branch_key != "" and not seen.has(branch_key):
+		seen.append(branch_key)
 	GameState.player_progress_knowledge["lore_seen"] = seen
 	if evidence_title != "":
 		record_evidence("ev_%s" % String(lore_id), format_text(evidence_title), format_text(evidence_body), evidence_section)

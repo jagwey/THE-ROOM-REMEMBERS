@@ -4,9 +4,9 @@
     "gallery_count": [
       {"variants": [{"when": {"min_deaths": 1}, "s": "Noroi", "t": "Camın kenarında çentikler var. Saydım: {deaths}."}, {"s": "Noroi", "t": "Camın kenarında eski çentikler var. Yeni olan yok."}]},
       {"variants": [{"when": {"min_deaths": 1}, "s": "Noroi", "t": "Benim ölüm sayım bu. Kim kazıyor bunları?"}, {"s": "Noroi", "t": "Bunları kim kazımış? Kimin hesabı bu?"}]},
-      {"s": "@shilda", "t": "Ben. Her düştüğünde bir tane atıyorum."},
+      {"s": "@shilda", "t": "Ben. Her düştüğünde camın kenarına bir tane atıyorum."},
       {"s": "Noroi", "t": "Neden sayıyorsun?"},
-      {"s": "@shilda", "t": "Biri saymazsa düştüğün yerler de unutulur. Tırnağımla çiziyorum ki eksik kalmasın."},
+      {"s": "@shilda", "t": "Önceki döngülerde hepsini unuttun. Ben de oda da unutmadı; her düşüşünü çizdim."},
       {"s": "Noroi", "t": "Benden öncekileri de saydın mı?"},
       {"variants": [{"when": {"min_deaths": 1}, "s": "@shilda", "t": "Onların hesabını tutamadım. En azından seninkini kaybetmek istemedim."}, {"s": "@shilda", "t": "Onların hesabını tutamadım; senin içinse henüz tek bir çizik yok."}]}
     ]

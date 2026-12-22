@@ -15,6 +15,10 @@ const DOMAIN_SCREENS := [
 	preload("res://assets/trr_refresh/screens/domain_03.png"),
 	preload("res://assets/trr_refresh/screens/domain_04.png"),
 ]
+const SEAL_CHAINS_PATH := "res://assets/props/seal_chains_break_sheet.png"
+const CRYSTAL_SHARDS_PATH := "res://assets/props/crystal_shards.png"
+const SEAL_BREAK_FLASH_SEC := 0.04
+const SEAL_BREAK_SHADOW_SEC := 0.02
 
 ## Son çalıştırmanın kaydı (denetim için): bayrak sırası ve görülen aşamalar.
 static var last_run: Dictionary = {}
@@ -41,6 +45,7 @@ var _retry_box: Control
 ## Bekleyen final kaydı tekrar denemesi: RefCounted örnek düğme bağlantısı sırasında canlı kalsın.
 static var _pending_retry: RefCounted
 var _flash: ColorRect
+var _flash_tw: Tween
 var _fade: ColorRect
 var _skip_waits: bool = false
 var _was_seen: bool = false
@@ -51,6 +56,7 @@ var _abort_done: bool = false
 var _spawned: Array[Node] = []
 var _exit_light: Node2D
 var _walk_tw: Tween
+var _escape_tw: Tween
 
 
 ## Çalışan finali iptal eder (EndingManager.reset_for_smoke, sahne kapanışı). Çalışan yoksa zararsız.
@@ -84,6 +90,18 @@ func _abort_cleanup() -> void:
 	if _walk_tw != null and _walk_tw.is_valid():
 		_walk_tw.kill()
 	_walk_tw = null
+	if _escape_tw != null and _escape_tw.is_valid():
+		_escape_tw.kill()
+	_escape_tw = null
+	if _flash_tw != null and _flash_tw.is_valid():
+		_flash_tw.kill()
+	_flash_tw = null
+	var am := _tree.root.get_node_or_null("AudioManager") if _tree != null else null
+	if am != null and am.has_method("set_cinematic_duck"):
+		am.set_cinematic_duck(false)
+	var cam := _tree.get_first_node_in_group("follow_camera") if _tree != null else null
+	if cam != null and cam.has_method("reset_zoom"):
+		cam.reset_zoom()
 	for n in _spawned:
 		if is_instance_valid(n) and not n.is_queued_for_deletion():
 			n.queue_free()
@@ -91,8 +109,12 @@ func _abort_cleanup() -> void:
 	_x = null
 	_bonds = null
 	_exit_light = null
-	if _player != null and is_instance_valid(_player) and _player.has_method("release_held_pose"):
-		_player.release_held_pose()
+	if _player != null and is_instance_valid(_player):
+		_player.modulate.a = 1.0
+		if _player.has_method("release_held_pose"):
+			_player.release_held_pose()
+	if _keeper != null and is_instance_valid(_keeper):
+		_keeper.modulate.a = 1.0
 	if not last_run.is_empty():
 		last_run["aborted"] = true
 	if _owner_gen == _gen:
@@ -148,6 +170,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	_was_seen = final_seen()
 	last_run = {"flag_order": [], "stages": [], "end_label": false, "part_label": false, "credits": false,
 		"title_requested": false, "x_seen": false, "human": false, "domains": 0,
+		"escaped_gate": false,
 		"variant": String(EndingManager.final_variant()),
 		"explicit_choice": EndingManager.explicit_final_choice() != null}
 	var together: bool = last_run["variant"] == "together"
@@ -170,7 +193,8 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	await _say([
 		["Shilda", "Ellerim…"],
 		["Noroi", "Shilda?"],
-		["Shilda", "Sanırım… sonunda bitti."],
+		["Shilda", "Bağ koptu… ellerim ısınıyor, kalbim atıyor."],
+		["Shilda", "Yeniden insanım, Noroi. Altmış sekiz yıl sonra… bitti."],
 		## M-P0-07: "Tek başıma" seçildiyse Noroi Shilda'yı yanına çağırmaz.
 		["Noroi", "Gidelim." if together else "Kapı açıldı."],
 		["Shilda", "Kapının ardında gün ışığı var. Gerçekten açıldı."],
@@ -222,7 +246,7 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	if _stop(): return
 	await _say([
 		["Shilda", "Noroi!"],
-		["Shilda", "Göğsündeki kıymığı söktünüz… Onu hayatta tutan oydu!"],
+		["Shilda", "Göğsünden ne çıkardınız öyle…?"],
 		["X", "İhtiyacım olan şeyi aldım."],
 		["X", "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin."],
 		["X", "Artık işlevi kalmadı."],
@@ -234,10 +258,17 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	if _stop(): return
 	await _portal_leave()
 	if _stop(): return
+	## Geçit kapanınca Çekirdek odası sarsılır; Noroi dizlerinin üstünden doğrulur.
+	_camera_trauma(0.55)
+	_sfx(&"wall_crack", -2.0, 0.78)
+	if _player != null and is_instance_valid(_player) and _player.has_method("release_held_pose"):
+		_player.release_held_pose()
+	await _wait(0.35)
+	if _stop(): return
 	if together:
 		await _say([
-			["Shilda", "Noroi… beni duyuyor musun?"],
-			["Noroi", "Duyuyorum. Bu kez unutmadım, adın aklımda."],
+			["Shilda", "Noroi… beni duyuyor musun? Oda çöküyor!"],
+			["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, adın aklımda."],
 			["Shilda", "Noroi… göğsündeki kıymık gitti."],
 			["Shilda", "Bir daha ölürsen geri döner misin, bilmiyorum."],
 			["Noroi", "Farkındayım. En azından artık aklım yerinde."],
@@ -253,16 +284,75 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		await _shilda_departs()
 		if _stop(): return
 		await _say([
+			["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, her şey aklımda."],
 			["Noroi", "Göğsümdeki sıcaklık gitti. Bir daha düşersem kalkamayabilirim."],
 			["Noroi", "Ayrı yürümeyi ben seçtim; Shilda açık kapıdan çıkıp gitti."],
 			["Noroi", "Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."],
 		])
 		if _stop(): return
+	await _escape_through_gate(together)
+	if _stop(): return
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.visible = false
+	await CinematicOverlay.play_once(_tree, "cs06_new_horizon" if together else "cs06_new_horizon_apart", true)
+	if _stop(): return
+	if _overlay != null and is_instance_valid(_overlay):
+		if _fade != null and is_instance_valid(_fade):
+			_fade.color = Color(0.0, 0.0, 0.0, 1.0)
+		_overlay.visible = true
+	if _player != null and is_instance_valid(_player):
+		_player.modulate.a = 1.0
+	if _keeper != null and is_instance_valid(_keeper):
+		_keeper.modulate.a = 1.0
 	await _title_card()
 	if _stop(): return
 	await _credits()
 	if _stop(): return
 	_finish()
+
+
+## Kaçış aşaması: Noroi (birlikte dalda insan formundaki Shilda ile, ayrı dalda tek başına)
+## parlayan çıkış kapısına yürür/koşar; kapı ışığı ve sıcak şafak parıltısı sahneyi doldurur.
+func _escape_through_gate(together: bool) -> void:
+	if _stop(): return
+	_stage(&"escape_through_gate")
+	var exit_x := 880.0
+	if _exit_light != null and is_instance_valid(_exit_light):
+		exit_x = _exit_light.global_position.x
+	_camera_trauma(0.45)
+	_sfx(&"seal_open", -1.0, 1.05)
+	var d := 1.45 if not fast else 0.05
+	if _escape_tw != null and _escape_tw.is_valid():
+		_escape_tw.kill()
+	_escape_tw = _scene.create_tween().set_parallel(true)
+	if _player != null and is_instance_valid(_player):
+		var pspr := _player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if pspr != null:
+			pspr.flip_h = exit_x < _player.global_position.x
+			if pspr.sprite_frames != null and pspr.sprite_frames.has_animation(&"run"):
+				pspr.play(&"run")
+		_escape_tw.tween_property(_player, "global_position:x", exit_x, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_escape_tw.tween_property(_player, "modulate:a", 0.0, d * 0.35).set_delay(d * 0.65)
+	if together and _keeper != null and is_instance_valid(_keeper):
+		if "_facing_locked" in _keeper:
+			_keeper.set("_facing_locked", true)
+		var kspr := _keeper.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if kspr != null:
+			kspr.flip_h = exit_x < _keeper.global_position.x
+		_escape_tw.tween_property(_keeper, "global_position:x", exit_x - 24.0, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_escape_tw.tween_property(_keeper, "modulate:a", 0.0, d * 0.35).set_delay(d * 0.65)
+	if _exit_light != null and is_instance_valid(_exit_light):
+		_escape_tw.tween_property(_exit_light, "scale", Vector2(3.8, 3.2), d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_escape_tw.tween_property(_exit_light, "modulate:a", 1.0, d * 0.6)
+	await _wait(d * 0.72)
+	if _stop(): return
+	_flash_screen(Color(1.0, 0.92, 0.78, 0.92), 0.65)
+	await _wait(d * 0.35 + 0.15)
+	if _stop(): return
+	if _escape_tw != null and _escape_tw.is_valid():
+		_escape_tw.kill()
+	_escape_tw = null
+	last_run["escaped_gate"] = true
 
 
 ## Ayrı kapanış: Shilda (insan formu) açık çıkış ışığına doğru yürür, ışıkta söner ve gizlenir.
@@ -332,38 +422,308 @@ func _seal_break() -> void:
 	var cpos := Vector2(480, 250)
 	if _crystal != null:
 		cpos = _crystal.global_position
-	## Mühür bağları: kristali saran dört kırmızı çizgi
+		if _crystal.has_method("set_break_frame"):
+			_crystal.set_break_frame(0)
+	var fx_list: Array[Node] = []
+	## Mühür bağları: 160x160 6 karelik demir-kızıl zincir sayfası (Line2D çubukları yerine).
 	_bonds = Node2D.new()
 	_bonds.name = "FinalSealBonds"
 	_bonds.z_index = 4
 	_spawn(_bonds)
 	_bonds.global_position = cpos
-	for a in [-2.4, -0.7, 0.7, 2.4]:
-		var ln := Line2D.new()
-		ln.width = 3.0
-		ln.default_color = Color(0.85, 0.12, 0.2, 0.9)
-		ln.points = PackedVector2Array([Vector2.ZERO, Vector2(cos(a), sin(a)) * 70.0])
-		_bonds.add_child(ln)
-	## Ruh Kesimi dalgası kristale doğru
+	var chains := Sprite2D.new()
+	chains.name = "SealChains"
+	chains.texture = load(SEAL_CHAINS_PATH)
+	chains.hframes = 6
+	chains.vframes = 1
+	chains.frame = 0
+	chains.offset = Vector2(0, -10)
+	chains.scale = Vector2.ONE
+	chains.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bonds.add_child(chains)
+	## Yerel ışık darbesi (kızıl -> soğuk fildişi -> patlama -> sönüm).
+	var light := _make_seal_light(cpos)
+	fx_list.append(light)
+	## T=0.00-0.28: gerilim + Ruh Kesimi dalgası kristale uçar.
+	_camera_zoom(1.04)
+	_camera_trauma(0.15)
+	fx_list.append(_spawn_seal_pixels(cpos + Vector2(0, 12), 6, Color("#7E2D3A"), Color("#521D29"), Vector2(0, 140), 20.0, 55.0, 0.35, 2.0))
+	var wave: Area2D = null
 	if _player != null:
-		var dir := 1.0 if cpos.x >= _player.global_position.x else -1.0
-		var wave := Area2D.new()
+		var start_pos := _player.global_position + Vector2(24.0 * (1.0 if cpos.x >= _player.global_position.x else -1.0), -24.0)
+		var dx := cpos.x - start_pos.x
+		var dir := 1.0 if dx >= 0.0 else -1.0
+		wave = Area2D.new()
 		wave.set_script(load("res://scripts/player/soul_slash_wave.gd"))
 		wave.set("direction", dir)
+		wave.set("ignore_gate", true)
+		wave.set("speed", maxf(absf(dx) / 0.26, 220.0))
+		wave.set("life", 0.5)
 		_spawn(wave)
-		wave.global_position = _player.global_position + Vector2(24.0 * dir, -24.0)
-	_camera_trauma(0.5)
-	await _wait(0.5)
+		wave.global_position = start_pos
+		fx_list.append(wave)
+		var pspr := _player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if pspr != null and pspr.sprite_frames != null and pspr.sprite_frames.has_animation(&"soul_cast"):
+			pspr.flip_h = dir < 0.0
+			pspr.play(&"soul_cast")
+	await _wait(0.05)
 	if _stop(): return
-	_flash_screen(Color(0.9, 0.8, 1.0, 0.9), 0.5)
-	_camera_trauma(0.9)
+	_sfx(&"soul_slash", 0.0)
+	if light != null and is_instance_valid(light):
+		light.energy = 1.3
+	if GameSettings.shake_enabled() and not fast:
+		chains.position = Vector2(1, 0)
+	await _wait(0.11)
+	if _stop(): return
+	if GameSettings.shake_enabled() and not fast:
+		chains.position = Vector2(-1, 0)
+	await _wait(0.12)
+	if _stop(): return
+	chains.position = Vector2.ZERO
+	## T=0.28: 1. VURUS + 80 ms hitstop (tam ekran parlama YOK, yalniz yerel kristal darbesi).
+	if wave != null and is_instance_valid(wave) and wave.has_method("trigger_hit"):
+		wave.global_position = cpos
+		wave.trigger_hit()
+	_set_crystal_frame(1)
+	chains.frame = 1
+	_pulse_crystal_local()
+	_hitstop(0.05, 0.08)
+	_camera_zoom(1.06)
+	_camera_trauma(0.45)
+	fx_list.append(_spawn_seal_pixels(cpos, 8, Color("#E1D3D1"), Color("#AB98A9"), Vector2(0, 60), 90.0, 160.0, 0.3, 2.0))
+	_sfx(&"sword_hit", 0.0, 0.78)
+	_sfx(&"wall_crack", -2.0)
+	await _wait(0.10)
+	if _stop(): return
+	## T=0.38: Catlak vurusu 1.
+	_set_crystal_frame(2)
+	chains.frame = 1
+	_camera_zoom(1.07)
+	_camera_trauma(0.22)
+	if light != null and is_instance_valid(light):
+		light.color = Color("#E1D3D1")
+		light.energy = 1.7
+	fx_list.append(_spawn_seal_pixels(cpos, 6, Color("#521D29"), Color("#221B27"), Vector2(0, 340), 70.0, 130.0, 0.45, 3.0))
+	_sfx(&"wall_crack", -1.0, 0.95)
+	_sfx(&"seal_key", -2.0, 0.85)
+	await _wait(0.14)
+	if _stop(): return
+	## T=0.52: Catlak vurusu 2.
+	_set_crystal_frame(3)
+	chains.frame = 2
+	_camera_zoom(1.08)
+	_camera_trauma(0.22)
+	if light != null and is_instance_valid(light):
+		light.energy = 2.1
+	fx_list.append(_spawn_seal_pixels(cpos, 6, Color("#521D29"), Color("#221B27"), Vector2(0, 340), 70.0, 130.0, 0.45, 3.0))
+	_sfx(&"wall_crack", -1.0, 1.15)
+	_sfx(&"seal_key", -2.0, 1.0)
+	await _wait(0.14)
+	if _stop(): return
+	## T=0.66: Catlak vurusu 3.
+	_set_crystal_frame(4)
+	chains.frame = 3
+	_camera_zoom(1.10)
+	_camera_trauma(0.22)
+	if light != null and is_instance_valid(light):
+		light.energy = 2.6
+	fx_list.append(_spawn_seal_pixels(cpos, 6, Color("#7E2D3A"), Color("#221B27"), Vector2(0, 340), 70.0, 130.0, 0.45, 3.0))
+	_sfx(&"wall_crack", 0.0, 1.35)
+	_sfx(&"seal_key", -1.0, 1.2)
+	await _wait(0.10)
+	if _stop(): return
+	## T=0.76: 2. Hitstop (70 ms) + TEK 40 ms (<= 50 ms) tam ekran fildisi flasi + 20 ms golge dususu.
+	_set_duck(true)
+	_hitstop(0.05, 0.07)
+	_flash_screen(Color("#E1D3D1", 0.65), SEAL_BREAK_FLASH_SEC)
+	await _wait_real(0.05)
+	if _stop(): return
+	_flash_screen(Color("#221B27", 0.45), SEAL_BREAK_SHADOW_SEC)
+	await _wait_real(0.02)
+	if _stop(): return
+	## T=0.83: PATLAMA & COZULUS (3 katman parcacik + 2 px sok halkasi + final_seal_broken).
+	_set_crystal_frame(5)
+	chains.frame = 4
 	_flag(&"final_seal_broken")
-	var d := 0.8 if not fast else 0.05
-	var tw := _bonds.create_tween().set_parallel(true)
-	tw.tween_property(_bonds, "modulate:a", 0.0, d)
-	tw.tween_property(_bonds, "scale", Vector2(2.2, 2.2), d)
-	await _wait(1.0)
+	_camera_zoom(0.98, 0.35)
+	_camera_trauma(0.85)
+	if light != null and is_instance_valid(light):
+		light.energy = 3.2
+		var ltw := light.create_tween()
+		ltw.tween_property(light, "energy", 0.0, 0.62 if not fast else 0.04)
+	fx_list.append(_spawn_crystal_shards(cpos))
+	fx_list.append(_spawn_seal_pixels(cpos, 12, Color("#221B27"), Color("#521D29"), Vector2(0, 360), 140.0, 220.0, 0.65, 3.0))
+	fx_list.append(_spawn_seal_pixels(cpos, 32, Color("#E1D3D1"), Color("#AB98A9"), Vector2(0, -35), 24.0, 72.0, 1.2, 2.0))
+	var ring := ShockRing.new()
+	ring.name = "SealShockRing"
+	ring.z_index = 7
+	ring.duration = 0.26 if not fast else 0.04
+	_spawn(ring)
+	ring.global_position = cpos
+	fx_list.append(ring)
+	_sfx(&"wall_break", 0.0, 0.85)
+	await _wait(0.06)
+	if _stop(): return
+	## T=0.89: can akoru.
+	_sfx(&"seal_open", 1.0)
+	await _wait(0.06)
+	if _stop(): return
+	## T=0.95: parcalar dagilir, son zincir kiymiklari.
+	_set_crystal_frame(6)
+	chains.frame = 5
+	await _wait(0.15)
+	if _stop(): return
+	## T=1.10: kalici kirik taban (f7).
+	_set_crystal_frame(7)
+	if _bonds != null and is_instance_valid(_bonds):
+		_bonds.visible = false
+	await _wait(0.08)
+	if _stop(): return
+	_sfx(&"seal_key", -10.0, 0.7)
+	await _wait(0.27)
+	if _stop(): return
+	_set_duck(false)
+	_camera_reset_zoom()
+	await _wait(0.40)
+	if _stop(): return
+	last_run["seal_break_fx"] = true
+	last_run["seal_break_flash_ms"] = int(round(SEAL_BREAK_FLASH_SEC * 1000.0))
+	last_run["crystal_final_frame"] = _crystal.get_break_frame() if (_crystal != null and _crystal.has_method("get_break_frame")) else 7
+	for n in fx_list:
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.queue_free()
+	if _bonds != null and is_instance_valid(_bonds):
+		_bonds.queue_free()
+	_bonds = null
 	_stop()
+
+
+func _set_crystal_frame(idx: int) -> void:
+	if _crystal != null and is_instance_valid(_crystal) and _crystal.has_method("set_break_frame"):
+		_crystal.set_break_frame(idx)
+
+
+func _pulse_crystal_local() -> void:
+	if _crystal == null or not is_instance_valid(_crystal) or not GameSettings.shake_enabled():
+		return
+	var spr := _crystal.get_node_or_null("Sprite2D") as CanvasItem
+	if spr == null:
+		return
+	spr.modulate = Color(1.3, 1.25, 1.2, 1.0)
+	var tw := spr.create_tween()
+	tw.tween_property(spr, "modulate", Color.WHITE, 0.04 if not fast else 0.01)
+
+
+func _make_seal_light(pos: Vector2) -> PointLight2D:
+	var light := PointLight2D.new()
+	light.name = "SealBreakLight"
+	light.color = Color("#7E2D3A")
+	light.energy = 0.9
+	light.texture_scale = 1.8
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	light.texture = gt
+	_spawn(light)
+	light.global_position = pos
+	return light
+
+
+func _spawn_crystal_shards(pos: Vector2) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.name = "SealCrystalShards"
+	p.z_index = 7
+	p.texture = load(CRYSTAL_SHARDS_PATH)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mat := CanvasItemMaterial.new()
+	mat.particles_animation = true
+	mat.particles_anim_h_frames = 4
+	mat.particles_anim_v_frames = 1
+	mat.particles_anim_loop = false
+	p.material = mat
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	p.amount = 20
+	p.lifetime = 0.85 if not fast else 0.08
+	p.direction = Vector2(0, -1)
+	p.spread = 115.0
+	p.gravity = Vector2(0, 380)
+	p.initial_velocity_min = 110.0
+	p.initial_velocity_max = 260.0
+	p.angular_velocity_min = -240.0
+	p.angular_velocity_max = 240.0
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 1.0
+	_spawn(p)
+	p.global_position = pos
+	return p
+
+
+func _spawn_seal_pixels(pos: Vector2, count: int, col_a: Color, col_b: Color, grav: Vector2, vel_min: float, vel_max: float, life: float, px_size: float) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.z_index = 7
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	p.amount = count
+	p.lifetime = life if not fast else minf(life, 0.08)
+	p.direction = Vector2(0, -1)
+	p.spread = 180.0
+	p.gravity = grav
+	p.initial_velocity_min = vel_min
+	p.initial_velocity_max = vel_max
+	p.scale_amount_min = px_size
+	p.scale_amount_max = px_size
+	var grad := Gradient.new()
+	grad.set_color(0, col_a)
+	grad.set_color(1, col_b)
+	p.color_initial_ramp = grad
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_spawn(p)
+	p.global_position = pos
+	return p
+
+
+func _sfx(id: StringName, db: float = 0.0, pitch: float = -1.0) -> void:
+	var am := _tree.root.get_node_or_null("AudioManager") if _tree != null else null
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx(id, db, pitch)
+
+
+func _set_duck(active: bool) -> void:
+	var am := _tree.root.get_node_or_null("AudioManager") if _tree != null else null
+	if am != null and am.has_method("set_cinematic_duck"):
+		am.set_cinematic_duck(active)
+
+
+func _hitstop(scale: float, sec: float) -> void:
+	if fast:
+		return
+	var dm := _tree.root.get_node_or_null("DeathManager") if _tree != null else null
+	if dm != null and dm.has_method("hold_time_scale"):
+		dm.hold_time_scale(scale, sec)
+
+
+func _camera_zoom(amount: float, hold: float = 0.0) -> void:
+	var cam := _tree.get_first_node_in_group("follow_camera") if _tree != null else null
+	if cam != null and cam.has_method("zoom_to"):
+		cam.zoom_to(amount, hold)
+
+
+func _camera_reset_zoom() -> void:
+	var cam := _tree.get_first_node_in_group("follow_camera") if _tree != null else null
+	if cam != null and cam.has_method("reset_zoom"):
+		cam.reset_zoom()
 
 
 func _exit_door_opens() -> void:
@@ -496,6 +856,10 @@ func _domain_screens() -> void:
 func _shard_pull() -> void:
 	if _stop(): return
 	_stage(&"shard_pull")
+	if not fast:
+		await _shard_pull_cinematic()
+		return
+	## Hızlı yol (denetimler): sinematik yerine sprite + parıltı.
 	var chest := (_player.global_position if _player != null else Vector2(480, 280)) + Vector2(0, -28)
 	var red := _make_glow(Color(1.0, 0.1, 0.12, 1.0), 26.0)
 	red.modulate.a = 0.0
@@ -532,6 +896,33 @@ func _shard_pull() -> void:
 	await _wait(0.8)
 	if _stop(): return
 	red.queue_free()
+
+
+## Tam hızlı yol: X uzanır, A6 sinematiği oynar, perde kapalıyken Noroi diz çökmüş poza geçer.
+func _shard_pull_cinematic() -> void:
+	if _x != null and _x.has_method("play_reach"):
+		_x.play_reach()
+		last_run["x_reach"] = true
+	last_run["x_target_offset"] = _x_hand_target() - _x.global_position if _x != null else Vector2.ZERO
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.visible = false
+	await CinematicOverlay.play_clip(_tree, "fin02b_shard_pull",
+		"res://assets/cinematics/fin02b_shard_pull.ogv", "res://assets/cinematics/fin02b_shard_pull.png", [], [
+			{"at": 0.3, "id": &"seal_key", "db": -4.0},
+			{"at": 3.1, "id": &"keeper_charge", "db": -4.0},
+			{"at": 7.2, "id": &"wall_crack", "db": -2.0},
+			{"at": 7.4, "id": &"hurt", "db": -4.0},
+			{"at": 10.0, "id": &"land", "db": -2.0},
+			{"at": 10.5, "id": &"seal_key", "db": -6.0},
+		])
+	if _stop(): return
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.visible = true
+	last_run["shard_pull_cinematic"] = true
+	## Noroi diz çöker: iniş çömelme pozu (land f1) tutulur — sprite ezilmez.
+	if _player != null and is_instance_valid(_player) and _player.has_method("hold_pose"):
+		_player.hold_pose(&"land", 1)
+		last_run["kneel_pose"] = true
 
 
 ## X'in uzanan elinin hemen önü (x_sheet "reach" son karesi: el ≈ (+37, -68), sağa bakar).
@@ -799,9 +1190,23 @@ func _build_overlay() -> void:
 
 
 func _flash_screen(c: Color, d: float) -> void:
+	if not GameSettings.shake_enabled():
+		return
+	if _flash == null or not is_instance_valid(_flash):
+		return
+	if _flash_tw != null and _flash_tw.is_valid():
+		_flash_tw.kill()
 	_flash.color = c
-	var tw := _flash.create_tween()
-	tw.tween_property(_flash, "color:a", 0.0, d if not fast else 0.02)
+	_flash_tw = _flash.create_tween()
+	_flash_tw.set_ignore_time_scale(true)
+	_flash_tw.tween_property(_flash, "color:a", 0.0, d if not fast else minf(d, 0.02))
+
+
+func _wait_real(sec: float) -> void:
+	var left := sec if not fast else minf(sec, 0.02)
+	if left <= 0.0 or _skip_waits or _aborted():
+		return
+	await _tree.create_timer(left, true, false, true).timeout
 
 
 func _camera_trauma(v: float) -> void:
@@ -841,9 +1246,33 @@ class SkipListener extends Node:
 	var on_skip: Callable
 
 	func _input(event: InputEvent) -> void:
+		if CinematicOverlay.is_playing():
+			return
 		if event.is_action_pressed("ui_cancel") and on_skip.is_valid():
 			on_skip.call()
 			get_viewport().set_input_as_handled() ## Esc duraklatma menüsünü de açmasın
+
+
+## Keskin 2 px piksel şok halkası (blur/anti-alias yok).
+class ShockRing extends Node2D:
+	var duration: float = 0.26
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var k := clampf(_t / maxf(duration, 0.001), 0.0, 1.0)
+		var r := lerpf(14.0, 112.0, k)
+		var col := Color("#E1D3D1").lerp(Color("#AB98A9"), k)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, col, 2.0, false)
 
 
 ## Zaman beklemesi; final daha önce tam izlendiyse ui_cancel ile hızlanır, ilk izleme atlanamaz.

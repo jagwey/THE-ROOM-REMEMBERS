@@ -24,7 +24,9 @@ func check(ok: bool, label: String, detail: Variant = "") -> void:
 func _check_lines_in_order() -> void:
 	var expected: Array = [
 		["Shilda", "Ellerim…"], ["Noroi", "Shilda?"],
-		["Shilda", "Sanırım… sonunda bitti."], ["Noroi", "Gidelim."],
+		["Shilda", "Bağ koptu… ellerim ısınıyor, kalbim atıyor."],
+		["Shilda", "Yeniden insanım, Noroi. Altmış sekiz yıl sonra… bitti."],
+		["Noroi", "Gidelim."],
 		[UNKNOWN, "Demek sonunda başardınız."], ["Shilda", "Bu ses…"],
 		["Shilda", "Kurucu…?"], ["X", "Merhaba, Shilda."], ["X", "Biliyorum."],
 		["X", "Her şeyi kaydettim."], ["Noroi", "Bizi burada bıraktın."],
@@ -35,7 +37,9 @@ func _check_lines_in_order() -> void:
 		["Shilda", "Noroi!"], ["X", "İhtiyacım olan şeyi aldım."],
 		["X", "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin."],
 		["X", "Çünkü henüz işiniz bitmemişti."],
-		["Shilda", "Noroi… beni duyuyor musun?"], ["Shilda", "Bu kez yanında yürüyorum."]]
+		["Shilda", "Noroi… beni duyuyor musun? Oda çöküyor!"],
+		["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, adın aklımda."],
+		["Shilda", "Bu kez yanında yürüyorum."]]
 	var at := 0
 	var missing: Array = []
 	var shilda_tag := "Shilda" if root.get_node("GameState").is_shilda_named() else "???"
@@ -126,8 +130,13 @@ func _run() -> void:
 	check(r.get("flag_order", []) == ["final_seal_broken", "x_revealed", "game_completed"], "flag order", r.get("flag_order"))
 	_check_lines_in_order()
 	check(bool(r.get("human", false)), "Shilda human form shown")
+	check(bool(r.get("human_idle", false)), "Shilda human_idle anim active")
 	check(bool(r.get("x_seen", false)), "X appeared")
 	check(int(r.get("domains", 0)) == 4, "4 domain screens", r.get("domains"))
+	check(bool(r.get("x_reach", false)) and bool(r.get("kneel_pose", false)), "shard pull: X reach + Noroi kneel pose")
+	check(not r.has("shard_pull_cinematic"), "shard pull: fast run keeps sprite path (no cinematic)")
+	check(bool(r.get("escaped_gate", false)), "escape_through_gate completed")
+	check(CinematicOverlay.has_seen(self, "cs06_new_horizon"), "cs06_new_horizon played & marked seen")
 	check(bool(r.get("end_label", false)), "BÖLÜM I SONU label")
 	check(bool(r.get("part_label", false)), "THE ROOM REMEMBERS label")
 	check(bool(r.get("part_two_teaser", false)), "Bölüm II teaser shown")
@@ -175,3 +184,9 @@ func _check_canon_final() -> void:
 	check(watched_count == 1, "canon final: 'bırakmadım, izledim' appears exactly once", watched_count)
 	check(src.contains("Hepsini getirdin.") and not src.contains("Hepsini getirmedin.") and src.contains("kapı aralık"), "canon final (Paket B): _souls_verdict neutral, no 'Hepsini getirmedin' blame")
 	check(not src.to_lower().contains("geri dönemezsin"), "canon final: K-18 no absolute 'geri dönemezsin'")
+	check(src.contains("Bağ koptu… ellerim ısınıyor, kalbim atıyor.") and src.contains("Yeniden insanım, Noroi."), "canon final: unmistakable human-form reaction")
+	check(src.contains("Kitaba bakmama gerek yok."), "canon final: Unutulanların Kitabı payoff line")
+	check(src.contains("CinematicOverlay.play_clip(_tree, \"fin02b_shard_pull\""), "canon final: fin02b_shard_pull cinematic hook")
+	for ext in ["ogv", "png"]:
+		check(ResourceLoader.exists("res://assets/cinematics/fin02b_shard_pull." + ext), "fin02b_shard_pull." + ext + " present")
+	check(src.contains("_escape_through_gate") and src.contains("cs06_new_horizon") and src.contains("cs06_new_horizon_apart"), "canon final: escape_through_gate + cs06_new_horizon hooks")

@@ -688,8 +688,8 @@ func _run_tier_4_scenarios() -> void:
 		var reg_cp: Vector2 = (root.get_node("RoomManager")._rooms[&"awakening_passage"]["checkpoint"]) as Vector2
 		var cp := passage.to_global(reg_cp) ## respawn the registered (runtime) checkpoint, not the scene export
 		var clearance := cp.distance_to(rift.global_position) - radius
-		var spr := rift.get_node_or_null("Sprite2D") as CanvasItem
-		var sprite_hidden := spr != null and not spr.visible
+		var spr := rift.get_node_or_null("Sprite2D") as Sprite2D
+		var sprite_visual_ok := spr != null and spr.visible and spr.texture != null and spr.texture.resource_path == "res://assets/props/memory_rift_ring.png"
 		var shape := rift.get_node_or_null("CollisionShape2D") as CollisionShape2D
 		var rect_off := shape != null and shape.disabled
 		rift.call("set_ring_phase", PI)
@@ -705,7 +705,7 @@ func _run_tier_4_scenarios() -> void:
 		var cp_safe: bool = not rift.call("blocks_point", cp)
 		var drop_clear := drop.global_position.distance_to(rift.global_position) > radius + 8.0 and absf(drop.global_position.y - floor_top) <= 8.0 and drop.global_position.x + 16.0 < ledge_left
 		var landing_clear := ledge_left >= rift.global_position.x + radius + 16.0
-		ledge_ok = (not ledge_shape.one_way_collision) and ledge_body.collision_layer == 1 and above_floor <= jump_h and above_floor > 16.0 and radius > hole and hole >= 24.0 and gap >= 100.0 and spin > 0.2 and spin <= 0.8 and grace >= 1.0 and clearance >= 96.0 and sprite_hidden and rect_off and enter_clear and exit_clear and hole_clear and outside_clear and band_blocked and hole_open and rim_open and cp_safe and drop_clear and landing_clear
+		ledge_ok = (not ledge_shape.one_way_collision) and ledge_body.collision_layer == 1 and above_floor <= jump_h and above_floor > 16.0 and radius > hole and hole >= 24.0 and gap >= 100.0 and spin > 0.2 and spin <= 0.8 and grace >= 1.0 and clearance >= 96.0 and sprite_visual_ok and rect_off and enter_clear and exit_clear and hole_clear and outside_clear and band_blocked and hole_open and rim_open and cp_safe and drop_clear and landing_clear
 		ledge_detail = "jump=%.1f block=%.1f hole=%.1f gap=%.0f spin=%.2f clear=%.1f enter=%s exit=%s" % [jump_h, above_floor, hole, gap, spin, clearance, enter_clear, exit_clear]
 	record_check(4, 6, "T4-05 Passage block is jumpable and thorn ring has a safe gap", ledge_ok, ledge_detail)
 

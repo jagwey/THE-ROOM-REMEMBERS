@@ -5,7 +5,7 @@ extends SceneTree
 ##    0 sınır dışı koordinat, 0 haksız ölüm, emekli ceset→iz (MAX_CORPSES=3), 0 s_diary çift sayım.
 ## 3) test_travel_and_uigate_reset_races: UiGate çoklu kaynak + reset_all_runtime_state(), fast_travel /
 ##    _run_door_travel ortasında new_game() / death_started → 0 oda kaçırma, 0 CallbackTweener hatası.
-## 4) test_core_defense_and_final_teardown: CoreDefense._chain_ending iptal/ölüm/ele geçirme koruması,
+## 4) test_core_defense_and_final_teardown: CoreDefense dalga sonu → son dokunuş, iptal/ele geçirme koruması,
 ##    FinalSequence sahne teardown / abort_active() 0 crash + 0 leak, apart/together metinleri + Shilda ayrılışı.
 ## 5) test_ghost_ui_and_timeline_spoilers: Yeni oyunda Zaman Çizelgesi 0 spoiler, Mühür ?-?-? / Kayıtlar 0/8 yok,
 ##    memory_shrine preload 0, 31 oda tamamlanınca 6/6 bölge mührü + prep_status(weight=true, code=true),
@@ -399,7 +399,7 @@ func test_travel_and_uigate_reset_races() -> void:
 
 
 ## ---------------------------------------------------------------------------
-## Gate 4: CoreDefense._chain_ending iptal + FinalSequence teardown + apart/together
+## Gate 4: CoreDefense dalga sonu iptali + FinalSequence teardown + apart/together
 ## ---------------------------------------------------------------------------
 func test_core_defense_and_final_teardown() -> void:
 	_begin_gate("test_core_defense_and_final_teardown")
@@ -417,18 +417,27 @@ func test_core_defense_and_final_teardown() -> void:
 	await _wait(0.25)
 	dm.clear()
 
-	## 4a) CoreDefense._chain_ending diyalog iptalinde (dialogue_finished(false)) final başlatmaz.
+	## 4a) v1.23: dalga bitince final kendiliğinden başlamaz; bitiş satırı iptal edilse de
+	## (dialogue_finished(false)) kristal son dokunuşa hazır kalır (softlock yok).
 	var core_root := _room_root(&"core")
 	var defense: Node = core_root.find_child("CoreDefense", true, false) if core_root else null
 	check(defense != null, "CoreDefense node found in core room")
 	if defense != null:
-		dm.say("Shilda", "Test bitiş satırı.")
-		defense.call("_chain_ending")
+		var crystal: Node = get_first_node_in_group("core_crystal")
+		defense.start()
 		await process_frame
+		defense.debug_clear_wave()
+		check(defense.is_collecting() and not crystal.is_ready_for_final(), "souls are collected before the last touch opens")
+		for i in 400:
+			await process_frame
+			if dm.is_open:
+				break
+		check(dm.is_open, "CoreDefense speaks its finish line after souls are collected")
 		dm.clear() ## dialogue_finished(false) yayar
 		await _wait(0.2)
 		check(em.current == em.Ending.NONE and not bool(fs_script.get("is_running")),
-			"CoreDefense._chain_ending does not trigger final when dialogue is aborted")
+			"CoreDefense does not trigger final when dialogue is aborted")
+		check(crystal.is_ready_for_final(), "crystal stays ready after the aborted line")
 
 		## Ele geçirme sırasında da final başlatmaz.
 		curse.possessing = true

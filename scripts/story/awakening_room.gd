@@ -3,6 +3,8 @@ extends "res://scripts/world/room_atmosphere.gd"
 ## Dalga 2A: canlı oyuncu ceset plakasına basınca tek satırlık yön ipucu (oda ziyareti başına bir kez).
 
 const PLATE_HINT := "İnince sürgü geri düşüyor. Plakada benim yerime bir beden kalmalı."
+const PLATE_HINT_AGAIN := "Plaka boş. Üstünde bir beden kalmalı."
+const PLATE_HINT_KEY := "awakening_plate_hint_seen"
 const PLATE_PUZZLE := &"awakening_corpse_plate"
 
 var _plate_hint_shown := false
@@ -31,4 +33,9 @@ func _on_plate_body_entered(body: Node) -> void:
 	if DialogueManager.is_open:
 		return
 	_plate_hint_shown = true
+	## Uzun açıklama kayıt boyunca bir kez; sonraki girişlerde kısa hatırlatma.
+	if bool(GameState.player_progress_knowledge.get(PLATE_HINT_KEY, false)):
+		DialogueManager.say("Noroi", PLATE_HINT_AGAIN)
+		return
+	GameState.player_progress_knowledge[PLATE_HINT_KEY] = true
 	DialogueManager.say("Noroi", PLATE_HINT)

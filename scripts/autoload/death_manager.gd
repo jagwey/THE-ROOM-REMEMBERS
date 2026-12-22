@@ -20,6 +20,12 @@ const REBIRTH_SPAWN := &"rebirth_bed"
 const REBIRTH_BED := Vector2(120, 280)
 
 const LOOP_HELPER_DEATHS := 3
+const MOURNING_READ_CPS := 13.0
+const MOURNING_READ_BASE := 0.5
+const TOAST_MEMORY_EROSION := "Anıların kenarları silikleşiyor…"
+const TOAST_MEMORY_BOOK_RESTORE := "Unutulanların Kitabı anıları geri getirdi"
+var _mourning_hint_active := false
+var _erosion_toast_shown_in_loop := false
 var is_dying: bool = false
 var loop_room: StringName = &""
 var loop_deaths: int = 0
@@ -57,6 +63,7 @@ func reset_death_loop() -> void:
 	loop_room = &""
 	loop_deaths = 0
 	_loop_helper_sent = false
+	_erosion_toast_shown_in_loop = false
 
 
 func _note_loop_death() -> void:
@@ -65,6 +72,7 @@ func _note_loop_death() -> void:
 		loop_room = room
 		loop_deaths = 0
 		_loop_helper_sent = false
+		_erosion_toast_shown_in_loop = false
 	loop_deaths += 1
 
 
@@ -101,6 +109,7 @@ func _exit_tree() -> void:
 func reset_state() -> void:
 	reset_death_loop()
 	_gen += 1
+	_mourning_hint_active = false
 	_death_waiting_cinematic = false
 	is_dying = false
 	phase = Phase.ALIVE
@@ -152,6 +161,9 @@ func request_death(reason: StringName = &"unknown", full_reset: bool = false) ->
 	## Önceki hitstop, ölüm ağır çekiminin üstünde asılı kalmasın.
 	release_time_scale()
 	is_dying = true
+	## Açık diyalog Shilda'nın ölüm fısıltısını bastırmasın.
+	if DialogueManager.is_open:
+		DialogueManager.clear()
 	var gen := _gen
 	_set_phase(Phase.DYING)
 	cinematic = not bool(GameState.player_progress_knowledge.get("first_death_seen", false))
@@ -337,32 +349,63 @@ func _d(sec: float) -> float:
 	return 0.02 if _fast_mode() else sec
 
 
-## Ölüm sahnesi diyaloğu: dokunuşla geçilir; geçilmezse sayfa kendiliğinden ilerler,
-## süre dolunca kapanır. Ölüm akışı hiçbir diyalogda kilitlenmez.
-func wait_dialogue(max_sec: float = 7.0, auto_advance_sec: float = 2.4) -> void:
+func _mourning_read_time(text: String) -> float:
+	return MOURNING_READ_BASE + float(text.length()) / MOURNING_READ_CPS
+
+
+## Tekrarlanan ölümde Shilda'nın baş üstü fısıltısı kısa ve dokunarak geçilebilir.
+func wait_mourning_hint(text: String) -> void:
+	var gen := _gen
+	_mourning_hint_active = true
+	# Leave a rendered frame for the fully opaque hint before counting reading time.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var deadline := Time.get_ticks_msec() + roundi(1000.0 * _d(_mourning_read_time(text)))
+	while gen == _gen and _mourning_hint_active and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if gen == _gen:
+		_mourning_hint_active = false
+
+
+func _input(event: InputEvent) -> void:
+	if not _mourning_hint_active or not is_dying or DialogueManager.is_open:
+		return
+	var touch: bool = event is InputEventScreenTouch and event.pressed and not event.canceled
+	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+		and event.device != InputEvent.DEVICE_ID_EMULATION
+	if touch or click:
+		_mourning_hint_active = false
+		get_viewport().set_input_as_handled()
+
+
+## İlk ölümde tam sayfa göründükten sonra okuma süresi başlar.
+func wait_dialogue() -> void:
 	if _fast_mode():
 		await get_tree().create_timer(0.1).timeout
 		if DialogueManager.is_open:
 			DialogueManager.clear()
 		return
-	var total := 0.0
+	var gen := _gen
+	var dialogue_gen := DialogueManager.generation
+	var deadline := Time.get_ticks_msec() + 15000
 	var idle := 0.0
 	var last_text := ""
-	while DialogueManager.is_open and total < max_sec:
+	while DialogueManager.is_open and DialogueManager.generation == dialogue_gen and gen == _gen:
 		await get_tree().process_frame
-		var dt := get_process_delta_time()
-		total += dt
+		if gen != _gen or DialogueManager.generation != dialogue_gen or not DialogueManager.is_open:
+			return
+		if Time.get_ticks_msec() >= deadline:
+			DialogueManager.clear()
+			return
 		var t := DialogueManager.visible_page_text()
 		if t != last_text or DialogueManager.is_typing():
 			last_text = t
 			idle = 0.0
 		else:
-			idle += dt
-			if idle >= auto_advance_sec:
+			idle += get_process_delta_time()
+			if idle >= _mourning_read_time(t):
 				idle = 0.0
 				DialogueManager.advance()
-	if DialogueManager.is_open:
-		DialogueManager.clear()
 
 
 func knowledge_note_after_death(reason: StringName) -> void:
@@ -579,10 +622,10 @@ func _respawn(gen: int) -> void:
 		return
 
 	DialogueManager.clear()
-	## Karakter unutkanlığı — ilk ölümde tam, sonra sessiz (hızlı döngü).
+	## İlk ölüm tepkisi — ilk ölümde tam, sonra sessiz (hızlı döngü).
 	if cinematic:
-		DialogueManager.say("Noroi", "Neredeyim?")
-		DialogueManager.say("Noroi", "Bir şeyi unuttum.")
+		DialogueManager.say("Noroi", "Öldüm… ama geri geldim.")
+		DialogueManager.say("Noroi", "Bedenim hâlâ orada duruyor.")
 		if _fast_mode():
 			await get_tree().create_timer(0.05).timeout
 			if gen != _gen:
@@ -606,6 +649,22 @@ func _respawn(gen: int) -> void:
 	_set_phase(Phase.ALIVE)
 	release_time_scale()
 	rebirth_completed.emit()
+	_notify_respawn_memory()
 	if loop_deaths >= LOOP_HELPER_DEATHS and not _loop_helper_sent and loop_room == active_room:
 		_loop_helper_sent = true
 		death_loop_helper.emit(active_room)
+
+
+## K-09 v2: ODA 13 öncesi ilk olmayan dönüşlerde hafif hafıza aşınması; kitap sonrası sayfalar anıları geri getirir.
+func _notify_respawn_memory() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud == null:
+		return
+	if GameState.has_story_flag(&"memory_book_taken"):
+		if hud.has_method("flash_memory_book"):
+			hud.flash_memory_book(TOAST_MEMORY_BOOK_RESTORE)
+		return
+	if not cinematic and not _erosion_toast_shown_in_loop:
+		_erosion_toast_shown_in_loop = true
+		if hud.has_method("queue_toast"):
+			hud.queue_toast(TOAST_MEMORY_EROSION, 1.8)

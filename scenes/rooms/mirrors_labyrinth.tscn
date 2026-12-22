@@ -27,7 +27,7 @@ checkpoint = Vector2(150, 288)
 default_spawn = Vector2(150, 288)
 doors = [{"x": 40.0, "to": "mirrors_unbroken", "spawn": "from_mirrors_labyrinth", "label_dy": -10.0}, {"x": 1240.0, "to": "mirrors_shrine", "spawn": "from_mirrors_labyrinth", "req": "mirrors_labyrinth_crossed", "msg": "Karşıya geçmeden bu kapı açılmaz.", "title": "Ayna Tapınağı", "mark": true, "label_dy": -74.0}]
 mirror_line = 182.0
-invisible_platforms = PackedVector3Array(290.0, 250.0, 110.0, 430.0, 214.0, 100.0, 560.0, 250.0, 100.0, 700.0, 214.0, 110.0, 810.0, 250.0, 90.0)
+invisible_platforms = PackedVector3Array(290.0, 250.0, 110.0, 430.0, 214.0, 100.0, 700.0, 214.0, 110.0)
 platforms = PackedVector3Array(540.0, 250.0, 140.0, 810.0, 270.0, 100.0)
 false_reflections = PackedVector3Array(640.0, 188.0, 64.0)
 floor_gaps = PackedVector2Array(300.0, 1080.0)
@@ -81,6 +81,7 @@ lore_id = &"labyrinth_hint"
 texture_path = "res://assets/layers/mirror.png"
 sprite_scale = 0.3
 lines = PackedStringArray("Noroi|Önümde boşluk var. Basılacak taşlar tavandaki aynada görünüyor.", "Noroi|Mavi görünen taşlar sağlam. Soluk kırmızı olanı sahte.", "Shilda|Önümüzde tapınak var. Oradan geçmeden çekirdeğe inemezsin.")
+repeat_line = "Noroi|Taşlar tavandaki aynada. Mavi olan sağlam, soluk kırmızı sahte."
 
 [node name="Crossed" type="Area2D" parent="Interactive"]
 position = Vector2(1100.0, 288.0)
@@ -95,9 +96,10 @@ requires_puzzle = &"mirrors_labyrinth_crossed"
 locked_lines = PackedStringArray("Noroi|Cam parçası karşı tarafta kalıyor. Önce oraya geçmem gerek.")
 texture_path = "res://assets/layers/mirror_shards.png"
 sprite_scale = 0.35
-lines = PackedStringArray("Noroi|Kırık camdaki yüz benim ama çok daha yaşlı. Gerçekten bu kadar yıl mı geçti?", "Noroi|Kenarına bir satır kazınmış. O gecenin kaydı tapınağın ötesindeki odadaymış.")
+lines = PackedStringArray("Noroi|Kırık camda kendi yüzüm var. Gözlerim yorgun, sanki bu yolu defalarca yürümüşüm.", "Noroi|Kenarına bir satır kazınmış. O gecenin kaydı tapınağın ötesindeki odadaymış.")
+repeat_line = "Noroi|Kenarındaki yazı aynı: o gecenin kaydı tapınağın ötesinde."
 evidence_title = "Kırık Aynadaki Yüz"
-evidence_body = "Kırık aynada kendi yüzümü çok daha yaşlı gördüm. Burada zaman dışarıdaki gibi işlemiyor."
+evidence_body = "Kırık camda kendi yüzümü gördüm, gözlerim yorgundu. Kenarında yazıyor: o gecenin kaydı tapınağın ötesindeki odada."
 evidence_section = "izler"
 
 [node name="BridgeThorn" type="Area2D" parent="Interactive"]
@@ -108,6 +110,7 @@ anchor_y = 288.0
 hold_corpse = true
 hold_id = &"mirrors_labyrinth_bridge"
 bridge_plank_width = 80.0
+surface_y = 270.0
 puzzle_hint = &"mirrors_labyrinth_crossed"
 body_line = "Boşluk geniş. Bedenim kristalde kalırsa köprü olur."
 solved_line = "Kristal söndü. Artık üstünden geçebilirim."

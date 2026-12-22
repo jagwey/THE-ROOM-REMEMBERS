@@ -397,7 +397,11 @@ func on_interact(by: Node) -> void:
 		elif String(required_puzzle).begins_with("soul_seal"):
 			var has_slash := bool(GameState.player_progress_knowledge.get("ability_soul_slash", false))
 			if has_slash:
-				msg = "Mor mühür. Ruh Kesimi'ni kullan (%s)." % MobileInputManager.control_name(&"skill")
+				msg = "Mor mühür. Kılıç işlemiyor; Ruh Kesimi gerek."
+				## Tuş bilgisi karakterin ağzından değil, HUD'dan verilir.
+				var skill_hud := get_tree().get_first_node_in_group("hud")
+				if skill_hud and skill_hud.has_method("queue_toast"):
+					skill_hud.queue_toast("Ruh Kesimi: %s" % MobileInputManager.control_name(&"skill"))
 			elif idx % 2 == 0:
 				msg = "Mor mühür kılıçla açılmıyor. Ruhumla kesmeyi henüz bilmiyorum."
 			else:

@@ -142,6 +142,8 @@ func _open_page(section: String) -> void:
 	GameState.player_progress_knowledge["journal_unlocked"] = true
 	if not visible:
 		show()
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"ui_open", -6.0)
 		UiTheme.animate_open($BookRoot)
 	UiGate.set_journal(true)
 	_show_section(section)
@@ -152,6 +154,8 @@ func close_journal() -> void:
 	if not visible:
 		return
 	visible = false
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"ui_close", -6.0)
 	UiGate.set_journal(false)
 	MobileInputManager.clear_held_inputs()
 	closed.emit()
@@ -197,7 +201,7 @@ func _show_section(section: String) -> void:
 	if is_map:
 		map_view.refresh()
 		return
-	list_title.text = "Günlük"
+	list_title.text = "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Günlük"
 	list_title.add_theme_font_size_override("font_size", UiTheme.SPEAKER)
 	_entries = _build_unified_entries()
 	_rebuild_list()
@@ -475,7 +479,11 @@ func _on_entry_selected(index: int) -> void:
 		_hint_next_btn.visible = is_hint
 		if is_hint:
 			var tier := clampi(int(n.get("tier", 1)), 1, 3)
-			if tier <= 1:
+			if tier < 3 and tier >= GameSettings.max_hint_tier():
+				## Ayardaki ipucu seviyesi sonraki kademeyi kapatıyor: sessizce hiçbir şey yapmayan etkin düğme olmasın.
+				_hint_next_btn.text = "Ayarlarda İpucu: %s (%d/3)" % [GameSettings.HINT_LEVEL_NAMES[GameSettings.max_hint_tier() - 1], tier]
+				_hint_next_btn.disabled = true
+			elif tier <= 1:
 				_hint_next_btn.text = "Sonraki İpucu (1/3 → 2/3)"
 				_hint_next_btn.disabled = false
 			elif tier == 2:
@@ -533,7 +541,10 @@ func _append_world_traces(notes: Array) -> void:
 				"body": "Önceki düşüşten kalan iz. Hâlâ yerinde duruyor.",
 			})
 	## Parçalanmış Ruhlar: oda başına durum (toplam + oda satırları).
-	if SoulManager.collected_count() > 0 or SoulManager.total_count() > 0:
+	## Kütüphane görülmeden ya da ilk ruh alınmadan liste açılmaz (oda/ruh spoilerı).
+	var rooms_seen: Array = GameState.player_progress_knowledge.get("rooms_visited", [])
+	var souls_known: bool = SoulManager.collected_count() > 0 or rooms_seen.has("library_hall")
+	if souls_known and SoulManager.total_count() > 0:
 		notes.append({
 			"title": "Parçalanmış Ruhlar %d/%d" % [SoulManager.collected_count(), SoulManager.total_count()],
 			"body": "\n".join(SoulManager.journal_lines()),

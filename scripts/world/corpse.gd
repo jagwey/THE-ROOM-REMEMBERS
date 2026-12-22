@@ -69,6 +69,10 @@ func setup_from_data(data: Dictionary) -> void:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		## Ayak hizası: body_echo dokusu zemine oturur (−20 havada asılı duruyordu).
 		sprite.offset = Vector2(0, -15)
+		sprite.visible = not _is_bridge_plank_held()
+	## Köprüye yerleşmiş beden kalasla çizilir; arkasındaki yuvarlak hale Noroi'yi bastırıyordu.
+	## Dokunma alanı ve etiket InteractGlow'da aynen kalır.
+	set_meta(&"suppress_halo", _is_bridge_plank_held())
 	if flower:
 		flower.texture = load("res://assets/props/red_flower.png")
 		flower.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -100,7 +104,7 @@ func _on_collapse_phase_changed(p: int) -> void:
 	if dm.phase_changed.is_connected(_on_collapse_phase_changed):
 		dm.phase_changed.disconnect(_on_collapse_phase_changed)
 	if sprite:
-		sprite.visible = true
+		sprite.visible = not _is_bridge_plank_held()
 
 
 func refresh_flower() -> void:
@@ -121,7 +125,7 @@ func on_interact(by: Node) -> void:
 	if not bool(GameState.player_progress_knowledge.get("first_corpse_line_seen", false)):
 		GameState.player_progress_knowledge["first_corpse_line_seen"] = true
 		DialogueManager.say("Noroi", "Bu benim kıyafetim.")
-		DialogueManager.say("Noroi", "Bunu kim bıraktı?")
+		DialogueManager.say("Noroi", "Demek bedenim gerçekten burada kaldı.")
 	# İlk etkileşim: Echo (oyuncu bilgisi).
 	if not _echo_done:
 		_echo_done = true
@@ -379,6 +383,21 @@ func _is_bridge_held() -> bool:
 	return false
 
 
+func _is_bridge_plank_held() -> bool:
+	if not is_anchored or _anchor_plate == &"":
+		return false
+	if is_inside_tree():
+		var matched := false
+		for t in get_tree().get_nodes_in_group("blood_thorn"):
+			if bool(t.get("hold_corpse")) and StringName(String(t.get("hold_id"))) == _anchor_plate:
+				matched = true
+				if float(t.get("bridge_plank_width")) > 0.0:
+					return true
+		if matched:
+			return false
+	return _anchor_plate == &"corpse_bridge"
+
+
 func _ground_exclude() -> Array[RID]:
 	_exclude_age += 1
 	if _exclude_age < 30 and not _exclude.is_empty():
@@ -513,11 +532,12 @@ func _push(dir: float, by_node: Node = null) -> void:
 
 
 ## Ceset kendine özgü yankı oynatır: oda + ölüm nedeni + yaşam sayısı.
-## İlk Uyanış cesedi (rift yankısı görülmemişse) 314 kodunu taşıyan yankıyı oynatır.
+## 314 kodunu taşıyan yarık yankısı yalnız yarığın olduğu odada (ODA 03) kalan bedende oynar;
+## ODA 01 bedeni onu tüketmez, sayı ODA 03'teki ses izinden de her zaman duyulur.
 func _resolve_echo_id() -> StringName:
 	var seen: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 	var room := String(_data.get("room", "awakening"))
-	if room.begins_with("awakening") and not seen.has("awakening_rift_echo"):
+	if room == "awakening_passage" and not seen.has("awakening_rift_echo"):
 		return &"awakening_rift_echo"
 	EchoManager.register_echo(String(echo_id), _build_echo_entry())
 	return echo_id
@@ -550,7 +570,7 @@ const ROOM_LINES := {
 	"awakening": "Yatağın yanındaydım; saat hâlâ tıkırdıyordu.",
 	"decay": "Sarmaşıklar bileklerime dolanmıştı.",
 	"library": "Raflar fısıldıyordu; sayfalar adımı biliyordu.",
-	"experiment": "Hücrelerin camı buğuluydu, içeride biri ağlıyordu.",
+	"experiment": "Hücrelerin camı buğuluydu, koridor sessizdi.",
 	"mirrors": "Aynadaki ben, benden önce düştü.",
 	"core": "Çekirdeğin nabzı göğsümün içindeydi.",
 }
@@ -559,14 +579,14 @@ const REASON_LINES := {
 	"hazard": "Zemin yalan söyledi. Düştüm.",
 	"curse": "Lanet damarlarımdan yükseldi; ben değildim artık.",
 	"keeper": "Silüetin pençesi vurdu ama eli titriyordu.",
-	"mercy": "Silüet fısıldadı: Uyu ve unut.",
+	"mercy": "Silüet fısıldadı: Biraz dinlen.",
 	"cloud": "Kırmızı sis nefesimi aldı.",
 	"thorn": "Kan dikeni avucumu deldi. Bilerek dokundum.",
 }
 const LIFE_LINES := [
-	"Çiçeği bırakanı hatırlamıyorum.",
+	"Çiçeği kimin bıraktığını göremedim.",
 	"Bu beden benim ama ben içinde değilim.",
-	"Yine unuttum. Ellerim yolu benden iyi biliyor.",
+	"Bedenim kaldı. Yol hâlâ aklımda.",
 	"Bir ses, bir dahaki sefere yavaş yürü, dedi.",
 ]
 

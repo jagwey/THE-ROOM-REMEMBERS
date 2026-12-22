@@ -4,6 +4,8 @@ extends Area2D
 ## İlk etkileşimde ayna keşfedilir; sonraki etkileşimlerde birleşik Günlük -> Harita & Mühürler
 ## sekmesini doğrudan açarak ziyaret edilmiş tüm odalara hızlı seyahat sağlar.
 
+const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
+
 @export var mirror_id: StringName = &""
 @export var display_name: String = ""
 
@@ -95,7 +97,10 @@ func on_interact(_by: Node) -> void:
 func _open_unified_map() -> void:
 	var journal := get_tree().get_first_node_in_group("journal_ui")
 	if journal == null:
-		DialogueManager.whisper("Noroi", "Çatlak yüzeyde yalnız kendi yansımam duruyor.")
+		if MirrorGlass.is_reflection_absent():
+			DialogueManager.whisper("Noroi", "Çatlak camda kimse görünmüyor.")
+		else:
+			DialogueManager.whisper("Noroi", "Çatlak yüzeyde yalnız kendi yansımam duruyor.")
 		return
 
 	var am := get_node_or_null("/root/AudioManager")

@@ -58,6 +58,7 @@ repeat_line = "Noroi|Dışarıda ay yok ama oda hâlâ aydınlık."
 position = Vector2(700, 288)
 script = SubResource("NightEchoScript")
 relic_id = "night_1927"
+repeat_line = "Noroi|17 Haziran 1927, 03:14. Altında X imzası."
 requires_puzzle = &"mirrors_1927_walk"
 dialogue_room = &"mirrors_1927"
 dialogue_set = &"echo"

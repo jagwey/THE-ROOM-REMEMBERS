@@ -6,11 +6,14 @@ extends Area2D
 @export var grant_world_flag: StringName = &""
 @export var title: String = "Ruh Kesimi"
 @export var texture_path: String = "res://assets/props/halo.png"
+@export var anim_sheet_path: String = ""
+@export var anim_frames: int = 1
+@export var anim_fps: float = 8.0
 @export var tint: Color = Color(0.8, 0.6, 1.0, 1.0)
 @export var lines: PackedStringArray = PackedStringArray()
 @export var tutorial: String = ""
 
-var _spr: Sprite2D
+var _spr: Node2D
 
 
 func _ready() -> void:
@@ -24,22 +27,64 @@ func _ready() -> void:
 	cs.shape = rect
 	cs.position = Vector2(0, -16)
 	add_child(cs)
-	_spr = Sprite2D.new()
-	_spr.texture = load(texture_path)
-	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_spr.modulate = tint
-	_spr.position = Vector2(0, -28)
-	_spr.scale = Vector2(0.7, 0.7)
+	var is_seal_shard := texture_path == "res://assets/props/seal.png"
+	var is_pixel_native := is_seal_shard or anim_sheet_path != "" or texture_path == "res://assets/props/slash.png"
+	var bob_lift := 9.0 if is_seal_shard else 0.0
+	if anim_sheet_path != "" and anim_frames > 1:
+		var anim_spr := AnimatedSprite2D.new()
+		anim_spr.name = "PickupAnim"
+		var sheet := load(anim_sheet_path) as Texture2D
+		var frames := SpriteFrames.new()
+		if frames.has_animation(&"default"):
+			frames.remove_animation(&"default")
+		frames.add_animation(&"idle")
+		frames.set_animation_loop(&"idle", true)
+		frames.set_animation_speed(&"idle", anim_fps)
+		if sheet != null:
+			var fw := int(sheet.get_width() / anim_frames)
+			var fh := int(sheet.get_height())
+			for i in anim_frames:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = sheet
+				atlas.region = Rect2(i * fw, 0, fw, fh)
+				atlas.filter_clip = true
+				frames.add_frame(&"idle", atlas)
+		anim_spr.sprite_frames = frames
+		anim_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		anim_spr.scale = Vector2.ONE
+		anim_spr.modulate = tint
+		anim_spr.position = Vector2(0, -28.0 - bob_lift)
+		anim_spr.play(&"idle")
+		_spr = anim_spr
+	else:
+		var spr := Sprite2D.new()
+		spr.texture = load(texture_path)
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.modulate = tint
+		spr.position = Vector2(0, -28.0 - bob_lift)
+		if not is_pixel_native:
+			spr.scale = Vector2(0.7, 0.7)
+		else:
+			spr.scale = Vector2.ONE
+		_spr = spr
 	add_child(_spr)
 	var tw := _spr.create_tween().set_loops()
-	tw.tween_property(_spr, "position:y", -34.0, 1.1).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_spr, "position:y", -26.0, 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_spr, "position:y", -34.0 - bob_lift, 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_spr, "position:y", -26.0 - bob_lift, 1.1).set_trans(Tween.TRANS_SINE)
 	sync_from_state()
 
 
 func sync_from_state() -> void:
 	## Alınmış sunak da tekrar etkileşim repliğini korur.
-	_spr.modulate = Color(0.4, 0.38, 0.45, 0.5) if is_taken() else tint
+	var taken := is_taken()
+	_spr.modulate = Color(0.4, 0.38, 0.45, 0.5) if taken else tint
+	if _spr is AnimatedSprite2D:
+		var anim_spr := _spr as AnimatedSprite2D
+		if taken:
+			anim_spr.stop()
+			anim_spr.frame = 0
+		else:
+			anim_spr.play(&"idle")
 	RoomManager.set_room_layer(self, 8)
 
 

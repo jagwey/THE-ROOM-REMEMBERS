@@ -10,6 +10,8 @@ extends Area2D
 
 var _sprite: Sprite2D
 var _lit: bool = false
+var _base_tex: Texture2D
+var _lit_tex: Texture2D
 
 
 func _ready() -> void:
@@ -24,12 +26,20 @@ func _ready() -> void:
 		cs.shape = rect
 		cs.position = Vector2(0, -16)
 		add_child(cs)
+	var is_ring_pedestal := texture_path.contains("ring_pedestal_")
 	_sprite = Sprite2D.new()
-	_sprite.texture = load(texture_path)
+	_base_tex = load(texture_path)
+	_sprite.texture = _base_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.scale = Vector2(sprite_scale, sprite_scale)
-	_sprite.position = Vector2(0, -18)
-	_apply_distinct_tint()
+	_sprite.position = Vector2(0, -28) if is_ring_pedestal else Vector2(0, -18)
+	if is_ring_pedestal:
+		tint = Color.WHITE
+		var lit_path := texture_path.replace(".png", "_lit.png")
+		if ResourceLoader.exists(lit_path):
+			_lit_tex = load(lit_path)
+	else:
+		_apply_distinct_tint()
 	_sprite.modulate = tint
 	add_child(_sprite)
 	queue_redraw()
@@ -49,7 +59,11 @@ func get_glow_kind() -> StringName:
 func set_lit(on: bool) -> void:
 	_lit = on
 	if _sprite:
-		_sprite.modulate = Color(1.35, 1.15, 1.05) if on else tint
+		if _lit_tex != null:
+			_sprite.texture = _lit_tex if on else _base_tex
+			_sprite.modulate = Color.WHITE
+		else:
+			_sprite.modulate = Color(1.35, 1.15, 1.05) if on else tint
 	queue_redraw()
 
 

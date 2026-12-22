@@ -580,7 +580,7 @@ func _migrate_retired_rooms() -> void:
 	var visited: Variant = GameState.player_progress_knowledge.get("rooms_visited", null)
 	if visited is Array:
 		var out: Array = []
-		for v in visited:
+		for v in string_array(visited):
 			var r := String(RoomManager.resolve_room_id(StringName(String(v))))
 			if not out.has(r):
 				out.append(r)
@@ -688,15 +688,22 @@ func sync_retired_commit(force_check: bool = false) -> void:
 	_write_atomic(SAVE_PATH, data, true)
 
 
+## Kaydın ulaştığı en ileri derinlik: şimdiki oda ve ziyaret edilmiş odalar. İleri gidip geri yürüyen eski
+## kayıt da göç alsın diye yalnız bulunulan odaya bakılmaz. Bilinmeyen oda -1 sayılır.
+func _deepest_progress() -> int:
+	var life := GameState.character_current_life_knowledge
+	var deepest := RoomManager.progress_depth(str(life.get("room", life.get("checkpoint_room", ""))))
+	for v in string_array(GameState.player_progress_knowledge.get("rooms_visited", null)):
+		deepest = maxi(deepest, RoomManager.progress_depth(String(v)))
+	return deepest
+
+
 ## Faz 3 göçü: Ruh Kesimi artık deney hücrelerinden önce verilir. Eski kayıt library_forbidden_wing'den
 ## sonraki bir odadaysa ve yetenek yoksa ver (yoksa kilitlenirdi).
 func _migrate_soul_slash_for_late_rooms() -> void:
 	if bool(GameState.player_progress_knowledge.get("ability_soul_slash", false)):
 		return
-	var life := GameState.character_current_life_knowledge
-	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
-	var idx := RoomManager.progress_depth(room_id)
-	if idx > RoomManager.progress_depth("library_forbidden_wing"):
+	if _deepest_progress() > RoomManager.progress_depth("library_forbidden_wing"):
 		GameState.player_progress_knowledge["ability_soul_slash"] = true
 
 
@@ -706,10 +713,7 @@ func _migrate_shelf_order_for_late_rooms() -> void:
 	var puzzles: Variant = GameState.world_memory_state.get("puzzles", null)
 	if not (puzzles is Dictionary) or bool((puzzles as Dictionary).get("library_shelf_order", false)):
 		return
-	var life := GameState.character_current_life_knowledge
-	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
-	var idx := RoomManager.progress_depth(room_id)
-	if idx > RoomManager.progress_depth("library_page"):
+	if _deepest_progress() > RoomManager.progress_depth("library_page"):
 		(puzzles as Dictionary)["library_shelf_order"] = true
 
 
@@ -735,13 +739,7 @@ func _migrate_side_room_puzzles_for_late_rooms() -> void:
 	var puzzles: Variant = GameState.world_memory_state.get("puzzles", null)
 	if not (puzzles is Dictionary):
 		return
-	var life := GameState.character_current_life_knowledge
-	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
-	var here := RoomManager.progress_depth(room_id)
-	var visited: Variant = GameState.player_progress_knowledge.get("rooms_visited", null)
-	if visited is Array:
-		for v in visited:
-			here = maxi(here, RoomManager.progress_depth(String(v)))
+	var here := _deepest_progress()
 	if here < 0:
 		return
 	for entry in _LATE_ROOM_SOLVED:
@@ -751,15 +749,12 @@ func _migrate_side_room_puzzles_for_late_rooms() -> void:
 				(puzzles as Dictionary)[String(id)] = true
 
 
-## Faz 4 göçü: Gölge Atılması artık Yansıma Tapınağı'nda (ODA 38) verilir. Kayıt bu odadan sonraysa ve
-## yetenek yoksa ver (yoksa core_ascent perdesi kilitli kalırdı). Idempotent.
+## Faz 4 göçü: Gölge Atılması artık Yansıma Tapınağı'nda (ODA 38) verilir. Kayıt bu odanın ötesine bir kez
+## geçtiyse (şimdi geri yürümüş olsa da) ve yetenek yoksa ver, yoksa ilerideki perdeler kilitli kalır. Idempotent.
 func _migrate_shadow_dash_for_late_rooms() -> void:
 	if bool(GameState.player_progress_knowledge.get("ability_shadow_dash", false)):
 		return
-	var life := GameState.character_current_life_knowledge
-	var room_id := str(life.get("room", life.get("checkpoint_room", "")))
-	var here := RoomManager.progress_depth(room_id)
-	if here > RoomManager.progress_depth("mirrors_shrine"):
+	if _deepest_progress() > RoomManager.progress_depth("mirrors_shrine"):
 		GameState.player_progress_knowledge["ability_shadow_dash"] = true
 
 

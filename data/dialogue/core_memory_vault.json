@@ -8,9 +8,15 @@
       {"s": "@shilda", "t": "Kurucu'nun. Altı yıl yanında çalıştım, yüzünü hep camın arkasından gördüm."},
       {"s": "Kayıt", "t": "Denek 14, kaybettiği sesi geri alma vaadiyle belgeyi imzaladı."},
       {"s": "Kayıt", "t": "Kabul sonrası kapı dışarıdan kapandı."},
-      {"s": "Noroi", "t": "Fotoğrafın arkasında benim yazım var: «Sesini kaybetmeyeceğim.»"},
+      {"s": "Kayıt", "t": "Ölüm sonrası hafıza kaybı gözlendi; kıymık yalnızca bedeni geri döndürdü."},
+      {"variants": [
+        {"when": {"lore": "balcony_photo", "relic": "intake_coat"}, "s": "Noroi", "t": "Fotoğrafın iki yarısı da bende. Arkasında benim yazım: «Sesini kaybetmeyeceğim.»"},
+        {"when": {"lore": "balcony_photo"}, "s": "Noroi", "t": "Balkondaki yarım fotoğrafın arkasında da benim yazım vardı: «Sesini kaybetmeyeceğim.»"},
+        {"when": {"relic": "intake_coat"}, "s": "Noroi", "t": "Paltomdaki yarım fotoğrafın arkasında da benim yazım var: «Sesini kaybetmeyeceğim.»"},
+        {"s": "Noroi", "t": "Belgenin kenarına bir not düşmüşüm. Benim yazım: «Sesini kaybetmeyeceğim.»"}
+      ]},
       {"s": "@shilda", "t": "Kimin sesi?"},
-      {"s": "Noroi", "t": "Yüzü yırtılmış. Ama sesi hâlâ kulağımda."}
+      {"s": "Noroi", "t": "Yüzünü hatırlamıyorum. Ama sesi hâlâ kulağımda."}
     ]
   }
 }

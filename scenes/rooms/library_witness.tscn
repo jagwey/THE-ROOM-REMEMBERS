@@ -131,7 +131,7 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/ClockEcho"]
 texture_filter = 0
-scale = Vector2(0.6, 0.6)
+position = Vector2(0, -11)
 texture = ExtResource("8")
 centered = true
 
@@ -149,8 +149,7 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/FlowerEcho"]
 texture_filter = 0
-position = Vector2(0, -1.5)
-scale = Vector2(0.6, 0.6)
+position = Vector2(0, -13)
 texture = ExtResource("9")
 centered = true
 
@@ -168,8 +167,7 @@ shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/SealEcho"]
 texture_filter = 0
-position = Vector2(0, 6)
-scale = Vector2(0.4, 0.4)
+position = Vector2(0, -11)
 texture = ExtResource("10")
 centered = true
 

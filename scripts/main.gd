@@ -270,7 +270,7 @@ func _play_intro() -> void:
 		DialogueManager.say("", "Yine bu yatak. Saat hâlâ aynı yerde duruyor.")
 		DialogueManager.say("Noroi", "Aynı oda. Az önce burada değildim sanki.")
 	else:
-		DialogueManager.say("Noroi", "Bir boşluk var. Az önce ne yapıyordum?")
+		DialogueManager.say("Noroi", "Bir an dalmışım. Nerede kalmıştım?")
 
 
 func _clear_session_loaded_flag() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/world/blood_thorn.gd" id="thorn"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/awakening/balcony_arch.png" id="balcony_arch"]
+[ext_resource type="Texture2D" path="res://assets/props/balcony_gap_ruin.png" id="balcony_gap_ruin"]
 
 [sub_resource type="RectangleShape2D" id="PlateShape"]
 size = Vector2(40, 16)
@@ -23,6 +25,18 @@ checkpoint = Vector2(120, 288)
 doors = [{"x": 40.0, "to": "awakening", "spawn": "from_awakening_balcony"}, {"x": 920.0, "to": "awakening_passage", "spawn": "from_awakening_balcony", "title": "Kırık Geçit"}]
 floor_gaps = PackedVector2Array(580.0, 800.0)
 
+[node name="RoomArchitecture" type="Sprite2D" parent="."]
+z_index = -6
+texture_filter = 0
+texture = ExtResource("balcony_arch")
+centered = false
+
+[node name="BalconyGapRuin" type="Sprite2D" parent="."]
+z_index = 1
+texture_filter = 0
+position = Vector2(690, 316)
+texture = ExtResource("balcony_gap_ruin")
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
@@ -37,8 +51,9 @@ lore_id = &"balcony_view"
 interact_label = "Kırık Dürbün"
 texture_path = "res://assets/props/telescope.png"
 sprite_scale = 0.9
-lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin ötesinde zemin yok.", "Noroi|Bina bir boşluğun ortasında duruyor. Etrafta hiçbir şey yok.", "Noroi|Mercekte bir görüntü kalmış. Uçuruma düşmüşüm, sonra kendi bedenimin üstünden geçmişim.", "Shilda|Bakma oraya. Altı boş, dibi yok.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
-post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin ötesinde zemin yok.", "Noroi|Merceğin kenarına biri yedi çentik kazımış.", "Shilda|O çentikleri ben attım. Dışarıyı gördüğüm her yıl için bir tane.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin kenarına altı çentik atılmış.", "Noroi|Ötesinde zemin yok. Bina bir boşluğun ortasında duruyor.", "Noroi|Mercekte bir görüntü kalmış. Uçuruma düşmüşüm, sonra kendi bedenimin üstünden geçmişim.", "Shilda|Bakma oraya. Altı boş, dibi yok.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+post_past_lines = PackedStringArray("Noroi|Kırık bir dürbün. Merceğin ötesinde zemin yok.", "Noroi|Merceğin kenarındaki altı çentik senden mi kalma?", "Shilda|O çentikleri ben attım. Dışarıyı gördüğüm her yıl için bir tane.", "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim.")
+repeat_line = "Noroi|Boşluk geniş. Bedenim köprü olursa karşıya geçerim."
 evidence_title = "Gözlem Balkonu"
 evidence_body = "Dürbünün ötesinde zemin yok; bina bir boşluğun ortasında. Mercekte, kendi bedenimi köprü yapıp karşıya geçtiğim görüntü var."
 evidence_section = "izler"
@@ -50,6 +65,7 @@ script = ExtResource("lore")
 lore_id = &"balcony_photo"
 texture_path = "res://assets/props/photograph.png"
 lines = PackedStringArray("Noroi|Yırtık bir fotoğraf. Biri benim, yanımdakinin yüzü silinmiş.", "Noroi|Arkasında tanıdık bir el yazısı: «Sesini kaybetmeyeceğim.»", "Noroi|Kimin sesinden bahsediyor, bilmiyorum. Fotoğrafın öbür yarısı yok.")
+repeat_line = "Noroi|Yırtık fotoğraf. Öbür yarısı burada değil."
 evidence_title = "Silinmiş Yüz"
 evidence_body = "Fotoğrafta yanımdaki kişinin yüzü silinmiş. Arkasında tanıdık bir el yazısı var: «Sesini kaybetmeyeceğim.»"
 evidence_section = "notlar"

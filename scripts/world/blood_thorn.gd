@@ -15,11 +15,24 @@ extends Area2D
 @export var hold_id: StringName = &"corpse_bridge"
 ## > 0 ise köprü bedeni varken altında bu genişlikte kemik kalas olur (ceset 28 px; telefonda iki yarım zıplama rahat olsun).
 @export var bridge_plank_width: float = 0.0
+## Dikenin bastığı yüzeyin y'si: oda zemini 288; basamak üstündeki dikende basamağın üst kenarı.
+@export var surface_y: float = 288.0
 ## Doluysa bu dikende bilerek ölmek bu bulmacaları doğrudan çözer (cihazda plaka fiziği
 ## cesedi kaçırsa bile kapı kalıcı açılır; Sera gibi "doğru dikende öl" odaları).
 @export var solve_on_death: PackedStringArray = PackedStringArray()
 
+## Vuruş sahnesi: diken fırlar, kan sıçrar, kısa bir an durur; ancak sonra beden sürüklenir ve ölüm gelir.
+const STRIKE_HOLD := 0.36
+const DRAG_TIME := 0.24
+const BLOOD_GROUP := &"thorn_blood"
+## İkinci dokunuş öldürür; bu uyarı kısaltılmaz ve kayda bağlanmaz.
+const DEATH_WARNING := "Bir kez daha dokunursam ölürüm, bedenim burada kalır."
+
 var _armed: bool = false
+var _strike: Node2D
+var _strike_on: bool = false
+var _strike_ext: float = 0.0
+var _victim: Node2D
 var _dying_walk: bool = false
 var _marker: Node2D
 var _marker_poll: float = 0.0
@@ -41,17 +54,22 @@ func _ready() -> void:
 	spr.texture = preload("res://assets/props/blood_thorn.png")
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	## Odalarda etkileşim merkezi zeminden 18 px yukarıda da olabilir.
-	spr.position = Vector2(0, clampf(288.0 - position.y, -2.0, 18.0) - 20.0)
+	spr.position = Vector2(0, clampf(surface_y - position.y, -2.0, 18.0) - 20.0)
 	var tw := spr.create_tween().set_loops()
 	tw.tween_property(spr, "modulate", Color(1.35, 1.15, 1.15), 0.9).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(spr, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
+	_strike = Node2D.new()
+	_strike.name = "Strike"
+	_strike.z_index = 4
+	_strike.draw.connect(_draw_strike)
+	add_child(_strike)
 	_build_marker()
 	if hold_corpse and bridge_plank_width > 0.0:
 		_build_plank()
 	sync_from_state.call_deferred()
 
 
-## Köprü bedeninin altındaki kemik kalas: üst yüzü ceset üstüyle aynı (zemin -15), tek yönlü.
+## Köprü bedeninin altındaki diken beşiği: üst yüzü ceset üstüyle aynı (zemin -15), tek yönlü.
 func _build_plank() -> void:
 	_plank = StaticBody2D.new()
 	_plank.name = "BridgePlank"
@@ -65,25 +83,15 @@ func _build_plank() -> void:
 	cs.one_way_collision = true
 	cs.one_way_collision_margin = 8.0
 	_plank.add_child(cs)
-	_plank.draw.connect(_draw_plank)
+	var spr := Sprite2D.new()
+	spr.name = "BridgeSprite"
+	spr.texture = preload("res://assets/props/corpse_bridge.png")
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = Vector2(0, 14)
+	_plank.add_child(spr)
 	add_child(_plank)
 	var fy := anchor_y if anchor_y >= 0.0 else global_position.y
 	_plank.global_position = Vector2(anchor_x, fy - 10.0)
-
-
-func _draw_plank() -> void:
-	var w := bridge_plank_width
-	var bone := Color(0.78, 0.72, 0.62, 1.0)
-	var dark := Color(0.42, 0.36, 0.3, 1.0)
-	_plank.draw_rect(Rect2(-w * 0.5, -5.0, w, 6.0), bone)
-	_plank.draw_rect(Rect2(-w * 0.5, 1.0, w, 2.0), dark)
-	for k in [-1.0, 1.0]:
-		_plank.draw_circle(Vector2(k * (w * 0.5 - 2.0), -4.0), 4.0, bone)
-		_plank.draw_circle(Vector2(k * (w * 0.5 - 2.0), 0.0), 4.0, bone)
-	var x := -w * 0.5 + 12.0
-	while x < w * 0.5 - 10.0:
-		_plank.draw_line(Vector2(x, -4.0), Vector2(x, 0.0), dark, 1.0)
-		x += 14.0
 
 
 func _update_plank() -> void:
@@ -119,22 +127,111 @@ func _draw_marker() -> void:
 	var poly := PackedVector2Array()
 	for p in _ellipse:
 		poly.append(p + c)
-	_marker.draw_colored_polygon(poly, Color(0.55, 0.05, 0.1, 0.22))
+	_marker.draw_colored_polygon(poly, Color(0.55, 0.05, 0.1, 0.34))
 	poly.append(poly[0])
-	_marker.draw_polyline(poly, Color(0.8, 0.12, 0.2, 0.4), 1.0)
-	_marker.draw_line(c + Vector2(-7, -2), c + Vector2(7, 2), Color(0.85, 0.15, 0.22, 0.45), 1.0)
-	_marker.draw_line(c + Vector2(-7, 2), c + Vector2(7, -2), Color(0.85, 0.15, 0.22, 0.45), 1.0)
+	_marker.draw_polyline(poly, Color(0.85, 0.14, 0.22, 0.65), 1.0)
+	_marker.draw_line(c + Vector2(-7, -2), c + Vector2(7, 2), Color(0.9, 0.18, 0.25, 0.7), 1.0)
+	_marker.draw_line(c + Vector2(-7, 2), c + Vector2(7, -2), Color(0.9, 0.18, 0.25, 0.7), 1.0)
 	if absf(dx) > 40.0:
 		var dir := signf(dx)
 		var x := 14.0 * dir
 		var end_x := dx - 24.0 * dir
-		var col := Color(0.8, 0.12, 0.2, 0.3)
+		var col := Color(0.85, 0.14, 0.22, 0.5)
 		while absf(x) < absf(end_x):
 			_marker.draw_line(Vector2(x, dy), Vector2(x + 3.0 * dir, dy), col, 1.0)
 			x += 9.0 * dir
 
 
+## Oyuncuyu yakalayan vuruş sürüyor mu (fırlayıştan yeniden doğuşa kadar)?
+func is_striking() -> bool:
+	return _strike_on and (_dying_walk or DeathManager.is_dying)
+
+
+func _begin_strike(player: Node2D) -> void:
+	_strike_on = true
+	_victim = player
+	_strike_ext = 0.0
+	var tw := _strike.create_tween()
+	tw.tween_property(self, "_strike_ext", 1.0, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_spawn_blood(player.global_position + Vector2(0, -16))
+	AudioManager.play_sfx(&"sword_hit")
+	AudioManager.play_sfx(&"hurt")
+	var cam := get_tree().get_first_node_in_group("follow_camera")
+	if cam and cam.has_method("add_trauma"):
+		cam.add_trauma(0.35)
+
+
+func _end_strike() -> void:
+	_strike_on = false
+	_victim = null
+	_strike_ext = 0.0
+	_strike.queue_redraw()
+
+
+func _spawn_blood(at: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.add_to_group(BLOOD_GROUP)
+	p.one_shot = true
+	p.amount = 26
+	p.lifetime = 0.6
+	p.explosiveness = 0.95
+	p.direction = Vector2(0, -1)
+	p.spread = 75.0
+	p.initial_velocity_min = 50.0
+	p.initial_velocity_max = 150.0
+	p.gravity = Vector2(0, 420)
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 3.0
+	p.color = Color(0.8, 0.12, 0.2, 1.0)
+	p.z_index = 5
+	get_parent().add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(0.9).timeout.connect(p.queue_free)
+
+
+## Kurulu dikende kısa uçlar; vuruşta dikenden kurbana uzanan kanlı kök ve ayağının altından çıkan sivri uçlar.
+func _draw_strike() -> void:
+	var root := Vector2(0, clampf(surface_y - position.y, -2.0, 18.0))
+	if not _strike_on:
+		if _armed:
+			_draw_spikes(root, 0.45)
+		return
+	_draw_spikes(root, 0.6 * _strike_ext)
+	if _victim == null or not is_instance_valid(_victim):
+		return
+	var to := to_local(_victim.global_position)
+	var tip := root.lerp(to, clampf(_strike_ext, 0.0, 1.0))
+	var pts := PackedVector2Array([root])
+	var n := maxi(2, int(root.distance_to(tip) / 12.0))
+	for i in range(1, n):
+		pts.append(root.lerp(tip, float(i) / n) + Vector2(0, -3.0 if i % 2 == 0 else 1.0))
+	pts.append(tip)
+	_strike.draw_polyline(pts, Color(0.34, 0.03, 0.08), 5.0)
+	_strike.draw_polyline(pts, Color(0.8, 0.12, 0.2), 2.0)
+	for i in range(1, pts.size() - 1):
+		_strike.draw_line(pts[i], pts[i] + Vector2(2, -6), Color(0.8, 0.12, 0.2), 1.0)
+	_draw_spikes(to, _strike_ext)
+
+
+func _draw_spikes(at: Vector2, ext: float) -> void:
+	if ext <= 0.0:
+		return
+	## [x, yükseklik, eğim]
+	for s in [[-13.0, 17.0, -5.0], [12.0, 19.0, 6.0], [-6.0, 29.0, -2.0], [6.0, 26.0, 3.0], [0.0, 36.0, 0.0]]:
+		var base := at + Vector2(s[0], 1.0)
+		var tip := base + Vector2(s[2], -s[1]) * ext
+		_strike.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), tip, base + Vector2(4, 0)]), Color(0.42, 0.03, 0.09))
+		_strike.draw_colored_polygon(PackedVector2Array([base + Vector2(-1, 0), tip, base + Vector2(3, 0)]), Color(0.8, 0.12, 0.2))
+		_strike.draw_line(base + Vector2(0, -2), tip, Color(1.0, 0.5, 0.52, 0.8), 1.0)
+
+
 func _process(delta: float) -> void:
+	if _strike_on:
+		if is_striking():
+			_strike.queue_redraw()
+		else:
+			_end_strike()
 	_marker_poll += delta
 	if _marker_poll < 0.5 or _marker == null:
 		return
@@ -143,6 +240,8 @@ func _process(delta: float) -> void:
 
 
 func sync_from_state() -> void:
+	if _strike_on and not is_striking():
+		_end_strike()
 	_update_plank()
 	var done := _occupied()
 	if not done and hold_corpse:
@@ -184,12 +283,18 @@ func on_interact(by: Node) -> void:
 		return
 	if not _armed:
 		_armed = true
+		_strike.queue_redraw()
+		AudioManager.play_sfx(&"curse_whisper")
+		## Ölüm uyarısı HER ilk dokunuşta, her odada söylenir (sebepsiz ölüm olmasın).
+		## Yalnız süs cümlesi kayıt başına bir kezdir.
 		if DialogueData.death_count() <= 0:
-			DialogueManager.say("Noroi", "Kırmızı diken soğuk atıyor. Bir kez daha dokunursan bedenin burada kalır.")
+			DialogueManager.say("Noroi", "Diken elime uzandı. " + DEATH_WARNING)
 		else:
-			DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
+			if not bool(GameState.player_progress_knowledge.get("blood_thorn_seen", false)):
+				GameState.player_progress_knowledge["blood_thorn_seen"] = true
+				DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
 			DialogueManager.say("Noroi", body_line)
-			DialogueManager.say("Noroi", "Bir daha dokunursam ne olacağını biliyorum.")
+			DialogueManager.say("Noroi", DEATH_WARNING)
 		await DialogueManager.dialogue_finished
 		return
 	_armed = false
@@ -202,8 +307,12 @@ func on_interact(by: Node) -> void:
 		if "_input_locked" in player:
 			prev_locked = bool(player.get("_input_locked"))
 			player.set("_input_locked", true)
+		if "velocity" in player:
+			player.set("velocity", Vector2.ZERO)
+		_begin_strike(player)
 		var tw := player.create_tween()
-		tw.tween_property(player, "global_position:x", anchor_x, 0.22).set_trans(Tween.TRANS_QUAD)
+		tw.tween_interval(STRIKE_HOLD)
+		tw.tween_property(player, "global_position:x", anchor_x, DRAG_TIME).set_trans(Tween.TRANS_QUAD)
 		await tw.finished
 	if not is_inside_tree():
 		_dying_walk = false

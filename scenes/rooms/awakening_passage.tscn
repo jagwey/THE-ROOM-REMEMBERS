@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3 uid="uid://torimon_awakening_passage"]
+[gd_scene load_steps=29 format=3 uid="uid://torimon_awakening_passage"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/mid.png" id="2"]
@@ -18,6 +18,8 @@
 [ext_resource type="Texture2D" path="res://assets/layers/flowers.png" id="13"]
 
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
+[ext_resource type="Texture2D" path="res://assets/props/passage_mass.png" id="passage_mass"]
+[ext_resource type="Texture2D" path="res://assets/props/passage_steps.png" id="passage_steps"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1560, 48)
@@ -226,27 +228,27 @@ position = Vector2(380, 288)
 script = ExtResource("step")
 step_id = "4"
 label = "Halka: dört çentik"
-texture_path = "res://assets/props/memory_echo.png"
-sprite_scale = 0.5
-pips = 4
+texture_path = "res://assets/props/ring_pedestal_4.png"
+sprite_scale = 1.0
+pips = 0
 
 [node name="Ring1" type="Area2D" parent="Interactive/RingShrine"]
 position = Vector2(520, 288)
 script = ExtResource("step")
 step_id = "1"
 label = "Halka: bir çentik"
-texture_path = "res://assets/props/memory_echo.png"
-sprite_scale = 0.5
-pips = 1
+texture_path = "res://assets/props/ring_pedestal_1.png"
+sprite_scale = 1.0
+pips = 0
 
 [node name="Ring3" type="Area2D" parent="Interactive/RingShrine"]
 position = Vector2(660, 288)
 script = ExtResource("step")
 step_id = "3"
 label = "Halka: üç çentik"
-texture_path = "res://assets/props/memory_echo.png"
-sprite_scale = 0.5
-pips = 3
+texture_path = "res://assets/props/ring_pedestal_3.png"
+sprite_scale = 1.0
+pips = 0
 
 [node name="StepThorn" type="Area2D" parent="Interactive"]
 position = Vector2(1130, 290)
@@ -592,18 +594,14 @@ centered = false
 polygon = PackedVector2Array(0, 320, 1500, 320, 1500, 360, 0, 360)
 color = Color(0.08, 0.06, 0.1, 1)
 
-[node name="LessonFill" type="Polygon2D" parent="WalkableTerrain"]
-polygon = PackedVector2Array(910, 248, 1090, 248, 1090, 288, 910, 288)
-color = Color(0.2, 0.16, 0.24, 1)
+[node name="PassageMass" type="Sprite2D" parent="WalkableTerrain"]
+texture_filter = 0
+position = Vector2(910, 246)
+texture = ExtResource("passage_mass")
+centered = false
 
-[node name="LessonFillSteps" type="Polygon2D" parent="WalkableTerrain"]
-polygon = PackedVector2Array(1220, 224, 1280, 224, 1280, 248, 1330, 248, 1330, 266, 1380, 266, 1380, 288, 1220, 288)
-color = Color(0.2, 0.16, 0.24, 1)
-
-[node name="LessonLip" type="Polygon2D" parent="WalkableTerrain"]
-polygon = PackedVector2Array(910, 248, 1090, 248, 1090, 254, 910, 254)
-color = Color(0.4, 0.34, 0.46, 1)
-
-[node name="LessonLipSteps" type="Polygon2D" parent="WalkableTerrain"]
-polygon = PackedVector2Array(1220, 224, 1280, 224, 1280, 230, 1220, 230)
-color = Color(0.4, 0.34, 0.46, 1)
+[node name="PassageSteps" type="Sprite2D" parent="WalkableTerrain"]
+texture_filter = 0
+position = Vector2(1220, 222)
+texture = ExtResource("passage_steps")
+centered = false

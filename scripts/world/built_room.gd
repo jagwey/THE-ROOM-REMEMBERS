@@ -6,6 +6,7 @@ extends "res://scripts/world/room_root.gd"
 const TILE := preload("res://assets/tiles/tile_00.png")
 const DOOR_SCRIPT := preload("res://scripts/world/room_transition.gd")
 const DRESS := preload("res://scripts/world/platform_dress.gd")
+const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
 
 @export var room_width: float = 960.0
 @export var bg_region: String = "awakening"
@@ -55,6 +56,7 @@ func _ready() -> void:
 		_glow.color = Color(0.85, 0.8, 1.0, 1.0)
 		add_child(_glow)
 	super._ready()
+	MirrorGlass.attach(self)
 
 
 func _process(_delta: float) -> void:

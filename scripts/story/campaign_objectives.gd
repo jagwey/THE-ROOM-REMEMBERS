@@ -46,6 +46,9 @@ const _BY_ROOM: Dictionary = {
 ## Dinamik dal metinleri (§4.3).
 const AWAKENING_AFTER_DEATH := "Bedenin hâlâ yerde. Onu kapıyı açmak için kullan."
 const S_ROOM_COMPLETED := "Defter seni bekliyor. Bu kez son sayfayı da oku."
+const CORE_LAST_TOUCH := "Ruhlar arındı. Mührü kırmak için kristale son kez dokun."
+## Savunma çözüldü, ruhlar hâlâ kristale akıyor (~2-3 sn): son dokunuş henüz açılmadı.
+const CORE_SOULS_FLOWING := "Ruhlar kristale akıyor."
 const CORE_COMPLETED := "Çekirdek sustu. Kalan odalar ve ruhlar hâlâ yerinde."
 
 
@@ -69,6 +72,11 @@ static func objective_for_room(room_id: String) -> String:
 		"core":
 			if GameState.has_story_flag(&"game_completed"):
 				return CORE_COMPLETED
+			if PuzzleManager.is_solved(&"core_defense"):
+				if _souls_flowing():
+					_refresh_when_souls_settle()
+					return CORE_SOULS_FLOWING
+				return CORE_LAST_TOUCH
 	var raw := String(_BY_ROOM.get(room_id, FALLBACK))
 	## Güvenlik: isim öğrenilmeden HUD'da Shilda adı görünmez ("Gölge" değil, silüet).
 	if not GameState.is_shilda_named() and raw.contains("Shilda"):
@@ -81,5 +89,33 @@ static func all_objective_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for k in _BY_ROOM:
 		out.append(String(_BY_ROOM[k]))
-	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_COMPLETED])
+	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_SOULS_FLOWING, CORE_LAST_TOUCH, CORE_COMPLETED])
 	return out
+
+
+static var _settle_watch: bool = false
+
+
+## Yalnız sahnedeki canlı savunma düğümüne bakar; kayıtta iz bırakmaz, yüklemeden sonra hep false'tur.
+## `puzzle_solved` sinyali `_collecting` açılmadan hemen önce gelir; o karede ruh noktaları zaten doludur.
+static func _souls_flowing() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var defense: Node = tree.get_first_node_in_group("core_defense") if tree != null else null
+	if defense == null or not defense.has_method("is_collecting"):
+		return false
+	if defense.is_collecting():
+		return true
+	var spots: Variant = defense.get("_soul_spots")
+	return spots is PackedVector2Array and not spots.is_empty()
+
+
+## Akış bitince HUD hedefi yenilensin diye tek seferlik izleyici (HUD bu sinyali dinler).
+static func _refresh_when_souls_settle() -> void:
+	if _settle_watch:
+		return
+	_settle_watch = true
+	var tree := Engine.get_main_loop() as SceneTree
+	while _souls_flowing():
+		await tree.process_frame
+	_settle_watch = false
+	GameState.knowledge_changed.emit(&"player")

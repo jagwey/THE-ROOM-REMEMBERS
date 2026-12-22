@@ -244,9 +244,13 @@ static func _friendly_label(node_name: String) -> String:
 func _ready() -> void:
 	## HUD dokunuş isabet testi tüm parlayan nesneleri bu gruptan bulur.
 	add_to_group(&"interact_glow")
-	texture = load("res://assets/props/halo.png")
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var par := get_parent()
+	var suppress_halo := par != null and (
+		bool(par.get_meta(&"suppress_halo", false))
+		or str(par.get("texture_path")).contains("ring_pedestal_")
+	)
+	texture = null if suppress_halo else load("res://assets/props/halo.png")
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_subtle_prop = _script_file(par) in ["valve.gd", "page_pickup.gd", "reset_lever.gd"]
 	_optional_lore = is_optional_lore(par)
 	_mandatory_puzzle = is_mandatory_puzzle(par)

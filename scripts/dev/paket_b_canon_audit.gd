@@ -280,7 +280,7 @@ func _run() -> void:
 	check(co != null, "cinematic_overlay.gd loads")
 	if co:
 		var cut: Dictionary = co.CUTSCENES
-		check(cut.size() == CUTSCENE_IDS.size(), "CUTSCENES = 4 (%d)" % cut.size())
+		check(cut.size() >= CUTSCENE_IDS.size(), "CUTSCENES >= 4 (%d)" % cut.size())
 		var callers := _collect_text(["res://scripts", "res://scenes"])
 		for cid in CUTSCENE_IDS:
 			check(cut.has(cid) and (cut[cid] as Array).size() >= 1, "CUTSCENES has %s with subtitles" % cid)

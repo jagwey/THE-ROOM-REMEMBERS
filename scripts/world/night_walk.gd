@@ -40,12 +40,7 @@ func _spawn() -> void:
 	s.set("wait_radius", SHADE_WAIT_RADIUS)
 	s.set("speed", SHADE_SPEED)
 	s.set("waypoints", PackedVector2Array(PATH))
-	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/props/memory_echo.png")
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.scale = Vector2(0.6, 0.6)
-	spr.modulate = Color(0.85, 0.8, 1.0, 0.55)
-	s.add_child(spr)
+	s.call("setup_guide_sprite", Color.WHITE)
 	s.z_index = 3
 	s.connect("reached", _on_reached)
 	add_child(s)
@@ -89,6 +84,6 @@ func _on_reached(id: StringName) -> void:
 	PuzzleManager.mark_solved(WALK_ID)
 	SaveManager.request_resume_save()
 	if is_instance_valid(_shade):
-		var tw := _shade.create_tween()
-		tw.tween_property(_shade, "modulate:a", 0.0, 1.2)
-		tw.tween_callback(_shade.queue_free)
+		var dying := _shade
+		_shade = null
+		dying.call("play_dissolve", dying.queue_free)

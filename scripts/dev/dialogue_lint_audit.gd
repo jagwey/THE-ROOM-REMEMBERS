@@ -5,6 +5,7 @@ extends SceneTree
 
 const MAX_DIALOGUE := 90
 const MAX_HINT := 70
+const MIRROR_PIXEL_SOURCE := "res://scripts/world/mirror_dwellers.gd"
 
 const RULES := [
 	"three_dots", "banned_word", "english_residue", "json_shilda_speaker",
@@ -52,6 +53,9 @@ func _run() -> void:
 	_fw_re.compile("(?i)(?:\\([^)]*\\)|[+-]?%\\d|\\b\\d+\\s*saniye\\b|\\btuş|\\bcheckpoint\\b|\\bkaydedildi\\b|\\bseviye\\b|\\bekran\\b|bas\\s+tuş)")
 	for r in RULES:
 		fail_by_rule[r] = 0
+	if OS.get_cmdline_user_args().has("pixel_grid_self_test"):
+		_test_pixel_grid_lint()
+		return
 	for path in _walk("res://data/dialogue", ".json"):
 		_scan_json(path)
 	for path in _walk("res://scenes", ".tscn"):
@@ -347,20 +351,33 @@ func _scan_tscn(path: String) -> void:
 # --- gd --------------------------------------------------------------------
 
 func _scan_gd(path: String) -> void:
+	_scan_gd_source(path, FileAccess.get_file_as_string(path))
+
+
+func _scan_gd_source(path: String, source: String) -> void:
 	var is_hint_file := path == "res://scripts/story/campaign_objectives.gd"
-	var lines := FileAccess.get_file_as_string(path).split("\n")
+	var lines := source.split("\n")
 	var call_rx := RegEx.new()
 	call_rx.compile("DialogueManager\\.(say|whisper|say_with)\\(")
 	var pair_rx := RegEx.new()
 	pair_rx.compile("\\[\\s*(?:\"([A-ZÇĞİÖŞÜ?@][A-Za-zçğıöşüÇĞİÖŞÜ?@]{0,14})\"|[A-Z_]+)\\s*,\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*\\]")
+	var in_pixel_rows := false
+	var pixel_row := RegEx.create_from_string("^[._kdmglse]{34}$") if path == MIRROR_PIXEL_SOURCE else null
 	for ln in lines.size():
 		var src := String(lines[ln])
+		if path == MIRROR_PIXEL_SOURCE:
+			if src == "const ROWS := {":
+				in_pixel_rows = true
+			elif src == "}":
+				in_pixel_rows = false
 		if src.strip_edges().begins_with("#"):
 			continue
 		var lineno := ln + 1
 		for lit in _literals(src, true):
 			var s := String(lit["s"])
 			if s.is_empty():
+				continue
+			if in_pixel_rows and pixel_row.search(s) != null:
 				continue
 			var texty := _has_turkish_letter(s) or s.contains(" ") or _is_capitalized_word(s)
 			if texty or ENGLISH_RESIDUE.any(func(r): return s.contains(r)):
@@ -395,6 +412,19 @@ func _scan_gd(path: String) -> void:
 					_fail("speaker_format", path, lineno, "bilinmeyen konuşmacı '%s' | %s" % [speaker, body])
 				_check_fourth_wall(path, lineno, body)
 			_check_dialogue_length(path, lineno, body, false)
+
+
+func _test_pixel_grid_lint() -> void:
+	_scan_gd_source(MIRROR_PIXEL_SOURCE, """const ROWS := {
+	&"subject": [
+		"..........kmmdk..kmmdk............",
+	],
+}
+DialogueManager.say("Noroi", "Bu iz...")
+""")
+	var ok: bool = failures == 1 and fail_by_rule["three_dots"] == 1
+	print("LINT PIXEL TEST ", "PASS" if ok else "FAIL", " pixel row ignored, dialogue flagged once")
+	quit(0 if ok else 1)
 
 
 func _unescape(t: String) -> String:

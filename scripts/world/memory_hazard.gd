@@ -27,6 +27,7 @@ var _hit_cooldown: float = 0.0
 var _hits_this_life: int = 0
 ## Boşluğun baktığı açı. PI = sola (girişe) açık başlar.
 var _spin: float = PI
+var _ring_sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -49,13 +50,24 @@ func _ready() -> void:
 			ring_hole = ring_radius * 0.5
 		_grace = arm_grace
 		_spin = PI
-		z_index = 6
+		## WalkableTerrain z_index=2; z_index=1 ile dönen halkanın alt yayı zemin taşının arkasından temizce yükselir.
+		z_index = 1
 		var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
 		if cs:
 			cs.disabled = true
-		var spr := get_node_or_null("Sprite2D") as CanvasItem
-		if spr:
-			spr.visible = false
+		var spr := get_node_or_null("Sprite2D") as Sprite2D
+		if spr == null:
+			spr = Sprite2D.new()
+			spr.name = "Sprite2D"
+			add_child(spr)
+		spr.texture = load("res://assets/props/memory_rift_ring.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2.ZERO
+		spr.scale = Vector2.ONE
+		spr.modulate = Color.WHITE
+		spr.rotation = _spin
+		spr.visible = true
+		_ring_sprite = spr
 
 
 func _process(delta: float) -> void:
@@ -75,7 +87,10 @@ func _process(delta: float) -> void:
 		return
 	if ring_radius > 0.0:
 		_spin = wrapf(_spin + ring_spin * delta, -PI, PI)
-		queue_redraw()
+		if _ring_sprite != null:
+			_ring_sprite.rotation = _spin
+		else:
+			queue_redraw()
 	_grace = maxf(0.0, _grace - delta)
 	_hit_cooldown = maxf(0.0, _hit_cooldown - delta)
 	var bodies: Array = get_overlapping_bodies() if ring_radius <= 0.0 else _ring_bodies()
@@ -104,6 +119,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if ring_radius <= 0.0 or ring_hole >= ring_radius:
+		return
+	if _ring_sprite != null and _ring_sprite.texture != null:
 		return
 	var gap := deg_to_rad(clampf(ring_gap_deg, 0.0, 300.0))
 	var start := _spin + gap * 0.5
@@ -142,6 +159,8 @@ func blocks_point(world: Vector2) -> bool:
 
 func set_ring_phase(angle: float) -> void:
 	_spin = wrapf(angle, -PI, PI)
+	if _ring_sprite != null:
+		_ring_sprite.rotation = _spin
 
 
 ## Ayak noktasına oturan oyuncu kapsülü (varsayılan 18×36) bu fazda güvende mi.

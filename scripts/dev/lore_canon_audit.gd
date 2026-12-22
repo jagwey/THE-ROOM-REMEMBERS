@@ -396,6 +396,17 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 			if body.contains("Shilda") and (body.contains("\"") or p.ends_with(".json")):
 				s_hits.append("%s: %s" % [p.get_file(), line.strip_edges().left(80)])
 	check(s_hits.is_empty(), "CANON pre_name_shilda %s" % str(s_hits))
+
+	## K-09 v2: Unutulanlarin Kitabi, Shilda insan formu ongorusu, Kizil Ay Bolum II kancasi.
+	var page_gd := str(game.get("res://scripts/story/page_order_puzzle.gd", ""))
+	var cin_gd := str(game.get("res://scripts/ui/cinematic_overlay.gd", ""))
+	var ct_json := str(game.get("res://data/dialogue/core_threshold.json", ""))
+	check(page_gd.contains("Unutulanların Kitabı") and page_gd.contains("memory_book_taken") and page_gd.contains("cs05_memory_book"),
+		"CANON k09_v2_memory_book_oda13")
+	check(ct_json.contains("insan formuna döneceğim") and ct_json.contains("altmış sekiz yıl sonra"),
+		"CANON shilda_human_foreshadow_core_threshold")
+	check(cin_gd.contains("cs06_new_horizon") and cin_gd.contains("Kızıl Ay"),
+		"CANON crimson_moon_part2_hook")
 	_check_canon_warnings(game, order)
 
 

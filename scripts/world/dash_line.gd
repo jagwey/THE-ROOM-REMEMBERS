@@ -62,7 +62,14 @@ func _on_enter(b: Node) -> void:
 	if b.has_method("is_shadow_dashing") and b.is_shadow_dashing():
 		return
 	_warned = true
-	if b.has_method("has_shadow_dash") and b.has_shadow_dash():
+	## Uzun satır (yetenekli / yeteneksiz ayrı) bir kez; bayrak kayıtta. Sonra kısa hatırlatma.
+	var can_dash: bool = b.has_method("has_shadow_dash") and b.has_shadow_dash()
+	var key := "dash_line_%s_%s" % [String(puzzle_id), "dash" if can_dash else "refused"]
+	if bool(GameState.player_progress_knowledge.get(key, false)):
+		DialogueManager.whisper("Noroi", "Yürüyerek olmaz. Gölge Atılması gerek." if can_dash else "Çizgi yine itiyor.")
+		return
+	GameState.player_progress_knowledge[key] = true
+	if can_dash:
 		DialogueManager.whisper("Noroi", hint_line)
 	else:
 		DialogueManager.whisper("Noroi", refusal_line if refusal_line != "" else "Kırmızı çizgi beni itiyor, gölge olsaydım geçebilirdim.")

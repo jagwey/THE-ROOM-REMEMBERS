@@ -23,7 +23,7 @@
 
 | Ekip | Dokunur | Dokunmaz |
 |---|---|---|
-| **W2b-Flow** (Batch 3) | `.gd` mantığı: `{deaths}` JSON desteği, 725 altyapısı, ipucu kademe kapısı + hata sayacı, `queue_toast` yönlendirmesi, mühür parçası çıkış kapıları, keeper güven teklifi bölge kilidi, `game_completed` / `shilda_past_discovered` dalları, CampaignObjectives tablosu ve dinamik hedefler, kayıt göçü (save migration) | Hikâye metninin içeriği (yalnız bu dosyadaki metni birebir taşır) |
+| **W2b-Flow** (Batch 3) | `.gd` mantığı: `{deaths}` JSON desteği, ipucu kademe kapısı + hata sayacı, `queue_toast` yönlendirmesi, mühür parçası çıkış kapıları, keeper güven teklifi bölge kilidi, `game_completed` / `shilda_past_discovered` dalları, CampaignObjectives tablosu ve dinamik hedefler, kayıt göçü (save migration) | Hikâye metninin içeriği (yalnız bu dosyadaki metni birebir taşır) |
 | **W2-Story** (Batch 4) | `data/dialogue/*.json`, `.tscn` içindeki metin alanları, `story_beat.gd` / `keeper_controller.gd` / `final_sequence.gd` içindeki `say()` metinleri, 6 yan oda metni, `README.md` (spoilersiz) | Akış mantığı, flag adları, bulmaca cevapları |
 | **W2-Verify** (Batch 4) | `scripts/dev/*_audit.gd`, `e2e_runner.gd`, stres testleri; `bash docs/gelistirme/run_audit.sh --full` | Oyun metni (bulduğunu raporlar, W2-Story düzeltir) |
 
@@ -31,10 +31,11 @@
 
 - `RoomManager.ROOM_ORDER`, `PROGRESS_ORDER`, `SIDE_ROOM_HUB`, ODA numaraları, `ROOM_TITLES_TR`.
 - Tüm flag / puzzle id adları (`shilda_past_discovered`, `game_completed`, `final_together`, `awakening_memory_code`, `seal_shard_1/2`, …).
-- Bulmaca cevapları — **tek istisna:** Mühürlü Eşik kodu `314` → `725` (§4.1).
+- Kırık Geçit kodu 3-1-4 olarak kalır (§4.1).
 - Final iskeleti (`final_sequence.gd` sahne sırası), `BÖLÜM I SONU` / `END OF PART I` kartı, `can_begin_final` koşulları.
 - `SoulManager.SOULS` (9 ruh, dağılımı aynı).
 - Kod/identifier İngilizce, oyun metni Türkçe, UTF-8. Kök dizine dosya yok.
+- Karakter boy ölçeği (0.40 px/cm): Noroi 185 cm (74 px), Bekçi Shilda 227 cm (88–91 px), İnsan Shilda 175 cm (70 px).
 
 ### 0.4 Karar özeti (K-xx)
 
@@ -48,11 +49,11 @@
 | K-06 | **68 = 1995 − 1927.** Shilda bu sayıyı içeri düşen transfer belgesinden bilir, ama ODA 21'den önce söylemez. | FA3-002/004 |
 | K-07 | X'in dış paravanı **"Ses ve Hafıza Kliniği"**. ("Bellek" kökü `dialogue_lint_audit.gd` `BANNED_ROOTS` içinde yasak; "Bellek Kliniği" **kullanılmaz**.) | Lint uyumu |
 | K-08 | **Noroi'nin motivasyonu:** kaybettiği bir yakınının sesini yeniden duyma vaadi. Yakının kimliği **Bölüm II kancası**, Bölüm I'de açıklanmaz. | FA3-008 seçenek A |
-| K-09 | **Hafıza kuralı:** Noroi'nin amnezisi ölümden değil, 1995 transferindeki "kabul işlemi"nden gelir. Ölüm bedeni geride bırakır, hafızayı değil (göğüsteki Çekirdek kıymığı sayesinde). Cebindeki defter dışarıdan, kendi el yazısıdır. | FA3-012; "hafıza sıfır" kayıtlarını ve günlüğü uzlaştırır. |
+| K-09 | **Hafıza kuralı v2 & Unutulanların Kitabı:** Noroi'nin göğsündeki Çekirdek kıymığı onu ölümde geri döndürür, **fakat her ölüm hafızasını gerçekten aşındırıp silmeye çalışır**. Bu oyundan önceki unutulmuş döngülerde Noroi defalarca ölüp Shilda'yı ve her şeyi unutmuş, **Oda ve Shilda ise her şeyi hatırlamıştır**. ODA 13 (`library_page`) öncesinde ilk olmayan dönüşlerde hafif hafıza aşınması hissedilir. ODA 13'te sayfanın altından **`Unutulanların Kitabı`** (`cs05_memory_book`, `memory_book_taken`, `ev_memory_book`) çıkar; bu andan sonra kitap Noroi'nin anı çapası olur ve her dönüşte sayfaları anıları geri getirir (sıfırlama/diyalog spamı yok). | K-09 v2 (*THE ROOM REMEMBERS* + *Re:Zero* Ölülerin Kitapları); Shilda'nın duygusal yakınlığını ve kabul/ölüm kayıtlarını tek çizgide birleştirir. |
 | K-10 | **İki ayrı terim:** *Mühür Parçası* (2 adet, `seal_shard_1/2`, kapı için) ≠ *Çekirdek kıymığı* (Noroi'nin göğsündeki implant). Finalde "parça" kelimesi tek başına kullanılmaz. | FA3-009 |
 | K-11 | **9 Parçalanmış Ruh** = kırılma gecesi içeride olan dokuz kayıtlı denek. Arşivci ODA 11'de tanıtır. | FA3-009/031 |
 | K-12 | **Kurucu (X) bilgisi kademeli:** "Kurucu" unvanı ODA 11'den itibaren; **"X" harfi yalnız ODA 31 (`mirrors_1927`) ve sonrasında**. `mirrors_1927`'deki X tek yönlü otomatik kayıttır, canlı konuşmaz. | `lore_canon_audit.gd` `X_NAME_RE`; FA3-004/011 |
-| K-13 | **Uyanış kodları ayrılır:** Kırık Geçit `3-1-4` (değişmez), Mühürlü Eşik `7-2-5` (yeni). | FA3-019, FA1 akış |
+| K-13 | Kırık Geçit kodu `3-1-4` olarak kalır. Mühürlü Eşik sayı istemez. | §4.1 |
 | K-14 | **İpucu kademe 3 (açık çözüm)** yalnız o bulmacada ≥3 başarısız deneme ya da ölüm eşiği sonrası açılır. | Görev §4 |
 | K-15 | **HUD hedefleri ≤70 karakter ve cevapsız.** | `MAX_HINT 70` |
 | K-16 | **4. duvar kırılmaz:** tuş, saniye, yüzde, parantez içi oyun mekaniği konuşmacılı satırdan çıkar → `HUD.queue_toast()` (konuşmacısız). | FA3-018 |
@@ -135,7 +136,6 @@
 | **2** | Mühür Parçası | `seal_shard_1` (Yasak Kanat), `seal_shard_2` (Ayna Tapınağı) | Çekirdek kıymığından ayrı terim. |
 | **1** | Çekirdek kıymığı | Noroi'nin göğsü | Finalde X çeker. |
 | **3:14** | Kırılma saati | `awakening` saati, geçit kodu `3-1-4`, labirent tuğlası | Saatler bu anda durdu. |
-| **7-2-5** | Mühürlü Eşik kodu | Balkon teleskopu 7, Mahzen halka tableti 2, Mahzen yatak anısı 5 | Tarih değil; S.'nin üç güvenli yere bıraktığı haneler. |
 | **3 / 9 / 6** | Saatler Odası kadranları | 1927 saati 3, 1995 saati 9, cep saati 6 | Değişmez. |
 | **{deaths}** | Noroi'nin ölüm sayısı | `GameState.player_progress_knowledge["deaths"]` | Sabit "on iki" yerine. |
 
@@ -204,10 +204,10 @@ Sütunlar: ODA · room_id · başlık · açılan kapı · bu odada **yasak** ·
 |---|---|---|---|---|---|---|---|
 | 01 | awakening | Uyanış | R0, R1 | Ölümsüzlük (ölüm öncesi), Shilda adı/rolü, 1927 | `deaths>=1` hedef + ClockHint | `main.gd:176-178`, `awakening.tscn:253-259`, `death_manager.gd:543-544`, `CampaignObjectives._awakening_objective` | 001, 007, 012, 025 |
 | 01A | awakening_s_room | S.'nin Odası | (R8 sonrası erişilir) | Kıymık, X'in yaşadığı (final öncesi) | `game_completed` | `awakening_s_room.tscn` (başlık, SShrine), `s_room_shrine.gd:12-13` | 015 |
-| 02 | awakening_balcony | Gözlem Balkonu | R1; hane 7; boşlukta asılı tesis | S.=Shilda, 1921 Shilda ağzından | `shilda_past_discovered` (Telescope Shilda satırı) | `awakening_balcony.tscn:168`, `balcony_rail` | 004, 016 |
+| 02 | awakening_balcony | Gözlem Balkonu | R1; altı çentik; boşlukta asılı tesis | S.=Shilda, 1921 Shilda ağzından | `shilda_past_discovered` (Telescope Shilda satırı) | `awakening_balcony.tscn:168`, `balcony_rail` | 004, 016 |
 | 02A | awakening_crypt | İlk Bedenler Mahzeni | Haneler 2 ve 5; ilk dört deneğin bedenleri | Shilda'nın 1921 anısı | `shilda_past_discovered` (BedMemory "Söz.", NookRecord); `deaths<=0` defter | `awakening_crypt.tscn:52,139,168-186`, `lore_point.gd:174`, `nook_record.gd` | 004, 019, 030 |
 | 03 | awakening_passage | Kırık Geçit | R1 (siluet uyarısı); 3-1-4 | Ad, rol | — | rift echo `memory_key` | 013 |
-| 04 | awakening_seal | Mühürlü Eşik | 7-2-5 | Kodu doğrudan veren her satır | `seal_digits` (yönlendirme) | `awakening_seal.tscn`, `awakening_seal_echo_recall.gd` | 019 |
+| 04 | awakening_seal | Mühürlü Eşik (eski kayıt) | `awakening_passage` yönlendirmesi | Eski sayı mührü | — | `room_manager.gd` | 019 |
 | 05 | awakening_vigil | Nöbet Odası | R2 | Ad, 1921, "yardımcı" | `memory_shrine` pre/post | `awakening_vigil.tscn:221`, `memory_shrine.gd:17,23`, `awakening_vigil.json` | 004, 013, 023 |
 | 05A | awakening_bellroom | Sessiz Çanlar | Deneklerin gündelik düzeni | — | — | `awakening_bellroom.tscn` | 014 |
 | 06 | decay_vines | Sarmaşık Yolu | Çiçekli beden kuralı | — | — | `vine_gate.gd:106`, `vine_interact.gd:20-21`, `decay_vines.json` | 026, 033 |
@@ -271,11 +271,11 @@ Kural: Bu odalar ODA 21'den önce ziyaret edilir. **Varsayılan metin tarafsızd
 
 | Öğe | pre (varsayılan) | post (`shilda_past_discovered`) |
 |---|---|---|
-| Balkon `BalconyTelescope` Shilda satırı | Noroi: "Merceğe biri yedi çentik kazımış." (hane 7, §4.1) | + `@shilda`: "O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl." |
+| Balkon `BalconyTelescope` Shilda satırı | Noroi: "Merceğin kenarına altı çentik atılmış." | + `@shilda`: "O çentikleri ben attım. Dışarıyı görebildiğimiz son yıl." |
 | Balkon `balcony_rail` | `@shilda` (`???`): "Düşme. Seni tutacak halim yok." / "Aşağı bakma. Aşağısı yok." | aynı |
 | Balkon mektubu | "Anne, burada gökyüzü yok ama tavan ışıkları gece gibi parlıyor." | aynı (denek mektubu) |
-| Mahzen halka tableti (`PagesShrine`) | "Tablette iki halka kazılı; ikisi de kapanmamış." (hane 2) | + `@shilda`: "Kapanmayan halka, yaşayan denek demekti. İkisini ben işaretledim." |
-| Mahzen `BedMemory` | Yankı: "Beş gün daha dayan. Söz." (hane 5) | + `@shilda`: "O sözü ben verdim. Tutamadım." |
+| Mahzen halka tableti (`PagesShrine`) | "Tablette iki halka kazılı; ikisi de kapanmamış." | + `@shilda`: "Kapanmayan halka, yaşayan denek demekti. İkisini ben işaretledim." |
+| Mahzen `BedMemory` | Yankı: "Beş gün daha dayan. Söz." | + `@shilda`: "O sözü ben verdim. Tutamadım." |
 | Mahzen `NookRecord` | "Kayıt\|Köşeye sıkışmış bir kâğıt. İmza tek harf: S." | + Noroi: "S. … Sen." · `@shilda`: "Ben. O köşeyi kimse bulmasın diye seçmiştim." |
 | `memory_shrine.gd:17,23` (ODA 05) | "Kayıt\|Ekim 1921. Kapıdaki görevli bir adı deftere yazdı." · `???`: "Bu kaydı biliyorum. Ama sırası değil." | "Kayıt\|Ekim 1921. Kapıdaki görevli adımı deftere yazdı: S., yardımcı." · `@shilda`: "İlk günümü hatırlıyorum. Sera o gün de çiçekteydi." |
 | Mahzen defteri (`lore_point`) | `deaths<=0`: "İlk uyanış. Henüz düşmedi." | `{deaths}. ölüm` |
@@ -285,7 +285,7 @@ Uygulama: tscn tarafında koşullu satırlar mevcut `lore_point`/`memory_shrine`
 #### 3.4.3 ODA 05 — Nöbet Odası (R2, ritim örneği)
 
 `awakening_vigil.json` `meeting` (şu an 4 kısa kalıp satır) →
-- `???`: "Dur. O kırmızı yarık seni yutar; daha önce yuttuğunu gördüm."
+- `???`: "Şu gölgelere dikkat et. Biri seni kapıya götürür, ötekiler yanıltır."
 - Noroi: "Kimsin sen?"
 - `???`: "Burada kalan biri. Sağdaki kapıya giden izi bırakacağım, sen yalnız onu izle."
 - Noroi: "Sen gelmiyor musun?"
@@ -378,7 +378,7 @@ VigilTrace (FA3-023): "Yerde taze bir ayak izi sağ kapıya uzanıyor; kırmız�
 #### 3.4.10 Çekirdek bölgesi — güven teklifi ve kıymık kurulumu (FA3-005/009/021)
 
 - **Kıymık ipuçları (en az 3, sırasıyla):** ODA 19 "Ek işlem: göğüs, sol." · ODA 24 "Kıymık tepkisi olumlu." · ODA 32 Noroi: "Göğsüm ısınıyor. Kristale yaklaştıkça artıyor." · ODA 34 Kayıt: "Çekirdekten bir parça eksik. Örnek dışarıda."
-- **ODA 32 `threshold_stone` (FA3-021):** Shilda: "Çekirdek burada. Hazır mısın?" · Shilda: "Altmış sekiz yıldır bu kapıyı açabilen olmadı." · Noroi: "İki mühür parçası da bizde. Deneyeceğiz." · Shilda: "Önümüzdeki bulut canlıyı yer; dikkatli geç." ("Sıcak olan sensin. Soğuk olan ben." → kıymık ipucuyla bağlanır, kalır.)
+- **ODA 32 `threshold_stone` (FA3-021 + insan formu öngörüsü):** Shilda: "Çekirdek burada. Altmış sekiz yıldır bu kapıyı açabilen olmadı." · Noroi: "İki mühür parçası da bizde. Deneyeceğiz." · **İnsan formu öngörüsü (mühür kırılmadan önce):** Shilda: "Mühür kırıldığında bu bekçi bağı da kopacak; yeniden insan formuna döneceğim." · Shilda: "Yaşlanacağım, ölebileceğim… ama altmış sekiz yıl sonra ilk kez özgür olacağım." ("Sıcak olan sensin, soğuk olan ben." → kıymık ipucuyla bağlanır, kalır.)
 - **`keeper_controller.gd:607-615` güven teklifi:** yalnız `rid == "core" or rid.begins_with("core_")` iken. Metin: Shilda: "Bana… güvenebilir misin?" · Noroi: "…Güveniyorum." · Shilda: "O zaman kristale birlikte yaklaşalım. Mührü ikimiz kıracağız." Çekirdek içinde "Çekirdek seni bekliyor." → "Kristal burada. Hazırsan yaklaş."
 - **ODA 35 (FA3-022):** Kayıt: "Denek 14, kaybettiği bir sesi geri alabileceğine inanarak imzaladı. Kapı arkasından kapandı." · Noroi (defterden): "Fotoğrafın arkasında benim yazım var: «Sesini kaybetmeyeceğim.»" · Shilda: "Kimin sesi?" · Noroi: "Yüzü yırtılmış. Ama sesi… neredeyse duyuyorum." (Kimlik açıklanmaz — K-08.)
 
@@ -386,14 +386,15 @@ VigilTrace (FA3-023): "Yerde taze bir ayak izi sağ kapıya uzanıyor; kırmız�
 
 Değişiklikler yalnız aşağıdakiler; kalan satırlar korunur:
 
-1. **`_shard_pull` sonrası X (FA3-009):** X: "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin." · X: "Şimdi görevi bitti." ("İhtiyacım olan şeyi aldım." satırından sonra.)
-2. "Her şeyi kaydettim." / "Bırakmadım, izledim. Kayıt böyle daha temiz." **yalnız burada** kalır (K-19).
-3. "O gün bir kaza değil miydi?" · "Hayır, Shilda." korunur; ODA 31 yanılgısıyla uyumlu (Shilda artık biliyor ama X'in ağzından duymak istiyor). Shilda'nın "Yıllarca sizi aradım…" satırı: "Altmış sekiz yıl sizi bekledim. İnsanlar öldü, ben burada kaldım."
-4. `_souls_verdict` metinleri korunur (ODA 11 kurulumu sayesinde artık karşılığı var).
-5. **Kapanış (FA3-024, K-18):**
-   - **together** (`final_together`): Shilda: "Noroi… göğsündeki kıymık gitti." · Shilda: "Bundan sonra ölüm seni eskisi gibi geri getirmeyebilir." · Noroi: "Biliyorum. Ama bu sefer unutmuyorum." · Shilda: "Çıkış açık. Ama öteki kapıların ardında da insanlar var." · Noroi: "O zaman onları bulacağız. Birlikte."
-   - **apart:** Noroi: "Göğsümdeki sıcaklık gitti. Bir daha düşersem kalkamayabilirim." · Noroi: "Shilda öte yanda kaldı. Kapılar açılmadan ona ulaşamam." · Noroi: "Kalkıyorum. Onu bulacağım."
-   - Mevcut "Duyuyorum; bu sefer adın aklımda kalacak." satırı together varyantında kalır.
+1. **`_shilda_human()` sonrası net dönüşüm tepkisi:** `set_human_form(true)` ardından Shilda insan formunu açıkça dile getirir ("Bağ koptu… ellerim ısınıyor, kalbim atıyor." / "Yeniden insanım, Noroi. Altmış sekiz yıl sonra… bitti.").
+2. **`_shard_pull` sonrası X (FA3-009):** X: "Sana yerleştirdiğim Çekirdek kıymığı olmasaydı ilk ölümünde silinirdin." · X: "Artık işlevi kalmadı." ("İhtiyacım olan şeyi aldım." satırından sonra.)
+3. "Her şeyi kaydettim." / "Bırakmadım, izledim. Kayıt böyle daha temiz." **yalnız burada** kalır (K-19).
+4. `_souls_verdict` metinleri korunur (yansız, suçlama yok).
+5. **Kapanış, Kaçış & Kızıl Ay (K-18 + K-09 v2 + Bölüm II kancası):**
+   - `_portal_leave()` sonrası Çekirdek odası sarsılır (`_camera_trauma`), Noroi dizlerinden doğrulur (`release_held_pose()`).
+   - *Unutulanların Kitabı* karşılığı: Noroi kitaba bakmasına gerek kalmadan gerçekten unutmadığını söyler ("Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, adın aklımda.").
+   - **together** (`final_together`) & **apart** (`_shilda_departs()`) kapanışlarının ardından **`_escape_through_gate(together)`**: Noroi (birlikte dalında insan formundaki Shilda ile, ayrı dalda tek başına) parlayan `_exit_light` çıkış kapısına doğru yürüyüp/koşarak eşikten geçer; kapı ışığı ve sıcak şafak parıltısı sahneyi doldurur (`escaped_gate`).
+   - **`cs06_new_horizon` / `cs06_new_horizon_apart`:** Gerçek rüzgâr ve gökteki **devasa Kızıl Ay** (Bölüm I'de Ay için uydurma lore yok — tamamen gizemli Bölüm II kancası!) ile X'in izini sürmek üzere yeni ufka adım atılır; ardından `_title_card()` (`THE ROOM REMEMBERS` / `BÖLÜM I SONU`), `_credits()` ve `_finish()` gelir.
 
 ### 3.6 S.'nin Odası (ODA 01A; FA3-015)
 
@@ -408,29 +409,9 @@ Değişiklikler yalnız aşağıdakiler; kalan satırlar korunur:
 
 ## §4 — Kodlar, mühür parçaları, HUD hedefleri ve ipuçları
 
-### 4.1 Uyanış kodları: 3-1-4 ve 7-2-5 (W2b-Flow)
+### 4.1 Uyanış kodu
 
-**Mevcut durum (doğrulandı):** `awakening_passage.tscn:229` `order = ("3","1","4")`; rift yankısı `echo_manager.gd` `memory_code "314"` → satır 149 `GameState.learn_memory_code("awakening", code)`; `code_seal_base.gd:6,8` `code_key "awakening"`, `story_code "314"`; Mühürlü Eşik bulmacası = `awakening_memory_code`.
-
-**Hedef:**
-
-| Adım | Değişiklik |
-|---|---|
-| 1 | `echo_manager.gd:149` → `GameState.learn_memory_code(entry.get("memory_key", "awakening"), code)`. Rift yankısı girdisine `"memory_key": "awakening_passage"` eklenir; kod `314` kalır. |
-| 2 | Yeni `GameState.player_progress_knowledge["seal_digits"]: Dictionary` (`{"7": bool, "2": bool, "5": bool}` ya da konum anahtarlı). Kaynaklar: Balkon `BalconyTelescope` → 7; Mahzen `PagesShrine` halka tableti → 2; Mahzen `BedMemory` → 5. Üçü tamamlanınca `learn_memory_code("awakening", "725")`. |
-| 3 | `awakening_seal.tscn` içindeki mühür düğümünde `story_code = "725"` (export override). `code_seal_base.gd` varsayılanı yalnız başka kullanıcı yoksa değişir (`grep -rn "code_seal_base" scenes`). |
-| 4 | Yankı metinleri: teleskop "ilk hane üç" → "Merceğe yedi çentik kazınmış."; halka tableti "bir" → "iki"; yatak anısı "dört" → "beş" (§3.4.2). Metinlerde "hane" sözcüğü, tire veya bitişik kod **yok**. |
-| 5 | `awakening_seal_echo_recall.gd` **kod vermez**; eksik haneye göre yönlendirir: 7 eksik → "Balkondaki mercek bir şey saklıyor."; 2 veya 5 eksik → "Mahzendeki tablet ve yatak hâlâ konuşmadı."; hepsi tamam → "Üç haneyi biliyorsun. Bulduğun sırayla gir." |
-| 6 | Mahzen hedefi (§4.3): haneler tamamsa "Mührün hanelerini topladın; Mühürlü Eşik'e dön." |
-| 7 | `journal_ui.gd` kod satırı (≈321): "Geçit: 3-1-4" ayrı, "Mühür: 7-2-5" ayrı; mühür için bilinmeyen hane `?` ("Mühür: 7-?-5"). |
-| 8 | `corpse.gd:453-455` (ilk uyanış cesedi 314 yankısını taşır) **dokunulmaz** — geçit bağlamı. |
-| 9 | **Kayıt göçü** (`PuzzleManager` eski kayıt bloğu, satır ~24-40): `awakening_memory_code` çözülmüşse dokunma. Çözülmemişse: `awakening_crypt_pages` çözülmüş → hane 2; `awakening_crypt_bed` çözülmüş → hane 5; teleskop yankısı `echoes_seen` içinde → hane 7. |
-| 10 | Mahzen (02A) artık **zorunlu** yan oda: kapısı ODA 02'den her zaman açık ve görünür olmalı; `traversal_bot_audit` kritik yola ekler. |
-| 11 | `HINTS[&"awakening_memory_code"]`: goal "Taş mühür üç haneli bir sayı bekliyor." · orientation "Hanelerden biri balkonda, ikisi mahzende saklı." · explicit "Mercek yedi, tablet iki, yatak beş: 7-2-5." |
-
-**Neden 725 bir tarih değil:** S. kodu, kendisinin güvendiği üç yere (dışarıyı gören mercek, yaşayan denek tableti, verdiği söz) bıraktı. Sayının ayrıca anlamı yoktur; anlam üç nesnededir.
-
-**Etkilenen testler (W2-Verify):** `clue_solvability_audit.gd` (≈263/300/305/517), `phase2_rooms_audit.gd` (≈642-683, 755, 1040, 1502, 2018), `phase3_rooms_audit.gd:149`, `e2e_runner.gd`, `release_audit`, `door_audit`, `controls_audit`, `m1_stress_challenger2`. Her birinde 314 geçişi "geçit mi, mühür mü" diye ayrılır.
+Kırık Geçit kodu **3-1-4**. Mühürlü Eşik için tasarlanan **7-2-5** mührü kaldırıldı. Mercekteki altı çentik bir anı izi.
 
 ### 4.2 Mühür parçası kapıları (W2b-Flow)
 
@@ -450,10 +431,7 @@ Kurallar: kod/sıra/doğru nesne söylenmez; mekanik yön verilir. İsimden önc
 | 01A | awakening_s_room (`!game_completed`) | Kilitleri aç; duvardaki yıllar sayfaların sırasını saklar. |
 | 01A | awakening_s_room (`game_completed`) | Defter seni bekliyor. Bu kez son sayfayı da oku. |
 | 02 | awakening_balcony | Uçurumun karşısına geçmenin yolunu bul; merceğe bak. |
-| 02A | awakening_crypt (haneler eksik) | Dağınık sayfaları düzene sok; yataktaki anıyı dinle. |
-| 02A | awakening_crypt (haneler tamam) | Mührün hanelerini topladın; Mühürlü Eşik'e dön. |
 | 03 | awakening_passage | Yarıktaki sesi dinle; halkalar bir sıra bekliyor. |
-| 04 | awakening_seal | Kapıyı aç; mühür üç hane ister. Haneler balkonda ve mahzende. |
 | 05 | awakening_vigil | Siluetle konuş, sonra yerdeki izi takip et. |
 | 05A | awakening_bellroom | Sessiz çanları uyandır; plakalar tek başına tutulmaz. |
 | 06 | decay_vines | Sarmaşık kılıçla kesilmiyor. Çiçek ile bedenin bağını çöz. |
@@ -517,7 +495,6 @@ Kaldırılan cevap sızıntıları (eski metinde): "Gölgenin diz çöktüğü s
 | id | goal | orientation | explicit |
 |---|---|---|---|
 | `awakening_passage_rings` | Halkalar belli bir sırayla dokunulmayı bekliyor. | Yarıktaki ses üç sayı fısıldıyor; saat de aynı anda durmuş. | Halkalara 3, 1, 4 sırasıyla dokun. |
-| `awakening_memory_code` | Taş mühür üç haneli bir sayı bekliyor. | Hanelerden biri balkonda, ikisi mahzende saklı. | Mercek yedi, tablet iki, yatak beş: 7-2-5. |
 | `library_clockroom` (kadran) | Kadran üç akrebin sırasını bekliyor. | En eski saatten başla; cep saati en son. | 1927'de üç, 1995'te dokuz, cep saati altı: 3-9-6. |
 
 ---
@@ -539,7 +516,7 @@ Kural:
 
 | Önce | Sonra |
 |---|---|
-| "Dur." / "Sağda bir kapı var." | "Dur. O kırmızı yarık seni yutar; daha önce yuttuğunu gördüm." |
+| "Dur." / "Sağda bir kapı var." | "Şu gölgelere dikkat et. Biri seni kapıya götürür, ötekiler yanıltır." |
 | "Işık bana iyi gelmiyor." | "Işık bana iyi gelmiyor; cam ısındıkça ellerim titriyor." |
 | "Artık kimse değil. Yürü." | "Fotoğraftakiler çoktan gitti. Saatler durduğundan beri kimse poz vermedi." |
 
@@ -632,7 +609,7 @@ Okuma Hücresi (FA3-023): `notches` 8 → 4, `candle` 4 → 2 satır; toplam set
 - Yeni kural `deaths_placeholder` (fail): `{deaths}` içeren JSON seti varsa `dialogue_data.gd` değiştirme desteği bulunmalı.
 - `MAX_DIALOGUE 90`, `MAX_HINT 70` korunur; HUD hedefleri de `MAX_HINT` ile ölçülür.
 
-**`clue_solvability_audit.gd`**: 314 yalnız geçit; 725'in üç kaynağı (teleskop, tablet, yatak) var mı; `awakening_seal_echo_recall.gd` "725" / "7-2-5" **içermiyor** mu; HINT `goal`/`orientation` alanlarında çözüm rakamı yok mu.
+**`clue_solvability_audit.gd`** Kırık Geçit ipuçlarını denetler.
 
 **`story_fill_audit`**: 6 yan oda ≥3 kayıt + sunak; `intro_text` kopyası yok; Balkon/Mahzen/`memory_shrine`/`nook_record`/Sarnıç için pre ve post metin var.
 
@@ -640,7 +617,7 @@ Okuma Hücresi (FA3-023): `notches` 8 → 4, `candle` 4 → 2 satır; toplam set
 
 **`final_sequence_audit`**: X kıymık satırı ("Çekirdek kıymığı") var; together ve apart kapanışlarının ikisi de var; "bırakmadım, izledim" tam bir kez; `_souls_verdict` iki metni var; kapanışta "geri dönemezsin" kesin ifadesi **yok** (K-18).
 
-**Diğer:** `e2e_runner.gd:247` isim sahnesi denetimi korunur ("Ben Shilda." yok); `traversal_bot_audit` Mahzen'i kritik yola ekler; 314/725 testleri §4.1 listesi.
+**Diğer:** `e2e_runner.gd:247` isim sahnesi denetimi korunur ("Ben Shilda." yok); `traversal_bot_audit` Mahzen'i kritik yola ekler.
 
 ---
 
@@ -650,13 +627,12 @@ Okuma Hücresi (FA3-023): `notches` 8 → 4, `candle` 4 → 2 satır; toplam set
 
 1. **W2b-Flow (Batch 3)** — önce altyapı, metin değiştirmeden:
    1. `dialogue_data.gd` `{deaths}` desteği; `lore_point.gd` `deaths<=0` dalı.
-   2. 725 altyapısı (§4.1 adım 1-3, 5, 7, 9, 10) + kayıt göçü.
-   3. İpucu kademe kapısı + `register_fail` + `hint_fails` / `hint_deaths` (§4.4).
-   4. `queue_toast` yönlendirmesi için konuşmacısız satır yardımcı fonksiyonu.
-   5. Mühür parçası çıkış kapıları (§4.2); keeper güven teklifi bölge kilidi.
-   6. Flag dalları: `shilda_past_discovered` (Balkon, Mahzen, `memory_shrine`, `nook_record`, Sarnıç), `game_completed` (s_room, core hedefi), `deaths` (ODA 01 hedefi/ClockHint).
-   7. `CampaignObjectives` tablosu (§4.3) ve dinamik dallar.
-   8. İsim sahnesinin toplu atlanmadığını doğrula.
+   2. İpucu kademe kapısı + `register_fail` + `hint_fails` / `hint_deaths` (§4.4).
+   3. `queue_toast` yönlendirmesi için konuşmacısız satır yardımcı fonksiyonu.
+   4. Mühür parçası çıkış kapıları (§4.2); keeper güven teklifi bölge kilidi.
+   5. Flag dalları: `shilda_past_discovered` (Balkon, Mahzen, `memory_shrine`, `nook_record`, Sarnıç), `game_completed` (s_room, core hedefi), `deaths` (ODA 01 hedefi/ClockHint).
+   6. `CampaignObjectives` tablosu (§4.3) ve dinamik dallar.
+   7. İsim sahnesinin toplu atlanmadığını doğrula.
 2. **W2-Story (Batch 4)** — perde perde metin (§1.4, §2.2, §3.4–3.6, §5.2–5.4), final, README.
 3. **W2-Verify (Batch 4)** — §5.5 audit güncellemeleri; ardından tam koşu.
 
@@ -674,7 +650,7 @@ bash docs/gelistirme/run_audit.sh --full
 - [ ] "X" harfi `mirrors_1927` öncesi hiçbir oyun metninde yok (`X_NAME_RE`).
 - [ ] ODA 01'de ilk ölümden önce ölümsüzlük ima eden metin/hedef yok.
 - [ ] ODA 09 hedefinde ve diyaloglarında "Shilda" adı yok.
-- [ ] Mühürlü Eşik 725 ile açılıyor; 314 yalnız geçit; eski kayıtlar göçle kilitlenmiyor.
+- [ ] 314 yalnız geçitte kullanılıyor ve eski kayıtlar kilitlenmiyor.
 - [ ] 47 hedef ≤70 karakter, hiçbiri kod/sıra cevabı içermiyor.
 - [ ] Kademe 3 ipucu 3 hata veya ölüm eşiği öncesi görünmüyor.
 - [ ] "bırakmadım, izledim" yalnız finalde.
@@ -687,6 +663,5 @@ bash docs/gelistirme/run_audit.sh --full
 |---|---|---|
 | S-1 | Noroi'nin sesini kaybettiği yakın kim? | Bölüm II'ye bırak. Bölüm I'de yüz yırtık, cinsiyet/yakınlık belirtilmez. Balkon mektubundaki "Anne" bir 1920'ler deneğine aittir. |
 | S-2 | Oyun sonrası serbest dolaşımda Noroi ölünce yine dönüyor; "kıymık gitti" ile çelişir mi? | Kapanış metni bilinçli olarak "geri getirmeyebilir" der (K-18). Bölüm II'de bedel mekaniğe bağlanabilir. Kesin "geri dönemezsin" istenirse oyun sonrası dolaşımın da çerçevelenmesi gerekir. |
-| S-3 | 725 ile Mahzen (02A) fiilen zorunlu oluyor. | Kabul et; kapıyı görünür yap. Alternatif: 2. ve 5. haneyi Balkon'a taşımak (Mahzen yeniden isteğe bağlı olur ama Balkon kalabalıklaşır). |
 | S-4 | Ceset/plaka bulmacalarında ölüm zaten çözümün parçası; ölüm eşiği 1 olursa açık çözüm erken açılır. | Bu bulmacalarda `death_unlock = 2`. |
 | S-5 | Arşivci kim? | Bölüm I'de açıklanmaz; kütüphaneye bağlı bir yankı olarak kalır. |

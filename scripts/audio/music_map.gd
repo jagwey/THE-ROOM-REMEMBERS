@@ -7,24 +7,31 @@ extends RefCounted
 ##         menüsündeki Müzik sürgüsü bunun üstüne Music bus'ında uygulanır.
 ## ROOM_ROUTES: tek oda istisnası (oda kimliği -> parça kimliği). Önce buna bakılır.
 ## REGION_ROUTES: bölge (oda kimliğinin "_" öncesi; "decay_garden" -> "decay") -> parça kimliği.
+## ROOM_MOODS: aynı bölge parçasını kesmeden (baştan başlatmadan) oda karakteri ayrışması:
+##             {db_offset, lpf_hz, pitch, fade}.
 ## CUES: özel durumlar (başlık ekranı, ruh düşmanıyla çatışma katmanı, final) -> parça kimliği.
 ## Eşleme yoksa ya da dosya eksikse AudioManager bölgenin prosedürel (synth) müziğine düşer.
 
+const DEFAULT_LPF_HZ := 20500.0
+const MOOD_FADE_DEFAULT_SEC := 1.4
+
+## v1.23: -18 LUFS kaynaklarda telefon hoparlöründe duyulabilirlik için +5..+6.5 dB dengelendi
+## (eski -15.5..-17.5 dB ayarı telefonda -35..-47 LUFS'a düşüp ortam sesinin altında kayboluyordu).
 const TRACKS := {
-	"title": {"file": "res://assets/audio/music/title.ogg", "db": -13.5, "xfade": 1.8},
-	## Uyanış koridoru (awakening_s_room): başlık temasının kısık yankısı.
-	"title_echo": {"file": "res://assets/audio/music/title.ogg", "db": -17.5, "xfade": 2.5},
-	"awakening": {"file": "res://assets/audio/music/awakening.ogg", "db": -16.0, "xfade": 2.5},
-	"decay": {"file": "res://assets/audio/music/decay.ogg", "db": -15.5},
-	## Çekirdek bahçesi (core_bloom_garden): decay temasının dönüşü.
-	"decay_bloom": {"file": "res://assets/audio/music/decay.ogg", "db": -16.5, "xfade": 3.0},
-	"library": {"file": "res://assets/audio/music/library.ogg", "db": -16.5},
-	"experiment": {"file": "res://assets/audio/music/experiment.ogg", "db": -16.5, "xfade": 2.2},
-	"mirrors": {"file": "res://assets/audio/music/mirrors.ogg", "db": -17.0},
-	"core": {"file": "res://assets/audio/music/core.ogg", "db": -16.0, "xfade": 2.2},
-	"finale": {"file": "res://assets/audio/music/finale.ogg", "db": -13.5, "xfade": 3.0},
+	"title": {"file": "res://assets/audio/music/title.ogg", "db": -9.5, "xfade": 1.8},
+	## Uyanış koridoru (awakening_s_room): başlık temasının kısık, mahrem yankısı.
+	"title_echo": {"file": "res://assets/audio/music/title.ogg", "db": -12.5, "xfade": 2.5},
+	"awakening": {"file": "res://assets/audio/music/awakening.ogg", "db": -10.5, "xfade": 2.5},
+	"decay": {"file": "res://assets/audio/music/decay.ogg", "db": -10.5},
+	## Çekirdek bahçesi (core_bloom_garden): decay temasının sıcak dönüşü.
+	"decay_bloom": {"file": "res://assets/audio/music/decay.ogg", "db": -11.0, "xfade": 3.0},
+	"library": {"file": "res://assets/audio/music/library.ogg", "db": -11.0},
+	"experiment": {"file": "res://assets/audio/music/experiment.ogg", "db": -10.0, "xfade": 2.2},
+	"mirrors": {"file": "res://assets/audio/music/mirrors.ogg", "db": -11.0},
+	"core": {"file": "res://assets/audio/music/core.ogg", "db": -8.0, "xfade": 2.2},
+	"finale": {"file": "res://assets/audio/music/finale.ogg", "db": -9.0, "xfade": 3.0},
 	## Paralel katman: bölge parçasının üstüne biner (değiştirmez), bkz. COMBAT_* sabitleri.
-	"combat_layer": {"file": "res://assets/audio/music/combat_layer.ogg", "db": -15.5},
+	"combat_layer": {"file": "res://assets/audio/music/combat_layer.ogg", "db": -10.0},
 }
 
 const ROOM_ROUTES := {
@@ -39,6 +46,24 @@ const REGION_ROUTES := {
 	"experiment": "experiment",
 	"mirrors": "mirrors",
 	"core": "core",
+}
+
+## Bölge içi tek düze kalan kilit odalarda parçayı kesmeden filtre / perde / seviye ayrışması.
+const ROOM_MOODS := {
+	## ODA 04 Nöbet Odası: hafif boğuk, gergin nöbet sessizliği.
+	"awakening_vigil": {"db_offset": -0.5, "lpf_hz": 2800.0, "pitch": 0.98, "fade": 1.2},
+	## ODA 14 Yasak Kanat (Ruh Kesimi): ağır kadife/taş kapı ardında boğuk, derin yasak arşiv.
+	"library_forbidden_wing": {"db_offset": -1.0, "lpf_hz": 1350.0, "pitch": 0.96, "fade": 1.5},
+	## ODA 19 Karantina Mahzeni: kapalı, klostrofobik ve ağır karantina basıncı.
+	"experiment_quarantine": {"db_offset": 0.5, "lpf_hz": 1150.0, "pitch": 0.95, "fade": 1.4},
+	## ODA 24 Ayna Tapınağı (Gölge Atılışı): berrak, hafif tiz kristal gerilim.
+	"mirrors_shrine": {"db_offset": 1.0, "lpf_hz": 2600.0, "pitch": 1.04, "fade": 1.4},
+	## ODA 25 1927 Gecesi: donmuş anı filtresi — oda saat tikine alan açan derin alçak geçiren.
+	"mirrors_1927": {"db_offset": -1.5, "lpf_hz": 950.0, "pitch": 0.94, "fade": 1.6},
+	## ODA 27 Mühür Odası: yavaşlamış, ağır ritüel nabzı (telefon >300 Hz netliği korunur).
+	"core_seal_chamber": {"db_offset": 0.5, "lpf_hz": 2200.0, "pitch": 0.95, "fade": 1.4},
+	## ODA 28 Hafıza Kasası: kapalı kasa yankısı; ODA 29 Çiçek Bahçesi açılımına zemin hazırlar.
+	"core_memory_vault": {"db_offset": -0.5, "lpf_hz": 1600.0, "pitch": 1.0, "fade": 1.4},
 }
 
 const CUES := {
@@ -77,7 +102,26 @@ static func file_of(track_id: String) -> String:
 
 
 static func db_of(track_id: String) -> float:
-	return float(TRACKS[track_id].get("db", -16.0)) if TRACKS.has(track_id) else -16.0
+	return float(TRACKS[track_id].get("db", -11.0)) if TRACKS.has(track_id) else -11.0
+
+
+static func mood_for_room(room_id: String) -> Dictionary:
+	if ROOM_MOODS.has(room_id):
+		var m: Dictionary = ROOM_MOODS[room_id]
+		return {
+			"db_offset": float(m.get("db_offset", 0.0)),
+			"lpf_hz": float(m.get("lpf_hz", DEFAULT_LPF_HZ)),
+			"pitch": float(m.get("pitch", 1.0)),
+			"fade": float(m.get("fade", MOOD_FADE_DEFAULT_SEC)),
+		}
+	return {"db_offset": 0.0, "lpf_hz": DEFAULT_LPF_HZ, "pitch": 1.0, "fade": MOOD_FADE_DEFAULT_SEC}
+
+
+static func effective_db_for(track_id: String, room_id: String = "") -> float:
+	var base := db_of(track_id)
+	if room_id == "":
+		return base
+	return base + float(mood_for_room(room_id)["db_offset"])
 
 
 static func xfade_of(track_id: String) -> float:

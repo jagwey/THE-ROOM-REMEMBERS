@@ -8,6 +8,33 @@
 
 ---
 
+## v1.23 D4b — Döngü Dikişi Remaster & `core.ogg` Orta-Alt Denge (2026-12-22)
+
+v1.23 telefon hoparlörü mastering geçişi sonrası döngü sınırında kalan yüksek örnek sıçramaları (`25×–90×`) dairesel eşit-güç (`cos/sin` çeyrek dalga) crossfade, sınır sıfır-geçiş hizalaması (Vorbis MDCT kenar koruması) ve sabit skaler kazanç normalizasyonu (`-18.0 LUFS`, `TP <= -2.0 dBTP`, `0` clipped, 44.1 kHz stereo `libvorbis -q:a 5`) ile giderildi. Yalnız `core.ogg` için `core_memory_vault` (`1600 Hz` LPF) altında telefon hoparlörü gövdesini korumak üzere dairesel-yastıklı `32 Hz` HPF + `550 Hz` peaking EQ (`+2.0 dB`, `Q=0.8`) eklendi. Nihai `.ogg` dosyaları geri çözülerek ölçüldü ve 5 sn dikiş klipleri (`son 2.5 sn + ilk 2.5 sn`) kulakla dinlenerek sıfır tık/kesinti/ritmik takılma doğrulandı.
+
+| File | Süre (Önce → Sonra) | Bindirme | Bytes | LUFS (Önce → Sonra) | TP (dBTP) | Dikiş Oranı L/R (Önce → Sonra) | 300 Hz–4 kHz (Önce → Sonra) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `core.ogg` | 30.04 → **27.64 s** | 2.403 s (2 nabız) | 368,991 | -18.06 → **-18.03** | -2.72 → **-2.53** | 90.43×/56.99× → **1.17×/1.06×** | -25.29 → **-24.62 LUFS** (+0.67 dB; RMS +0.86 dB) |
+| `combat_layer.ogg` | 37.49 → **34.29 s** | 2.338 s (3 vuruş, 11 ölçü @ 77 BPM) | 511,597 | -18.01 → **-18.00** | -2.25 → **-2.80** | 33.43×/34.62× → **0.32×/1.52×** | -24.17 → **-23.85 LUFS** (+0.32 dB) |
+| `experiment.ogg` | 29.04 → **26.66 s** | 2.380 s | 221,831 | -18.01 → **-18.00** | -3.82 → **-3.80** | 25.02×/3.44× → **0.08×/0.75×** | -22.13 → **-21.79 LUFS** (+0.34 dB) |
+
+---
+
+## v1.23 — Telefon Hoparlörü Mastering & Miks Dengesi (2026-12-22)
+
+Telefonda (<200–350 Hz kesilen hoparlör) bas ağırlıklı 3 parça kayboluyordu; mevcut kaynaklar korunarak (yerel yedek: `~/.cache/trr_qa/audio_v4_backup/`, asıl kaynak: `git show 442813b:assets/audio/music/<ad>.ogg`, yeni müzik üretilmedi) sub-55/75 Hz temizliği + 240–1400 Hz sıcak harmonik/gövde varlığı eklendi ve iki geçişli EBU R128 (`I = -18.0 LUFS`, `TP <= -2.0 dBTP`, 44.1 kHz stereo Vorbis q4) yeniden master'landı. Döngü süreleri ve dikişleri değişmedi; üç parça ve döngü dikişleri dinlenerek doğrulandı.
+
+| File | Süre | Bytes | Full (LUFS) | TP (dBTP) | >200 Hz (Önce → Sonra) | >300 Hz (Önce → Sonra) |
+|---|---:|---:|---:|---:|---:|---:|
+| `core.ogg` | 30.04 s | 352,168 | -18.06 | -2.72 | -27.48 → **-22.88 LUFS** (+4.60 dB) | -30.39 → **-25.28 LUFS** (+5.11 dB) |
+| `experiment.ogg` | 29.04 s | 216,821 | -18.01 | -3.82 | -22.03 → **-19.98 LUFS** (+2.05 dB) | -25.72 (>350) → **-23.26 LUFS** (+2.46 dB) |
+| `combat_layer.ogg` | 37.49 s | 498,239 | -18.01 | -2.25 | -23.37 → **-21.70 LUFS** (+1.67 dB) | -27.69 (>350) → **-25.19 LUFS** (+2.50 dB) |
+
+- **Miks dengesi (`scripts/audio/music_map.gd`, `scripts/autoload/audio_manager.gd`):** Müzik hedefleri `-13.5..-17.5 dB` aralığından `-8.0..-12.5 dB` aralığına, prosedürel ortam yatağı `AMB_DB` `-7.0 dB`'den `-11.0 dB`'ye çekildi.
+- **Bölge içi ayrışma (`MusicMap.ROOM_MOODS`):** ODA 04, 14, 19, 24, 25, 27, 28 için parça baştan başlatılmadan `MusicBed` düşük geçiren filtre (`AudioEffectLowPassFilter`), hafif perde ve seviye ayrışması eklendi.
+
+---
+
 ## v1.21.1 — Flow Music değişimi (2026-12-14)
 
 | File | Slot | Kaynak | Seçim (Neon puanı) | Süre | Bytes | I (LUFS) | TP (dBTP) |

@@ -90,7 +90,10 @@ var _trial_active := false
 const PortraitsLib := preload("res://scripts/ui/dialogue_portraits.gd")
 const MedallionScript := preload("res://scripts/ui/portrait_medallion.gd")
 const DIALOGUE_MARGIN_BASE := 30
-const MEDALLION_POS := Vector2(20, 44)
+const DIALOGUE_MIN_WIDTH := 184.0
+const DIALOGUE_MAX_WIDTH := 512.0
+const DIALOGUE_EDGE := 12.0
+const DIALOGUE_TEXT_GUTTER := 8.0
 var _medallion: Control
 var _portrait_speaker: String = "~none~"
 var _portrait_inset: float = 0.0
@@ -159,6 +162,7 @@ func _ready() -> void:
 	PuzzleManager.puzzle_solved.connect(_on_puzzle_solved_objective)
 	PuzzleManager.live_changed.connect(_on_puzzle_live_changed)
 	PuzzleManager.live_feedback.connect(_on_live_feedback)
+	DialogueManager.line_shown.connect(_on_dialogue_line)
 	DialogueManager.page_shown.connect(_on_dialogue_page)
 	DialogueManager.dialogue_closed.connect(_on_dialogue_closed)
 	DialogueManager.dialogue_cancelled.connect(_on_dialogue_closed)
@@ -169,7 +173,9 @@ func _ready() -> void:
 	dialogue_panel.visible = false
 	_apply_default_hint()
 	btn_journal.pressed.connect(_toggle_journal)
-	btn_journal.tooltip_text = "Günlük ve menü"
+	_refresh_journal_tooltip()
+	GameState.story_flag_changed.connect(_on_story_flag_changed_hud)
+	SaveManager.game_loaded.connect(_refresh_journal_tooltip)
 	_journal = get_tree().get_first_node_in_group("journal_ui") as CanvasLayer
 	get_tree().root.size_changed.connect(_apply_safe_area)
 	UiGate.gate_changed.connect(_on_gate_changed)
@@ -252,7 +258,7 @@ func _apply_dialogue_skin(speaker: String, sad: bool = false, stern: bool = fals
 	dialogue_speaker.visible = not narrator
 	var margin := $SafeArea/Dialogue/Margin as MarginContainer
 	margin.add_theme_constant_override("margin_top", 38 if narrator else 28)
-	margin.add_theme_constant_override("margin_bottom", 38 if narrator else 20)
+	margin.add_theme_constant_override("margin_bottom", 28 if narrator else 20)
 	margin.add_theme_constant_override("margin_right", 44)
 	dialogue_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if narrator else VERTICAL_ALIGNMENT_TOP
 
@@ -374,28 +380,29 @@ func apply_text_size_setting(resync: bool = true) -> void:
 		_sync_dialogue_metrics()
 
 
-func _sync_dialogue_metrics() -> void:
-	if dialogue_text == null:
-		return
-	var font: Font = dialogue_text.get_theme_font("font")
-	if font == null:
-		font = ThemeDB.fallback_font
+func _dialogue_max_width() -> float:
+	return minf(DIALOGUE_MAX_WIDTH, safe_area.size.x - 2.0 * DIALOGUE_EDGE)
+
+
+func _dialogue_line_height() -> float:
+	var font := dialogue_text.get_theme_font("font")
 	var font_size := dialogue_text.get_theme_font_size("font_size")
-	if font_size <= 0:
-		font_size = UiTheme.BODY
-	# Genişlik: etiketin gerçek genişliği - outline (3px x2) - pay; ölçülemezse panel sabiti.
-	# Portre payı (Margin sol) metin genişliğinden düşülmüş olabilir; tam genişlik DialogueManager'a verilir.
-	var w := dialogue_text.size.x + _portrait_inset - 12.0
-	if w < 120.0:
-		w = 436.0
-	# Satır yüksekliği = font + line_spacing (outline taşması etiket kutusu dışına çizilir).
-	var spacing := float(dialogue_text.get_theme_constant("line_spacing"))
-	var line_h := maxf(1.0, float(font.get_height(font_size)) + spacing)
-	var max_lines := 4
-	if dialogue_text.size.y >= line_h * 2.0:
-		max_lines = int(floor((dialogue_text.size.y - 4.0) / line_h))
-	max_lines = clampi(max_lines, 2, 5)
-	DialogueManager.rebuild_pages_for_metrics(w, max_lines, font_size, font)
+	return ceilf(font.get_height(font_size)) + dialogue_text.get_theme_constant("line_spacing")
+
+
+func _sync_dialogue_metrics() -> void:
+	if dialogue_text == null or safe_area.size.x <= 0.0:
+		return
+	var margin := $SafeArea/Dialogue/Margin as MarginContainer
+	var text_width := _dialogue_max_width() - DIALOGUE_MARGIN_BASE \
+		- margin.get_theme_constant("margin_right") - DIALOGUE_TEXT_GUTTER
+	# İlk satırın yüksekliğini dinamik kutudan okumak uzun satırları yanlış sayfalardı.
+	# Sayfa sınırı pencereye ve yazı ayarına bağlıdır.
+	var max_lines := clampi(floori((safe_area.size.y * 0.4 - 70.0) / _dialogue_line_height()), 2, 4)
+	DialogueManager.rebuild_pages_for_metrics(text_width, max_lines,
+		dialogue_text.get_theme_font_size("font_size"), dialogue_text.get_theme_font("font"))
+	if dialogue_panel.visible:
+		_layout_dialogue()
 
 
 func _toggle_journal() -> void:
@@ -422,46 +429,86 @@ func _refresh_hearts(current: int, maximum: int) -> void:
 		hearts_row.add_child(tr)
 
 
-func _on_dialogue_page(speaker: String, text: String, _page_index: int, _page_count: int) -> void:
-	# Batch 4 speaker tag: @shilda:stern. Keep the name hidden until ODA 10.
+func _on_dialogue_line(speaker: String, text: String) -> void:
 	var stern := speaker in ["@shilda:stern", "Shilda:stern"]
 	if stern:
 		speaker = GameState.keeper_speaker_name()
-	if not dialogue_panel.visible:
-		dialogue_panel.show()
-		UiTheme.animate_open(dialogue_panel)
-	# Konuşmacı bandı: çerçeve süsüne taşmasın (clip + ellipsis).
-	dialogue_speaker.clip_text = true
-	dialogue_speaker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	# Label shrink-begin (min 200) olduğu için kendi size.x'i değil, VBox genişliği ölçü alınır.
-	var row := dialogue_speaker.get_parent() as Control
-	var max_w := maxf(dialogue_speaker.size.x, (row.size.x if row != null else 0.0) - 48.0)
-	if max_w < 40.0:
-		max_w = 160.0
-	var font: Font = dialogue_speaker.get_theme_font("font")
-	var fsize := dialogue_speaker.get_theme_font_size("font_size")
-	if font == null:
-		font = ThemeDB.fallback_font
-	if fsize <= 0:
-		fsize = UiTheme.SPEAKER
-	var shown := DialogueManager.display_speaker(speaker)
-	while shown.length() > 1 and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > max_w:
-		shown = shown.substr(0, shown.length() - 1)
-	if shown != DialogueManager.display_speaker(speaker):
-		if shown.length() > 1:
-			shown = shown.substr(0, shown.length() - 1) + "…"
-		else:
-			shown = "…"
-	dialogue_speaker.text = shown
-	var need_w := font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x + 8.0
-	dialogue_speaker.custom_minimum_size.x = minf(maxf(need_w, 200.0), maxf(max_w, 200.0))
-	dialogue_text.text = text
 	var sad := DialogueManager.last_was_whisper or DeathManager.is_dying
+	dialogue_speaker.text = DialogueManager.display_speaker(speaker)
+	dialogue_text.text = text
+	dialogue_text.visible_characters = DialogueManager.visible_page_text().length()
 	_apply_dialogue_skin(speaker, sad, stern)
 	_update_portrait(speaker, stern)
-	_set_continue(not DialogueManager.is_typing(), DialogueManager.has_more_content())
+	_layout_dialogue()
+	_set_continue(false, false)
+	if not dialogue_panel.visible:
+		dialogue_panel.show()
+		dialogue_panel.create_tween().tween_property(dialogue_panel, "modulate:a", 1.0, 0.12).from(0.0)
 	hint_label.visible = false
 	_update_control_visibility()
+
+
+func _on_dialogue_page(_speaker: String, _text: String, _page: int, _page_count: int) -> void:
+	# Yazı akarken yalnızca görünür karakter sayısı değişir.
+	dialogue_text.visible_characters = DialogueManager.visible_page_text().length()
+
+
+func _layout_dialogue() -> void:
+	var margin := $SafeArea/Dialogue/Margin as MarginContainer
+	var sides := margin.get_theme_constant("margin_left") + margin.get_theme_constant("margin_right")
+	var font := dialogue_text.get_theme_font("font")
+	var font_size := dialogue_text.get_theme_font_size("font_size")
+	var text_width := 0.0
+	var lines := dialogue_text.text.split("\n")
+	for line in lines:
+		text_width = maxf(text_width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var speaker_height := 0.0
+	if dialogue_speaker.visible:
+		var title_font := dialogue_speaker.get_theme_font("font")
+		var title_size := dialogue_speaker.get_theme_font_size("font_size")
+		text_width = maxf(text_width, title_font.get_string_size(dialogue_speaker.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x)
+		speaker_height = dialogue_speaker.get_minimum_size().y + 4.0
+	var max_width := _dialogue_max_width()
+	var min_width := minf(max_width, DIALOGUE_MIN_WIDTH + _portrait_inset)
+	var width := clampf(ceilf(text_width) + sides + DIALOGUE_TEXT_GUTTER, min_width, max_width)
+	if DialogueManager.page_count() > 1:
+		width = max_width
+	var height := margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom") \
+		+ speaker_height + _dialogue_line_height() * lines.size()
+	if _portrait_inset > 0.0:
+		height = maxf(height, _medallion.size.y + 24.0)
+		_medallion.position = Vector2(20.0, floorf((height - _medallion.size.y) * 0.5))
+	dialogue_panel.size = Vector2(width, ceilf(height))
+	_place_dialogue_panel()
+
+
+func _dialogue_player_rect() -> Rect2:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or not player.is_visible_in_tree():
+		return Rect2()
+	# Noroi'nin ayak noktası, 74 px silueti ve hareket için küçük bir boşluk.
+	var bounds := Rect2(Vector2(-30.0, -82.0), Vector2(60.0, 90.0))
+	var rect := player.get_global_transform_with_canvas() * bounds
+	rect.position -= safe_area.global_position
+	return rect
+
+
+func _place_dialogue_panel() -> void:
+	var padded := Rect2(Vector2.ZERO, safe_area.size).grow(-DIALOGUE_EDGE)
+	var box := Rect2(Vector2((safe_area.size.x - dialogue_panel.size.x) * 0.5, DIALOGUE_EDGE), dialogue_panel.size)
+	var player := _dialogue_player_rect()
+	if player.has_area() and box.intersects(player):
+		var candidates := [
+			Vector2(box.position.x, ceilf(player.end.y)),
+			Vector2(floorf(player.position.x - box.size.x), box.position.y),
+			Vector2(ceilf(player.end.x), box.position.y),
+		]
+		for candidate: Vector2 in candidates:
+			var trial := Rect2(candidate, box.size)
+			if padded.encloses(trial):
+				box = trial
+				break
+	dialogue_panel.position = box.position.round()
 
 
 ## Yazı bitince devam oku veya son satır işareti görünür.
@@ -540,8 +587,15 @@ func _place_choice_box() -> void:
 	for ch in _choice_box.get_children():
 		if ch is Control:
 			(ch as Control).custom_minimum_size = Vector2(0, 40)
-	var right := r.end.x
-	var base_w := maxf(120.0, right - r.position.x)
+	var base_w := r.size.x
+	for button: Button in _choice_box.get_children():
+		var text := "> " + button.text.lstrip("> ").strip_edges()
+		var font := button.get_theme_font("font")
+		var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+		base_w = maxf(base_w, ceilf(text_width) + 20.0)
+	base_w = minf(base_w, sa.size.x - 2.0 * pad)
+	var left := clampf(r.position.x, sa.position.x + pad, sa.end.x - pad - base_w)
+	var right := left + base_w
 	_choice_box.size = Vector2(base_w, 0)
 	var nat_h := maxf(_choice_box.get_combined_minimum_size().y, _choice_box.size.y)
 	var place_above := nat_h <= avail_above or (nat_h > avail_below and avail_above > avail_below)
@@ -571,7 +625,7 @@ func _place_choice_box() -> void:
 		var ib := btn_interact.get_global_rect()
 		if y + h > ib.position.y - 2.0 and y < ib.end.y + 2.0:
 			right = minf(right, ib.position.x - 6.0)
-	var w := maxf(120.0, right - r.position.x)
+	var w := maxf(120.0, right - left)
 	if use_scroll:
 		if _choice_scroll == null or not is_instance_valid(_choice_scroll):
 			_choice_scroll = ScrollContainer.new()
@@ -582,7 +636,7 @@ func _place_choice_box() -> void:
 				_choice_box.reparent(_choice_scroll, false)
 		_choice_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_choice_scroll.size = Vector2(w, h)
-		_choice_scroll.global_position = Vector2(r.position.x, y)
+		_choice_scroll.global_position = Vector2(left, y)
 		_choice_box.custom_minimum_size = Vector2(w, 0)
 	else:
 		if _choice_scroll != null and is_instance_valid(_choice_scroll):
@@ -592,7 +646,7 @@ func _place_choice_box() -> void:
 			_choice_scroll = null
 		_choice_box.custom_minimum_size = Vector2.ZERO
 		_choice_box.size = Vector2(w, h)
-		_choice_box.global_position = Vector2(r.position.x, y)
+		_choice_box.global_position = Vector2(left, y)
 
 
 func _refresh_choice_highlight(sel: int) -> void:
@@ -651,17 +705,20 @@ func _update_control_visibility() -> void:
 	var blocked := UiGate.blocks_gameplay_input()
 	# Masaüstünde sanal joystick/düğmeler yok: yalnız dokunmatik modda ya da ilk dokunuştan sonra.
 	var touch := _touch_seen or MobileInputManager.is_touch_ui()
-	# Hikâye diyaloğunda hareket/saldırı/dash gizlenir; etkileş devam için kalır.
+	# Hikâye diyaloğunda hareket ve savaş düğmeleri gizlenir.
 	joystick_root.visible = touch and not blocked
 	var use_arrows := GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS
 	joystick_base.visible = not use_arrows
 	joystick_thumb.visible = not use_arrows
 	for arrow in _arrows:
 		arrow.visible = use_arrows
-	## Mobil kontroller: Kılıç (basılı: Ruh Kesimi), Zıpla ve ability_shadow_dash açılınca Atıl.
-	## Sağ yarıda yatay kaydırma jesti opsiyonel Atıl kısayolu olarak çalışmaya devam eder.
 	btn_attack.visible = false
-	btn_dash.visible = touch and not blocked and _has_shadow_dash()
+	btn_dash.visible = touch and not blocked
+	var shadow := _has_shadow_dash()
+	btn_dash.modulate = Color("#e3bdff") if shadow else Color.WHITE
+	var dash_caption := btn_dash.get_node_or_null("DashCaption") as Label
+	if dash_caption:
+		dash_caption.text = "Gölge Atılışı" if shadow else "Atıl"
 	btn_skill.visible = false
 	btn_jump.visible = touch and not blocked
 	btn_interact.visible = touch and not blocked
@@ -1336,17 +1393,10 @@ func apply_button_scale() -> void:
 	var s := GameSettings.button_scale()
 	var cw := buttons_root.offset_right - buttons_root.offset_left
 	var ch := buttons_root.offset_bottom - buttons_root.offset_top
-	## Küme sağ-alt köşeye göre ölçeklenir. Interact için üst sınır: üstteki diyalog panelinin alt kenarı + 2 px.
-	var cap := 99.0
-	if dialogue_panel != null and safe_area != null:
-		var half_width := minf(540.0, maxf(0.0, safe_area.size.x - 12.0)) * 0.5
-		if not is_equal_approx(dialogue_panel.offset_right, half_width):
-			dialogue_panel.offset_left = -half_width
-			dialogue_panel.offset_right = half_width
-			_sync_dialogue_metrics.call_deferred()
-		var h_i: Vector4 = _btn_home[&"interact"]
-		var room := safe_area.size.y + buttons_root.offset_top + ch - (dialogue_panel.offset_bottom + 2.0)
-		cap = maxf(room / maxf(1.0, ch - h_i.y), 0.86)
+	## Mevcut sağ-alt kümenin ölçek sınırı. Konuşma balonunun boyutu kontrollere yansımaz.
+	var h_i: Vector4 = _btn_home[&"interact"]
+	var room := safe_area.size.y + buttons_root.offset_top + ch - 191.0
+	var cap := maxf(room / maxf(1.0, ch - h_i.y), 0.86)
 	for bn in _buttons_by_name:
 		var b: Control = _buttons_by_name[bn]
 		var h: Vector4 = _btn_home[bn]
@@ -1708,6 +1758,13 @@ func _process(delta: float) -> void:
 	_context_hint.visible = playable
 	_tick_sword_charge()
 	_tick_control_fade(delta)
+	if dialogue_panel.visible:
+		var player := _dialogue_player_rect()
+		if player.has_area() and Rect2(dialogue_panel.position, dialogue_panel.size).intersects(player):
+			var old_pos := dialogue_panel.position
+			_place_dialogue_panel()
+			if old_pos != dialogue_panel.position:
+				_place_choice_box()
 	if not playable:
 		_hide_chooser()
 		_set_hint_chip(null)
@@ -2094,7 +2151,6 @@ func _setup_portrait() -> void:
 		return
 	_medallion = MedallionScript.new()
 	_medallion.name = "PortraitMedallion"
-	_medallion.position = MEDALLION_POS
 	dialogue_panel.add_child(_medallion)
 
 
@@ -2214,10 +2270,37 @@ func _check_puzzle_reset_notice(_arg = null) -> void:
 		queue_toast(TOAST_PUZZLE_RESET)
 
 
-## --- Günlük "yeni" rozeti ---
+## --- Günlük "yeni" rozeti & Unutulanların Kitabı parıltısı ---
 var _journal_dot: Panel
 var _badge_tick: float = 0.0
 var _badge_state: bool = false
+var _book_flash_tween: Tween
+
+
+func _on_story_flag_changed_hud(flag_id: StringName, _value: bool) -> void:
+	if flag_id == &"memory_book_taken":
+		_refresh_journal_tooltip()
+
+
+func _refresh_journal_tooltip(_arg: Variant = null) -> void:
+	if btn_journal == null:
+		return
+	btn_journal.tooltip_text = "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Günlük ve menü"
+
+
+## Unutulanların Kitabı alındığında veya ölüm sonrası anıları geri getirdiğinde kısa kızıl-altın parıltı + toast.
+func flash_memory_book(toast_text: String) -> void:
+	_refresh_journal_tooltip()
+	if btn_journal != null and is_instance_valid(btn_journal):
+		if _book_flash_tween != null and _book_flash_tween.is_valid():
+			_book_flash_tween.kill()
+		btn_journal.modulate = Color.WHITE
+		_book_flash_tween = create_tween()
+		_book_flash_tween.tween_property(btn_journal, "modulate", Color(1.32, 0.88, 0.62, 1.0), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_book_flash_tween.tween_property(btn_journal, "modulate", Color(1.18, 0.72, 0.52, 1.0), 0.24).set_trans(Tween.TRANS_SINE)
+		_book_flash_tween.tween_property(btn_journal, "modulate", Color.WHITE, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if toast_text != "":
+		queue_toast(toast_text, 1.8)
 
 
 func _setup_journal_badge() -> void:

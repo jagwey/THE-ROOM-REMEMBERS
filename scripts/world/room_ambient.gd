@@ -9,8 +9,8 @@ const REVISIT_STREAK_FOR_HINT := 3
 
 ## room_id -> [satır, sfx, dB]. Spoiler yok; kısa (toast dar).
 const LINES := {
-	&"experiment_quarantine": ["Duvarın ardında bir nefes var.", &"breath", -14.0],
-	&"experiment_authority": ["Masalardan biri hâlâ sıcak.", &"clock_tick", -12.0],
+	&"experiment_quarantine": ["Duvarın ardında ince bir esinti var.", &"breath", -14.0],
+	&"experiment_authority": ["Masadaki kâğıt hâlâ kıpırdıyor.", &"clock_tick", -12.0],
 	&"experiment_circuit": ["Uzakta bir şey tıkırdadı.", &"clock_tick", -14.0],
 	&"library_page": ["Bir sayfa kendiliğinden çevrildi.", &"typewriter", -16.0],
 	&"awakening_vigil": ["Nöbet bitmedi. Biri sayıyor.", &"clock_tick", -12.0],

@@ -12,6 +12,7 @@ func _ready() -> void:
 	super._ready()
 	_style_decor_labels()
 	_register_room()
+	preload("res://scripts/world/mirror_glass.gd").attach(self) ## ODA 20 yansıması; başka odada etkisiz.
 
 
 ## Dekor etiketleri (ör. ArchivistLabel) koyu zeminde okunur: UiTheme.apply_outlined.
