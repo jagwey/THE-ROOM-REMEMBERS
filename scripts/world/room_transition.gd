@@ -13,6 +13,9 @@ extends Area2D
 @export var required_nooks: int = 0
 @export var locked_message: String = "Önce bu odanın anısını tamamlamalıyım."
 @export var door_title: String = ""
+## Doluysa: bu iz okunmadan ilk çıkışta Bekçi bir kez uyarır; ikinci denemede kapı normal açılır.
+@export var missed_relic: String = ""
+@export var missed_line: String = ""
 ## Etiketi dikeyde kaydır (yakın iki kapının etiketi üst üste binmesin diye).
 @export var label_dy: float = 0.0
 
@@ -39,13 +42,14 @@ const WALK_TIME := 0.22
 const FADE_OUT := 0.26
 const FADE_IN := 0.3
 const LABEL_MARGIN := 16.0
+const HUD_CORNER := Vector2(160, 76)
 const TOUCH_AVOID_PAD := 6.0 ## etiket ile dokunmatik düğme arası (ekran px)
 var _label_base_y: float = 0.0
 const _REGION_CARD := preload("res://scripts/ui/region_title_card.gd")
 
 ## Büyük bölge geçişi / salon girişi kapısı (daha yüksek sütunlu niş).
 @export var grand: bool = false
-## Odanın taş duvarına oturan kapı, normal yürüyüşte oyuncunun arkasında çizilir.
+## Odanın taş duvarına gömülü kapı: etkileşim parıltısı takılmaz (bkz. interact_glow.gd).
 @export var wall_recessed: bool = false
 
 ## Aynı anda tek geçiş (çift dokunuş / iki kapı birden).
@@ -186,8 +190,7 @@ func _clamp_door_label() -> void:
 	# Kapının kendisi kadrajda değilse etiketi gizle: ekran dışı kapıların etiketleri kenara yığılıp üst üste binmesin.
 	if view.size.x > 0.0:
 		var on_screen := global_position.x >= view.position.x - 8.0 and global_position.x <= view.end.x + 8.0
-		var card_up: bool = _REGION_CARD.is_showing()
-		_label.modulate.a = 1.0 if (on_screen and not card_up) else 0.0
+		_label.modulate.a = 1.0 if on_screen else 0.0
 	if view.size.x > 0.0:
 		lo = maxf(lo, view.position.x + LABEL_MARGIN)
 		hi = minf(hi, view.end.x - LABEL_MARGIN - w)
@@ -198,8 +201,14 @@ func _clamp_door_label() -> void:
 	_label.global_position.x = gx
 	if view.size.x > 0.0:
 		var gy := _label.global_position.y
-		_label.global_position.y = clampf(gy, view.position.y + LABEL_MARGIN, maxf(view.position.y + LABEL_MARGIN, view.end.y - LABEL_MARGIN - _label.size.y))
+		var top := view.position.y + LABEL_MARGIN
+		## Sağ üstte lanet çubuğu ve kitap var: etiket onların altında kalsın.
+		if gx + w > view.end.x - HUD_CORNER.x:
+			top = view.position.y + HUD_CORNER.y
+		_label.global_position.y = clampf(gy, top, maxf(top, view.end.y - LABEL_MARGIN - _label.size.y))
 	_avoid_touch_buttons(view)
+	if _REGION_CARD.covers(_label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _label.size)):
+		_label.modulate.a = 0.0
 
 
 ## Dokunmatik HUD açıkken etiket düğme/joystick altında kalmasın: ekran dikdörtgenlerine çarparsa
@@ -308,22 +317,22 @@ func _build_visuals() -> void:
 	var sz: Vector2 = art["size"]
 	_door_h = sz.y
 	var cy := FOOT_Y - sz.y * 0.5
-	_add_art_layer("DoorBack", art["back"], cy, 1)
-	_leaves = _add_art_layer("DoorLeaves", art["leaves"], cy, 1)
-	_glow = _add_art_layer("DoorInnerLight", art["threshold"], cy, 1)
-	_add_art_layer("DoorFrame", art["frame"], cy, 2)
-	_seal = _add_art_layer("DoorSeal", art["seal"], FOOT_Y - float(art["seal_y"]), 2)
+	_add_art_layer("DoorBack", art["back"], cy)
+	_leaves = _add_art_layer("DoorLeaves", art["leaves"], cy)
+	_glow = _add_art_layer("DoorInnerLight", art["threshold"], cy)
+	_add_art_layer("DoorFrame", art["frame"], cy)
+	_seal = _add_art_layer("DoorSeal", art["seal"], FOOT_Y - float(art["seal_y"]))
 	if String(required_puzzle).begins_with("soul_seal"):
 		_seal.modulate = Color(0.7, 0.56, 1.0)
 
 
-func _add_art_layer(layer_name: String, texture: Texture2D, y: float, depth: int) -> Sprite2D:
+## Tüm katmanlar z 0: kapı duvarın önünde, Noroi'nin ve yerdeki bedenlerin arkasında durur (sıra = ekleme sırası).
+func _add_art_layer(layer_name: String, texture: Texture2D, y: float) -> Sprite2D:
 	var layer := Sprite2D.new()
 	layer.name = layer_name
 	layer.texture = texture
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.position.y = y
-	layer.z_index = 0 if wall_recessed else depth
 	add_child(layer)
 	return layer
 
@@ -336,6 +345,10 @@ func _refresh_door_state() -> void:
 	var hint := "Mühürlü"
 	if not locked:
 		hint = "Dokun · Geç" if MobileInputManager.is_touch_ui() else "[E] Geç"
+		## Beden taşırken E kapıyı değil bedeni kullanır; tabela bunu söylesin.
+		var pl := get_tree().get_first_node_in_group("player")
+		if pl != null and pl.has_method("is_carrying") and pl.is_carrying():
+			hint = "Dokun · Bedeni bırak" if MobileInputManager.is_touch_ui() else "[E] Bedeni bırak"
 	var caption := "%s\n%s" % [get_display_name(), hint]
 	if _label.text != caption:
 		_label.text = caption
@@ -393,6 +406,8 @@ func on_interact(by: Node) -> void:
 		## Yetenek kilidi sabit cümle kullanır; mühür kapılarındaki LOCKED_VARIANTS döngüsü aynı kalır.
 		if _ability_blocked():
 			msg = "Ardında yoğun bir kırmızı perde var; içinden süzülecek bir güç olmadan geçemem."
+		elif required_puzzle == &"awakening_vigil" and bool(GameState.player_progress_knowledge.get("vigil_talk_done", false)):
+			msg = "Kapı hâlâ kilitli. Önce gölgelerin nereye gittiğine bakmalıyım."
 		## Ruh mührü: yetenek yoksa "nerede bulunur", varsa "nasıl açılır" söylenir (genel varyantlar yanıltmasın).
 		elif String(required_puzzle).begins_with("soul_seal"):
 			var has_slash := bool(GameState.player_progress_knowledge.get("ability_soul_slash", false))
@@ -411,7 +426,22 @@ func on_interact(by: Node) -> void:
 	if not RoomManager.has_room(target_room_id):
 		push_warning("room_transition: unknown room %s" % String(target_room_id))
 		return
+	if _warn_missed_relic():
+		return
 	_travel(by)
+
+
+## Atlanan ana kayıt için tek seferlik hatırlatma. Uyarı verildiyse true döner.
+func _warn_missed_relic() -> bool:
+	if missed_relic == "" or missed_line == "":
+		return false
+	var know: Dictionary = GameState.player_progress_knowledge
+	var flag := "missed_warned_" + missed_relic
+	if bool(know.get("relics", {}).get(missed_relic, false)) or bool(know.get(flag, false)):
+		return false
+	know[flag] = true
+	DialogueManager.say(GameState.keeper_speaker_name(), missed_line)
+	return true
 
 
 func _shake_seal() -> void:
@@ -525,7 +555,7 @@ static func add_door_mark(door: Area2D) -> void:
 	mark.material = mat
 	mark.position = Vector2(0, -60)
 	mark.scale = Vector2(2.4, 3.2)
-	mark.z_index = 1
+	mark.z_index = 0
 	door.add_child(mark)
 	var tw := mark.create_tween().set_loops()
 	tw.tween_property(mark, "modulate:a", 0.45, 1.4)

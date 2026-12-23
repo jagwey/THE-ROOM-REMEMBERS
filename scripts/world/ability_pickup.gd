@@ -27,7 +27,7 @@ func _ready() -> void:
 	cs.shape = rect
 	cs.position = Vector2(0, -16)
 	add_child(cs)
-	var is_seal_shard := texture_path == "res://assets/props/seal.png"
+	var is_seal_shard := texture_path == "res://assets/props/seal.png" or texture_path.contains("seal_shard_")
 	var is_pixel_native := is_seal_shard or anim_sheet_path != "" or texture_path == "res://assets/props/slash.png"
 	var bob_lift := 9.0 if is_seal_shard else 0.0
 	if anim_sheet_path != "" and anim_frames > 1:
@@ -58,6 +58,8 @@ func _ready() -> void:
 		_spr = anim_spr
 	else:
 		var spr := Sprite2D.new()
+		if is_seal_shard:
+			spr.name = "SealSigil"
 		spr.texture = load(texture_path)
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.modulate = tint
@@ -96,7 +98,8 @@ func is_taken() -> bool:
 
 func on_interact(_by: Node) -> void:
 	if is_taken():
-		DialogueManager.say("Noroi", "Buradaki ışık artık bende.")
+		var shard := String(grant_world_flag).begins_with("seal_shard")
+		DialogueManager.say("Noroi", "Mühür parçası artık bende." if shard else "Buradaki ışık artık bende.")
 		return
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("zoom_to"):

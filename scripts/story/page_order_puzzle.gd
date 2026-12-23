@@ -141,10 +141,10 @@ func _success_flow() -> void:
 	visible = false
 	UiGate.set_story(false)
 	DialogueManager.say("Noroi", "Kaydı sen mi sildin?")
-	DialogueManager.say("Shilda", "Hayır. Ben sadece kopyasını sakladım.")
+	DialogueManager.say(GameState.keeper_speaker_name(), "Hayır. Ben sadece kopyasını sakladım.")
 	DialogueManager.say("Noroi", "Neden?")
-	DialogueManager.say("Shilda", "Biri gelip soracak diye.")
-	DialogueManager.say("Shilda", "Yetki kaydını arıyorsan deney hücrelerinin ötesinde.")
+	DialogueManager.say(GameState.keeper_speaker_name(), "Biri gelip soracak diye.")
+	DialogueManager.say(GameState.keeper_speaker_name(), "Yetki kaydını arıyorsan deney hücrelerinin ötesinde.")
 	var heard: bool = await DialogueManager.dialogue_finished
 	if heard:
 		PuzzleManager.mark_solved(&"library_page_order")
@@ -173,8 +173,8 @@ func _success_flow() -> void:
 func _reveal_memory_book() -> void:
 	if GameState.has_story_flag(&"memory_book_taken") or not is_inside_tree():
 		return
-	DialogueManager.say("Noroi", "Sayfanın altında kızıl ciltli bir kitap duruyor. Kapağında benim adım yazılı.")
-	DialogueManager.say("Shilda", "Unutulanların Kitabı. Daha önce her öldüğünde unuttuğun tüm döngüler içinde yazılı.")
+	DialogueManager.say("Noroi", "Sayfanın altında kızıl ciltli bir kitap duruyor.")
+	DialogueManager.say(GameState.keeper_speaker_name(), "Onu senin için sakladım. Aç, kendin gör.")
 	var seen_intro: bool = await DialogueManager.dialogue_finished
 	if not seen_intro or not is_inside_tree():
 		return
@@ -187,8 +187,8 @@ func _reveal_memory_book() -> void:
 	if hud != null and hud.has_method("flash_memory_book"):
 		hud.flash_memory_book("Unutulanların Kitabı alındı")
 	SaveManager.save_game()
-	DialogueManager.say("Noroi", "Burada daha önce de öldüm… ve seni her seferinde unuttum.")
-	DialogueManager.say("Shilda", "Kitabı yanında taşı. Bir daha düşersen anıların sayfalarından geri gelir.")
+	DialogueManager.say("Noroi", "Burada daha önce de öldüm… ve seni hatırlamadım.")
+	DialogueManager.say(GameState.keeper_speaker_name(), "Kitabı yanında taşı. Bir daha düşersen anıların sayfalarından geri gelir.")
 	await DialogueManager.dialogue_finished
 
 

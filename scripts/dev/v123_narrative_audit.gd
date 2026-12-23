@@ -164,10 +164,10 @@ func test_texts() -> void:
 	]:
 		check(not all.contains(old), "old text gone: %s" % old)
 	for now in [
-		"o gece hafızanı sildiler", "Oraya ne koyduklarını kayda geçmediler", "Göğsünden ne çıkardınız öyle",
+		"O gece hafızanı sildiler", "Oraya ne koyduklarını kayda geçmediler", "Göğsünden ne çıkardınız öyle",
 		"göğsümün solundan geliyor", "Bu tesiste yedi ses dolaşıyor", "Tesiste yedi ses dolaşıyor",
 		"önce Saat, sonra Çiçek, en son Mühür", "altı çentik", "2 Aralık 1927",
-		"Kalk. Yol yarım kaldı.", "Yine düştün.", "Öldüm… ama geri geldim.", "Bedenim hâlâ orada duruyor.",
+		"Kalk artık. Daha bitmedi.", "Yine düştün.", "Az önce oradaydım… hâlâ nefes alıyorum.", "Ve yerdeki… benim.",
 		"Gözlerim yorgun, sanki bu yolu defalarca yürümüşüm.",
 	]:
 		check(all.contains(now), "text present: %s" % now)
@@ -522,9 +522,10 @@ func test_memory_book_and_horizon() -> void:
 		var cut: Dictionary = co.CUTSCENES
 		for cid in ["cs05_memory_book", "cs06_new_horizon", "cs06_new_horizon_apart"]:
 			check(cut.has(cid) and (cut[cid] as Array).size() >= 2, "CUTSCENES has %s" % cid)
-		var res_vid := String(co.resolve_video_path("cs06_new_horizon_apart"))
-		check(res_vid.ends_with("cs06_new_horizon_apart.ogv") or res_vid.ends_with("cs06_new_horizon.ogv"),
-			"cs06_new_horizon_apart resolves video cleanly", res_vid)
+		for i in co.Shots.shots("cs06_new_horizon_apart").size():
+			var pic := String(co.resolve_picture_path("cs06_new_horizon_apart", i))
+			check(pic.contains("/shots/cs06_new_horizon") and ResourceLoader.exists(pic),
+				"cs06_new_horizon_apart resolves picture %d cleanly" % (i + 1), pic)
 		var cs06_sub := " ".join(cut.get("cs06_new_horizon", []))
 		check(cs06_sub.contains("Kızıl Ay"), "cs06_new_horizon mentions Kızıl Ay hook")
 

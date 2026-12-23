@@ -31,6 +31,10 @@ var _shadow_beat_running: bool = false
 ## Oda her değiştiğinde artar; bekleyen siluet beat'i / otomatik isim sahnesi eski nesil ise kendini iptal eder.
 var _beat_gen: int = 0
 var _vigil_finishing: bool = false
+var _vigil_resuming: bool = false
+var _vigil_resume_gen: int = 0
+## Yarıda kalan nöbet sahnesi: oda açıldıktan sonra oyuncunun etrafı görmesi için beklenen süre (sn).
+const VIGIL_RESUME_DELAY_SEC := 1.0
 var _auto_naming_running: bool = false
 ## Final: Shilda insan formunda; boşta "observe" yerine "human_idle" oynar.
 var human_form: bool = false
@@ -43,33 +47,33 @@ const STRIKES_TO_BAD := 3
 ## Oda başına Shilda varlığı: present (etkileşimli), silhouette (arka planda izler), yoksa gizli.
 ## Oda sahnesinde Spawns/keeper_observe (veya keeper_intervene / keeper_ambush) Marker2D varsa konum onu kullanır.
 const ROOM_PRESENCE := {
-	"awakening": {"mode": "hidden", "pos": Vector2(480, 280)},
-	"awakening_vigil": {"mode": "present", "pos": Vector2(640, 280)},
-	"decay_greenhouse": {"mode": "silhouette", "pos": Vector2(980, 280)},
-	"library_clockroom": {"mode": "silhouette", "pos": Vector2(640, 280)},
-	"experiment_intake": {"mode": "silhouette", "pos": Vector2(980, 280)},
-	"mirrors_labyrinth": {"mode": "present", "pos": Vector2(160, 280)},
-	"mirrors_gallery": {"mode": "present", "pos": Vector2(900, 280)},
-	"mirrors_1927": {"mode": "silhouette", "pos": Vector2(760, 280)},
-	"awakening_passage": {"mode": "silhouette", "pos": Vector2(1150, 280)},
-	"awakening_balcony": {"mode": "silhouette", "pos": Vector2(820, 280)},
-	"decay_garden": {"mode": "present", "pos": Vector2(700, 280)},
-	"decay_shilda_wall": {"mode": "present", "pos": Vector2(760, 280)},
-	"library_witness": {"mode": "present", "pos": Vector2(540, 280)},
-	"library_forbidden_wing": {"mode": "silhouette", "pos": Vector2(140, 280)},
-	"experiment_authority": {"mode": "silhouette", "pos": Vector2(820, 280)},
-	"experiment_quarantine": {"mode": "silhouette", "pos": Vector2(860, 280)},
-	"mirrors_unbroken": {"mode": "present", "pos": Vector2(700, 280)},
-	"mirrors_shrine": {"mode": "silhouette", "pos": Vector2(820, 280)},
-	"core_threshold": {"mode": "present", "pos": Vector2(760, 280)},
-	"core_seal_chamber": {"mode": "present", "pos": Vector2(700, 280)},
-	"core": {"mode": "present", "pos": Vector2(560, 280)},
-	"core_memory_vault": {"mode": "silhouette", "pos": Vector2(820, 280)},
-	"core_bloom_garden": {"mode": "present", "pos": Vector2(760, 280)},
+	"awakening": {"mode": "hidden", "pos": Vector2(480, 288)},
+	"awakening_vigil": {"mode": "present", "pos": Vector2(640, 288)},
+	"decay_greenhouse": {"mode": "silhouette", "pos": Vector2(980, 288)},
+	"library_clockroom": {"mode": "silhouette", "pos": Vector2(640, 288)},
+	"experiment_intake": {"mode": "silhouette", "pos": Vector2(980, 288)},
+	"mirrors_labyrinth": {"mode": "present", "pos": Vector2(160, 288)},
+	"mirrors_gallery": {"mode": "present", "pos": Vector2(900, 288)},
+	"mirrors_1927": {"mode": "silhouette", "pos": Vector2(760, 288)},
+	"awakening_passage": {"mode": "silhouette", "pos": Vector2(1150, 288)},
+	"awakening_balcony": {"mode": "silhouette", "pos": Vector2(820, 288)},
+	"decay_garden": {"mode": "present", "pos": Vector2(700, 288)},
+	"decay_shilda_wall": {"mode": "present", "pos": Vector2(760, 288)},
+	"library_witness": {"mode": "present", "pos": Vector2(540, 288)},
+	"library_forbidden_wing": {"mode": "silhouette", "pos": Vector2(140, 288)},
+	"experiment_authority": {"mode": "silhouette", "pos": Vector2(820, 288)},
+	"experiment_quarantine": {"mode": "silhouette", "pos": Vector2(860, 288)},
+	"mirrors_unbroken": {"mode": "present", "pos": Vector2(700, 288)},
+	"mirrors_shrine": {"mode": "silhouette", "pos": Vector2(820, 288)},
+	"core_threshold": {"mode": "present", "pos": Vector2(760, 288)},
+	"core_seal_chamber": {"mode": "present", "pos": Vector2(700, 288)},
+	"core": {"mode": "present", "pos": Vector2(560, 288)},
+	"core_memory_vault": {"mode": "silhouette", "pos": Vector2(820, 288)},
+	"core_bloom_garden": {"mode": "present", "pos": Vector2(760, 288)},
 	## S.'nin günlük sayfalarına Shilda tepki verir: odada görünür silüet olarak durur (M-P1-16).
-	"decay_vines": {"mode": "silhouette", "pos": Vector2(900, 280)},
-	"library_page": {"mode": "silhouette", "pos": Vector2(900, 280)},
-	"experiment_cells": {"mode": "silhouette", "pos": Vector2(900, 280)},
+	"decay_vines": {"mode": "silhouette", "pos": Vector2(900, 288)},
+	"library_page": {"mode": "silhouette", "pos": Vector2(900, 288)},
+	"experiment_cells": {"mode": "silhouette", "pos": Vector2(900, 288)},
 }
 var presence: String = "present"
 var _saved_layer: int = 8
@@ -79,7 +83,19 @@ const CLAW_RANGE := 64.0
 const CLAW_WINDUP := 0.45
 const CHARGE_WINDUP := 0.6
 const CHARGE_SPEED := 320.0
-const CHARGE_MAX_DIST := 460.0
+const CHARGE_MAX_DIST := 270.0
+const SHILDA_WALL_MIN_X := 500.0
+const SHILDA_WALL_IDLE_STOP_DIST := 135.0
+const WALL_IMPACT_REBOUND := 76.0
+const WALL_REPOSITION_MIN_DIST := 95.0
+const WALL_REPOSITION_TARGET_DIST := 125.0
+const WALL_REPOSITION_SPEED := 115.0
+const WALL_REPOSITION_MAX_SEC := 0.55
+const WALL_CONTACT_TOLERANCE := 26.0
+const WALL_HALF_SUM := 34.0 ## CrackedWall yarım genişlik (20) + Keeper gövde yarım genişlik (14)
+const MOURN_FLOWER_SPEED := 0.40
+const MOURN_FLOWER_KNEEL_FRAME := 3
+const MOURN_FLOWER_HOLD_SEC := 0.45
 ## Pençe: "attack" klibi (8 kare @16). Hazırlık f0-f3 CLAW_WINDUP boyunca yavaş oynar; temas yalnız f4-f5.
 const CLAW_CONTACT_FIRST := 4
 const CLAW_CONTACT_LAST := 5
@@ -110,8 +126,13 @@ var _claw_checked: bool = false
 var _dash_settle_t: float = 0.0
 var _charge_dir: float = 1.0
 var _charge_travel: float = 0.0
+var _charge_stuck_frames: int = 0
+var _consecutive_claws: int = 0
+var _reposition_dir: float = -1.0
+var _reposition_wall_dir: float = 1.0
 var _combat_hit_done: bool = false
 var _encounter_id: StringName = &""
+var _mourning_anim_lock: bool = false
 ## Oyuncu yeniden doğduktan sonra kısa süre saldırı yok (doğar doğmaz ölmesin).
 var _attack_grace: float = 0.0
 const REBIRTH_GRACE := 2.0
@@ -138,6 +159,7 @@ func _exit_tree() -> void:
 	_shadow_beat_running = false
 	_auto_naming_running = false
 	_vigil_finishing = false
+	_cancel_vigil_resume()
 
 
 func _ready() -> void:
@@ -169,6 +191,15 @@ func _ready() -> void:
 	presence = "hidden"
 	visible = false
 	collision_layer = 0
+	_draw_behind_player.call_deferred()
+
+
+## Noroi, Shilda'nın önünden geçerken arkasında kaybolmasın: ağaçta ondan önce çizilir.
+func _draw_behind_player() -> void:
+	var player := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	if player == null or player.get_parent() != get_parent() or get_index() < player.get_index():
+		return
+	get_parent().move_child(self, player.get_index())
 
 
 func _on_room_changed(room_id: StringName) -> void:
@@ -177,6 +208,7 @@ func _on_room_changed(room_id: StringName) -> void:
 
 ## Shilda'yı aktif odaya yerleştir; senaryosu yoksa gizle veya silüet yap.
 func place_for_room(room_id: StringName) -> void:
+	_cancel_vigil_resume()
 	if EndingManager.current != EndingManager.Ending.NONE:
 		return
 	if is_defeated():
@@ -187,11 +219,14 @@ func place_for_room(room_id: StringName) -> void:
 	_shadow_beat_running = false
 	_auto_naming_running = false
 	var rid := String(room_id)
-	var def: Dictionary = ROOM_PRESENCE.get(rid, {"mode": "hidden", "pos": Vector2(480, 280)})
+	var def: Dictionary = ROOM_PRESENCE.get(rid, {"mode": "hidden", "pos": Vector2(480, 288)})
 	## Uyanış yatağı yalnız iz. Yüz yüze karşılaşma nöbet odasında.
 	if rid == "awakening":
 		def = {"mode": "hidden", "pos": def["pos"]}
 	if rid == "awakening_vigil" and bool(GameState.player_progress_knowledge.get("vigil_parted", false)):
+		def = {"mode": "hidden", "pos": def["pos"]}
+	## Final oynandı: Shilda açılan kapıdan çıktı, Çekirdek katında artık beklemiyor.
+	if rid.begins_with("core") and GameState.has_story_flag(&"game_completed"):
 		def = {"mode": "hidden", "pos": def["pos"]}
 	var late_room := false
 	for pre in NAME_FALLBACK_PREFIXES:
@@ -211,6 +246,8 @@ func place_for_room(room_id: StringName) -> void:
 	_busy = false
 	_intervening = false
 	_departing = false
+	_mourning_anim_lock = false
+	sprite.speed_scale = 1.0
 	if sprite.animation in [&"disappear", &"warn"]:
 		sprite.stop()
 	_set_blocker(false)
@@ -223,7 +260,6 @@ func place_for_room(room_id: StringName) -> void:
 			z_index = 0
 			collision_layer = _saved_layer
 			modulate = Color(0.45, 0.4, 0.48, 0.75) if bool(GameState.player_progress_knowledge.get("keeper_withdrew", false)) else Color.WHITE
-			_apply_bandage()
 			call_deferred("_maybe_bandage_line")
 		"silhouette":
 			visible = true
@@ -238,6 +274,8 @@ func place_for_room(room_id: StringName) -> void:
 		call_deferred("_run_shadow_beat")
 	elif late_room and presence == "present" and not GameState.is_shilda_named():
 		call_deferred("_run_auto_naming_scene", rid)
+	if rid == "awakening_vigil":
+		call_deferred("_vigil_resume")
 
 
 ## Geç bölgede ad hâlâ bilinmiyorsa, Shilda ilk kez "present" olduğunda §17 isim sahnesi otomatik (bir kez).
@@ -312,21 +350,6 @@ func is_present() -> bool:
 	return visible and presence == "present"
 
 
-## Önceki yaşamda yaralandıysa sargı izi (görsel) — keeper_bandaged.
-func _apply_bandage() -> void:
-	var b := get_node_or_null("Bandage") as Line2D
-	var on := bool(GameState.world_memory_state.get("keeper_bandaged", false))
-	if on and b == null:
-		b = Line2D.new()
-		b.name = "Bandage"
-		b.width = 3.0
-		b.default_color = Color(0.88, 0.82, 0.78, 0.95)
-		b.points = PackedVector2Array([Vector2(-9, -58), Vector2(-3, -54), Vector2(3, -58), Vector2(9, -54)])
-		add_child(b)
-	if b:
-		b.visible = on
-
-
 func _physics_process(delta: float) -> void:
 	if presence != "present" or not visible:
 		return
@@ -385,7 +408,7 @@ func _is_playing_one_shot() -> bool:
 
 
 func _face_idle() -> void:
-	if _intervening or _departing or _is_playing_one_shot():
+	if _intervening or _departing or _mourning_anim_lock or _is_playing_one_shot():
 		return
 	if mode == Mode.COMBAT and _combat_phase == &"charge" and sprite.animation == &"dash":
 		return
@@ -420,6 +443,7 @@ func play_disappear() -> bool:
 	_beat_gen += 1
 	_shadow_beat_running = false
 	_auto_naming_running = false
+	_cancel_vigil_resume()
 	_departing = true
 	presence = "hidden"
 	_busy = false
@@ -622,8 +646,52 @@ func enter_mourning() -> void:
 	await mourn_corpse(home_position, "")
 
 
+func _mark_mourn_flower(corpse_id: String) -> void:
+	if corpse_id != "":
+		CorpseManager.mark_mourn_flower(corpse_id)
+	else:
+		GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
+
+
+const MOURN_SIDE_OFFSETS: Array[float] = [34.0, -34.0, 58.0, -58.0, 84.0, -84.0, 116.0, -116.0, 150.0, -150.0]
+
+
+## Bedenin yanında, duvarın bu tarafında ve gerçek zemini olan en yakın yer (çukur ve ceset köprüsü sayılmaz).
+func _mourn_spot(death_pos: Vector2) -> Vector2:
+	var fallback := Vector2(death_pos.x + MOURN_SIDE_OFFSETS[0], home_position.y)
+	var space := get_world_2d().direct_space_state if is_inside_tree() else null
+	if space == null:
+		return fallback
+	var skip: Array[RID] = [get_rid()]
+	for group_name in [&"player", &"corpse"]:
+		for n in get_tree().get_nodes_in_group(group_name):
+			if n is CollisionObject2D:
+				skip.append((n as CollisionObject2D).get_rid())
+	for thorn in get_tree().get_nodes_in_group("blood_thorn"):
+		for child in thorn.get_children():
+			if child is StaticBody2D:
+				skip.append((child as StaticBody2D).get_rid())
+	var bounds := RoomManager.get_room_bounds(RoomManager.get_active_room_id())
+	var chest_y := home_position.y - 30.0
+	for off in MOURN_SIDE_OFFSETS:
+		var spot := Vector2(death_pos.x + off, home_position.y)
+		if bounds.size.x > 0.0 and (spot.x < bounds.position.x + 24.0 or spot.x > bounds.end.x - 24.0):
+			continue
+		var wall := PhysicsRayQueryParameters2D.create(Vector2(death_pos.x, chest_y), Vector2(spot.x + signf(off) * 14.0, chest_y), 1, skip)
+		if not space.intersect_ray(wall).is_empty():
+			continue
+		var has_floor := true
+		for foot in [-10.0, 10.0]:
+			var down := PhysicsRayQueryParameters2D.create(spot + Vector2(foot, -8.0), spot + Vector2(foot, 24.0), 1, skip)
+			if space.intersect_ray(down).is_empty():
+				has_floor = false
+		if has_floor:
+			return spot
+	return fallback
+
+
 func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
-	## Yas — çiçek bırakır. Oyuncuyu öldürmez.
+	## Yas — önce observe ile tam görünür, sonra yavaşça diz çöküp çiçek bırakır ve doğrulur.
 	if is_defeated():
 		return
 	_abort_combat()
@@ -631,28 +699,69 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 	_busy = true
 	_set_blocker(false)
 	_intervening = false
+	var my_gen := _beat_gen
+	_mourning_anim_lock = true
 	set_mode(Mode.MOURNING)
 	## Hangi odada olursa olsun yas için belirir (silüetten).
 	visible = true
 	z_index = 0
 	if death_pos != Vector2.ZERO:
-		global_position = Vector2(death_pos.x + 34.0, home_position.y)
-	modulate = Color(0.2, 0.16, 0.24, 0.0)
+		global_position = _mourn_spot(death_pos)
 	var first := DeathManager.cinematic
-	var fade := create_tween()
-	fade.tween_property(self, "modulate", Color.WHITE, DeathManager._d(0.7 if first else 0.3))
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("flower"):
-		sprite.play("flower")
-	if corpse_id != "":
-		CorpseManager.mark_mourn_flower(corpse_id)
+	var fast := DeathManager._fast_mode()
+	sprite.speed_scale = 1.0
+	if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"observe"):
+		sprite.play(&"observe")
+	if fast:
+		modulate = Color.WHITE
 	else:
-		GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
+		modulate = Color(0.2, 0.16, 0.24, 0.0)
+		var fade := create_tween()
+		fade.tween_property(self, "modulate", Color.WHITE, 0.7 if first else 0.3)
+		await fade.finished
+		if not is_inside_tree() or my_gen != _beat_gen or mode != Mode.MOURNING:
+			sprite.speed_scale = 1.0
+			_mourning_anim_lock = false
+			return
+	var flower_marked := false
+	if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"flower"):
+		sprite.speed_scale = MOURN_FLOWER_SPEED
+		sprite.play(&"flower")
+		sprite.set_frame_and_progress(0, 0.0)
+		if fast:
+			_mark_mourn_flower(corpse_id)
+			flower_marked = true
+		else:
+			var kneel_deadline := Time.get_ticks_msec() + 2200
+			while is_inside_tree() and my_gen == _beat_gen and mode == Mode.MOURNING \
+					and sprite.animation == &"flower" and sprite.frame < MOURN_FLOWER_KNEEL_FRAME \
+					and Time.get_ticks_msec() < kneel_deadline:
+				await get_tree().process_frame
+			if not is_inside_tree() or my_gen != _beat_gen or mode != Mode.MOURNING:
+				sprite.speed_scale = 1.0
+				_mourning_anim_lock = false
+				return
+			_mark_mourn_flower(corpse_id)
+			flower_marked = true
+			sprite.pause()
+			await DeathManager._wait(MOURN_FLOWER_HOLD_SEC)
+			if not is_inside_tree() or my_gen != _beat_gen or mode != Mode.MOURNING:
+				sprite.speed_scale = 1.0
+				_mourning_anim_lock = false
+				return
+			sprite.play()
+	if not flower_marked:
+		_mark_mourn_flower(corpse_id)
 	if first:
 		## İlk ölüm: Shilda bedenin başında diz çöker, ilk kez konuşur.
-		await DeathManager._wait(0.6)
+		await DeathManager._wait(0.35)
+		if not is_inside_tree() or my_gen != _beat_gen or mode != Mode.MOURNING:
+			sprite.speed_scale = 1.0
+			_mourning_anim_lock = false
+			return
 		DialogueManager.whisper(GameState.keeper_speaker_name(), "…")
-		DialogueManager.whisper(GameState.keeper_speaker_name(), "Bedenin soğuyor. Oda onu burada tutacak.")
-		DialogueManager.whisper(GameState.keeper_speaker_name(), "Kalk. Yol yarım kaldı.")
+		DialogueManager.whisper(GameState.keeper_speaker_name(), "Sıcaklığın çekiliyor. Burası seni bırakmayacak.")
+		DialogueManager.whisper(GameState.keeper_speaker_name(), "Kalk artık. Daha bitmedi.")
 		_show_hint("Sessizce bekle.")
 		## Dokunuşla geçilir; geçilmezse kendiliğinden ilerler — ölüm akışı asla kilitlenmez.
 		await DeathManager.wait_dialogue()
@@ -662,6 +771,10 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 		var whisper := "Yine düştün."
 		_show_hint(whisper)
 		await DeathManager.wait_mourning_hint(whisper)
+	sprite.speed_scale = 1.0
+	_mourning_anim_lock = false
+	if not is_inside_tree() or my_gen != _beat_gen:
+		return
 	set_mode(Mode.OBSERVE)
 	hint.visible = false
 	_busy = false
@@ -725,7 +838,6 @@ func _show_hint(text: String) -> void:
 		var minimum := Vector2(safe.position.x, minf(safe.position.y + 46.0, safe.end.y - hint.size.y))
 		hint.position = preferred.clamp(minimum, safe.end - hint.size).round()
 	else:
-		hint.size.x = maxf(hint.size.x, 168.0)
 		hint.position = Vector2(-hint.size.x * 0.5, top - hint.size.y - 2.0)
 
 
@@ -911,6 +1023,7 @@ func _run_vigil_meeting() -> void:
 			GameState.add_vigil_trust(1 if pick == 0 else -1)
 		gs["vigil_talk_done"] = true
 		_busy = false
+		GameState.knowledge_changed.emit(&"player")
 		for sh in get_tree().get_nodes_in_group("vigil_shades"):
 			sh.start_all()
 	_vigil_try_finish()
@@ -941,17 +1054,104 @@ func _vigil_try_finish() -> void:
 	## `vigil_parted` + kayıt sinematik GERÇEKTEN bittiğinde/atlandığında yazılır; kesilirse
 	## (ölüm / ele geçirilme / sahne değişimi) sonraki denemede yeniden oynar (D2a-08).
 	var cin := load("res://scripts/ui/cinematic_overlay.gd")
+	_cancel_vigil_resume()
 	_vigil_finishing = true
-	await cin.play_once(get_tree(), "cs01_awakening_rift")
+	await cin.play_once(get_tree(), "cs01_awakening_rift", false, cin.DIALOGUE_BREATH_SEC, _vigil_part)
 	_vigil_finishing = false
 	if not cin.has_seen(Engine.get_main_loop() as SceneTree, "cs01_awakening_rift"):
 		return
+	_vigil_part()
+
+
+## Nöbet kapanır: sahnenin sonunda ekran siyahken çağrılır, oda açıldığında Shilda çoktan gitmiştir.
+func _vigil_part() -> void:
+	if bool(GameState.player_progress_knowledge.get("vigil_parted", false)):
+		return
 	GameState.player_progress_knowledge["vigil_parted"] = true
 	SaveManager.save_game()
-	if not is_inside_tree():
-		return
-	if not play_disappear():
+	if is_inside_tree() and RoomManager.get_active_room_id() == &"awakening_vigil":
 		place_for_room(&"awakening_vigil")
+
+
+func _can_vigil_resume_context() -> bool:
+	return is_inside_tree() and is_visible_in_tree() \
+			and RoomManager.get_active_room_id() == &"awakening_vigil" \
+			and _vigil_scene_pending() \
+			and not DeathManager.is_dying and not CurseManager.possessing
+
+
+func _is_vigil_gameplay_free() -> bool:
+	return UiGate.current_layer() == UiGate.Layer.NONE and not DialogueManager.is_open
+
+
+func _watch_vigil_gate() -> void:
+	if not UiGate.gate_changed.is_connected(_on_vigil_gate_changed):
+		UiGate.gate_changed.connect(_on_vigil_gate_changed)
+
+
+func _unwatch_vigil_gate() -> void:
+	if UiGate.gate_changed.is_connected(_on_vigil_gate_changed):
+		UiGate.gate_changed.disconnect(_on_vigil_gate_changed)
+
+
+func _cancel_vigil_resume() -> void:
+	_vigil_resume_gen += 1
+	_vigil_resuming = false
+	_unwatch_vigil_gate()
+
+
+func _on_vigil_gate_changed(layer: UiGate.Layer) -> void:
+	if not _can_vigil_resume_context():
+		_cancel_vigil_resume()
+		return
+	if layer == UiGate.Layer.NONE:
+		## Başlık kapanışı gibi aynı karede ertelenen katmanların (EyeOpenIntro) önce kilidi almasına izin ver.
+		call_deferred("_vigil_resume")
+	elif _vigil_resuming:
+		## Bekleme sürerken modal/günlük/menü/diyalog açıldı: zamanlayıcıyı iptal et, kapanınca yeniden dene.
+		_vigil_resume_gen += 1
+		_vigil_resuming = false
+
+
+## Konuşma ve iz tamam ama ara sahne yarıda kalmış (uygulama kapandı, oda değişti): odaya dönünce oynar.
+func _vigil_resume() -> void:
+	if _vigil_resuming:
+		return
+	if not _can_vigil_resume_context():
+		_cancel_vigil_resume()
+		return
+	if not _is_vigil_gameplay_free():
+		_watch_vigil_gate()
+		return
+	_vigil_resuming = true
+	_vigil_resume_gen += 1
+	var gen := _vigil_resume_gen
+	_watch_vigil_gate()
+	await get_tree().process_frame
+	if gen != _vigil_resume_gen or not _can_vigil_resume_context():
+		if gen == _vigil_resume_gen:
+			_cancel_vigil_resume()
+		return
+	if not _is_vigil_gameplay_free():
+		_vigil_resuming = false
+		return
+	await get_tree().create_timer(VIGIL_RESUME_DELAY_SEC).timeout
+	if gen != _vigil_resume_gen or not _can_vigil_resume_context():
+		if gen == _vigil_resume_gen:
+			_cancel_vigil_resume()
+		return
+	if not _is_vigil_gameplay_free():
+		_vigil_resuming = false
+		return
+	_cancel_vigil_resume()
+	_vigil_try_finish()
+
+
+func _vigil_scene_pending() -> bool:
+	var know := GameState.player_progress_knowledge
+	return not _vigil_finishing and not bool(know.get("vigil_parted", false)) \
+			and (bool(know.get("vigil_talk_done", false)) or PuzzleManager.is_solved(&"awakening_vigil")) \
+			and PuzzleManager.is_solved(&"awakening_vigil_trace")
 
 
 ## Seçimli soru; seçilen indeksi döndürür, iptalde -1. Headless/smoke'ta advance() ile seçenek 0 seçilir.
@@ -1103,6 +1303,9 @@ func _abort_combat() -> void:
 	_combat_hit_done = false
 	_facing_locked = false
 	_dash_settle_t = 0.0
+	_charge_stuck_frames = 0
+	_consecutive_claws = 0
+	_mourning_anim_lock = false
 	collision_mask = 0
 	velocity = Vector2.ZERO
 	sprite.speed_scale = 1.0
@@ -1121,6 +1324,8 @@ func _on_player_death_started(_reason: StringName) -> void:
 	## Ruh hedef alınmaz: savaş anında durur.
 	_abort_combat()
 	_intervening = false
+	_mourning_anim_lock = false
+	sprite.speed_scale = 1.0
 	_set_blocker(false)
 	_attack_grace = REBIRTH_GRACE
 	if bool(GameState.character_current_life_knowledge.get("struck_keeper", false)):
@@ -1161,6 +1366,9 @@ func start_encounter(encounter_id: StringName) -> void:
 	_combat_phase = &"idle"
 	_combat_timer = 1.0
 	_facing_locked = false
+	_consecutive_claws = 0
+	_charge_stuck_frames = 0
+	_ignore_corpse_collisions()
 	set_mode(Mode.COMBAT)
 
 
@@ -1170,11 +1378,53 @@ func end_encounter(success: bool) -> void:
 	collision_mask = 0
 	_combat_phase = &"idle"
 	_facing_locked = false
+	_consecutive_claws = 0
+	_charge_stuck_frames = 0
 	_busy = false
 	sprite.speed_scale = 1.0
 	modulate = Color.WHITE
 	set_mode(Mode.OBSERVE)
 	encounter_finished.emit(_encounter_id if success else &"")
+
+
+func _ignore_corpse_collisions() -> void:
+	if not is_inside_tree():
+		return
+	for c in get_tree().get_nodes_in_group("corpse"):
+		if c is PhysicsBody2D and is_instance_valid(c):
+			add_collision_exception_with(c)
+
+
+func _active_cracked_wall() -> Node2D:
+	if _encounter_id != &"shilda_wall" or not is_inside_tree():
+		return null
+	var room_root := RoomManager.get_active_room_root()
+	for n in get_tree().get_nodes_in_group("cracked_wall"):
+		if n is Node2D and is_instance_valid(n) and (room_root == null or room_root.is_ancestor_of(n)):
+			if not n.has_method("is_broken") or not n.is_broken():
+				return n as Node2D
+	return null
+
+
+func _near_cracked_wall(wall: Node2D, tol: float) -> bool:
+	return absf(wall.global_position.x - global_position.x) - WALL_HALF_SUM <= tol
+
+
+func _begin_charge_windup(dir: float) -> void:
+	_consecutive_claws = 0
+	_facing_locked = true
+	_combat_phase = &"charge_windup"
+	_combat_timer = CHARGE_WINDUP
+	_charge_dir = dir if dir != 0.0 else 1.0
+	sprite.flip_h = _charge_dir < 0.0
+	## Çömelme: dash f2 hazırlık boyunca tutulur.
+	sprite.speed_scale = 1.0
+	sprite.play(&"dash")
+	sprite.pause()
+	sprite.frame = DASH_CROUCH_FRAME
+	_flash(FLASH_TELEGRAPH)
+	_show_hint("!")
+	_sfx(&"keeper_telegraph")
 
 
 func _process_combat(delta: float) -> void:
@@ -1188,45 +1438,92 @@ func _process_combat(delta: float) -> void:
 		&"idle":
 			_facing_locked = false
 			_face_player()
-			## Yalnız gerçekten yürürken "walk" (ayak kayması yok); menzildeyse "observe".
-			if absf(dx) > CLAW_RANGE * 1.4:
-				if sprite.animation != &"walk":
-					sprite.play(&"walk")
-				sprite.speed_scale = COMBAT_WALK_SPEED / WALK_ANIM_SPEED
+			var is_wall_fight := _encounter_id == &"shilda_wall"
+			var stop_dist := SHILDA_WALL_IDLE_STOP_DIST if is_wall_fight else CLAW_RANGE * 1.4
+			var want_walk := absf(dx) > stop_dist
+			if want_walk and is_wall_fight and dx < 0.0 and global_position.x <= SHILDA_WALL_MIN_X + 1.0:
+				want_walk = false
+			## Yalnız gerçekten yürürken "walk" (ayak kayması ve duvara karşı yerinde deparlanma yok).
+			if want_walk:
+				_ignore_corpse_collisions()
+				var prev_x := global_position.x
 				velocity = Vector2(signf(dx) * COMBAT_WALK_SPEED, 0)
 				move_and_slide()
+				if is_wall_fight and global_position.x < SHILDA_WALL_MIN_X:
+					global_position.x = SHILDA_WALL_MIN_X
+				var moved := absf(global_position.x - prev_x)
+				var blocked := moved < 0.5 and (is_on_wall() or get_slide_collision_count() > 0 or (is_wall_fight and dx < 0.0 and global_position.x <= SHILDA_WALL_MIN_X + 0.5))
+				if blocked:
+					velocity = Vector2.ZERO
+					if sprite.animation != &"observe" and not _is_playing_one_shot():
+						sprite.play(&"observe")
+					sprite.speed_scale = 1.0
+				else:
+					if sprite.animation != &"walk":
+						sprite.play(&"walk")
+					sprite.speed_scale = COMBAT_WALK_SPEED / WALK_ANIM_SPEED
 			else:
 				velocity = Vector2.ZERO
 				if sprite.animation != &"observe" and not _is_playing_one_shot():
 					sprite.play(&"observe")
 				sprite.speed_scale = 1.0
 			if _combat_timer <= 0.0:
-				_facing_locked = true
-				if absf(dx) <= CLAW_RANGE * 1.3:
+				var want_claw := absf(dx) <= CLAW_RANGE * 1.3 and _consecutive_claws < 1
+				if want_claw:
+					_consecutive_claws += 1
+					_facing_locked = true
 					_combat_phase = &"claw_windup"
 					_combat_timer = CLAW_WINDUP
 					_begin_claw()
+					_flash(FLASH_TELEGRAPH)
+					_show_hint("!")
+					_sfx(&"keeper_telegraph")
 				else:
-					_combat_phase = &"charge_windup"
-					_combat_timer = CHARGE_WINDUP
-					_charge_dir = signf(dx) if dx != 0.0 else 1.0
-					sprite.flip_h = _charge_dir < 0.0
-					## Çömelme: dash f2 hazırlık boyunca tutulur.
-					sprite.speed_scale = 1.0
-					sprite.play(&"dash")
-					sprite.pause()
-					sprite.frame = DASH_CROUCH_FRAME
-				_flash(FLASH_TELEGRAPH)
-				_show_hint("!")
-				_sfx(&"keeper_telegraph")
+					var target_dir := signf(dx) if dx != 0.0 else 1.0
+					var wall := _active_cracked_wall()
+					if wall != null:
+						var to_wall := wall.global_position.x - global_position.x
+						if target_dir * to_wall > 0.0 and absf(to_wall) < WALL_REPOSITION_MIN_DIST:
+							_consecutive_claws = 0
+							_reposition_dir = -signf(to_wall) if to_wall != 0.0 else -1.0
+							_reposition_wall_dir = signf(to_wall) if to_wall != 0.0 else 1.0
+							_facing_locked = true
+							_combat_phase = &"reposition"
+							_combat_timer = WALL_REPOSITION_MAX_SEC
+							return
+					_begin_charge_windup(target_dir)
+		&"reposition":
+			_ignore_corpse_collisions()
+			var prev_x := global_position.x
+			velocity = Vector2(_reposition_dir * WALL_REPOSITION_SPEED, 0)
+			move_and_slide()
+			if _encounter_id == &"shilda_wall" and global_position.x < SHILDA_WALL_MIN_X:
+				global_position.x = SHILDA_WALL_MIN_X
+			sprite.flip_h = _reposition_dir < 0.0
+			var moved := absf(global_position.x - prev_x)
+			if moved >= 0.5:
+				if sprite.animation != &"walk":
+					sprite.play(&"walk")
+				sprite.speed_scale = clampf(WALL_REPOSITION_SPEED / WALK_ANIM_SPEED, 0.5, 1.5)
+			else:
+				if sprite.animation != &"observe" and not _is_playing_one_shot():
+					sprite.play(&"observe")
+				sprite.speed_scale = 1.0
+			var wall := _active_cracked_wall()
+			var far_enough := wall == null or absf(wall.global_position.x - global_position.x) >= WALL_REPOSITION_TARGET_DIST
+			if far_enough or _combat_timer <= 0.0 or (_encounter_id == &"shilda_wall" and global_position.x <= SHILDA_WALL_MIN_X + 1.0):
+				velocity = Vector2.ZERO
+				_begin_charge_windup(_reposition_wall_dir)
 		&"claw_windup":
 			_tick_claw(delta)
 		&"charge_windup":
 			if sprite.animation == &"dash" and not sprite.is_playing():
 				sprite.frame = DASH_CROUCH_FRAME
 			if _combat_timer <= 0.0:
+				_ignore_corpse_collisions()
 				_combat_phase = &"charge"
 				_charge_travel = 0.0
+				_charge_stuck_frames = 0
 				_combat_hit_done = false
 				_sfx(&"keeper_charge")
 				sprite.flip_h = _charge_dir < 0.0
@@ -1238,24 +1535,51 @@ func _process_combat(delta: float) -> void:
 				modulate = FLASH_CHARGE
 				hint.visible = false
 		&"charge":
+			_ignore_corpse_collisions()
+			var prev_x := global_position.x
 			var step := _charge_dir * CHARGE_SPEED * delta
 			velocity = Vector2(_charge_dir * CHARGE_SPEED, 0)
 			var col := move_and_collide(Vector2(step, 0))
+			var moved := absf(global_position.x - prev_x)
 			_charge_travel += absf(step)
 			if not _combat_hit_done and absf(_player.global_position.x - global_position.x) < 26.0 and absf(_player.global_position.y - global_position.y) < 48.0:
 				_combat_hit_done = true
 				_hit_player()
+			var wall := _active_cracked_wall()
+			var toward_wall := wall != null and _charge_dir * (wall.global_position.x - global_position.x) > 0.0
 			if col:
 				var other := col.get_collider()
 				if other and other.has_method("receive_keeper_charge"):
 					other.receive_keeper_charge(self)
+				elif toward_wall and _near_cracked_wall(wall, WALL_CONTACT_TOLERANCE):
+					wall.receive_keeper_charge(self)
 				_wall_impact()
-			elif _charge_travel >= CHARGE_MAX_DIST or _out_of_room():
-				_combat_phase = &"recover"
-				_combat_timer = 0.8
-				velocity = Vector2.ZERO
-				_dash_stop_pose()
-				modulate = Color.WHITE
+			elif toward_wall and _near_cracked_wall(wall, 6.0):
+				wall.receive_keeper_charge(self)
+				_wall_impact()
+			else:
+				if moved < 0.5 and absf(step) >= 0.5:
+					_charge_stuck_frames += 1
+				else:
+					_charge_stuck_frames = 0
+				var hit_left_clamp := _encounter_id == &"shilda_wall" and _charge_dir < 0.0 and global_position.x <= SHILDA_WALL_MIN_X
+				if hit_left_clamp:
+					global_position.x = SHILDA_WALL_MIN_X
+				var charge_done := hit_left_clamp or _charge_travel >= CHARGE_MAX_DIST or _out_of_room()
+				if _charge_stuck_frames >= 3:
+					if toward_wall and _near_cracked_wall(wall, WALL_CONTACT_TOLERANCE):
+						wall.receive_keeper_charge(self)
+					_wall_impact()
+				elif charge_done:
+					if toward_wall and _near_cracked_wall(wall, WALL_CONTACT_TOLERANCE):
+						wall.receive_keeper_charge(self)
+						_wall_impact()
+					else:
+						_combat_phase = &"recover"
+						_combat_timer = 0.8
+						velocity = Vector2.ZERO
+						_dash_stop_pose()
+						modulate = Color.WHITE
 		&"stunned", &"recover":
 			if _dash_settle_t > 0.0:
 				## Duruş/duvar karesi (dash f5) kısa süre görünür.
@@ -1351,12 +1675,17 @@ func _wall_impact() -> void:
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.65)
+	if mode != Mode.COMBAT:
+		return
 	_combat_phase = &"stunned"
 	_combat_timer = 1.4
 	velocity = Vector2.ZERO
 	_dash_stop_pose()
 	modulate = Color.WHITE
-	global_position.x -= _charge_dir * 10.0
+	var b := RoomManager.get_room_bounds(RoomManager.get_active_room_id())
+	var min_x := maxf(b.position.x + 24.0, SHILDA_WALL_MIN_X if _encounter_id == &"shilda_wall" else b.position.x + 24.0)
+	var max_x := (b.end.x - 24.0) if b.size.x > 0.0 else 1400.0
+	global_position.x = clampf(global_position.x - _charge_dir * WALL_IMPACT_REBOUND, min_x, max_x)
 
 
 func _hit_player() -> void:

@@ -399,7 +399,7 @@ func _check_canon_decisions(texts: Dictionary) -> void:
 
 	## K-09 v2: Unutulanlarin Kitabi, Shilda insan formu ongorusu, Kizil Ay Bolum II kancasi.
 	var page_gd := str(game.get("res://scripts/story/page_order_puzzle.gd", ""))
-	var cin_gd := str(game.get("res://scripts/ui/cinematic_overlay.gd", ""))
+	var cin_gd := str(game.get("res://scripts/ui/cinematic_shots.gd", ""))
 	var ct_json := str(game.get("res://data/dialogue/core_threshold.json", ""))
 	check(page_gd.contains("Unutulanların Kitabı") and page_gd.contains("memory_book_taken") and page_gd.contains("cs05_memory_book"),
 		"CANON k09_v2_memory_book_oda13")

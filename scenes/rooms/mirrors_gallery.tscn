@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/props/weight_stone.png" id="stone_art"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
+[ext_resource type="Script" path="res://scripts/world/gate_hint.gd" id="gate_hint"]
 
 [sub_resource type="RectangleShape2D" id="PlateShape"]
 size = Vector2(44, 18)
@@ -142,6 +143,12 @@ shape = SubResource("PlateShape")
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/Plate3"]
 texture_filter = 0
 centered = true
+
+[node name="PathGateHint" type="Area2D" parent="Interactive"]
+position = Vector2(1096, 268)
+script = ExtResource("gate_hint")
+gate_path = NodePath("../PathGate")
+line = "Noroi|Sürgü inik. Plakalardan biri hâlâ boş."
 
 [node name="PathGate" type="StaticBody2D" parent="Interactive"]
 position = Vector2(1130, 268)

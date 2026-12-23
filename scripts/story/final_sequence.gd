@@ -102,6 +102,8 @@ func _abort_cleanup() -> void:
 	var cam := _tree.get_first_node_in_group("follow_camera") if _tree != null else null
 	if cam != null and cam.has_method("reset_zoom"):
 		cam.reset_zoom()
+	if cam != null and cam.has_method("clear_focus"):
+		cam.clear_focus()
 	for n in _spawned:
 		if is_instance_valid(n) and not n.is_queued_for_deletion():
 			n.queue_free()
@@ -149,6 +151,7 @@ static func final_seen() -> bool:
 
 
 static func mark_final_seen() -> void:
+	if TestMode.active: return
 	var path := _settings_path()
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var cfg := ConfigFile.new()
@@ -269,7 +272,6 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		await _say([
 			["Shilda", "Noroi… beni duyuyor musun? Oda çöküyor!"],
 			["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, adın aklımda."],
-			["Shilda", "Noroi… göğsündeki kıymık gitti."],
 			["Shilda", "Bir daha ölürsen geri döner misin, bilmiyorum."],
 			["Noroi", "Farkındayım. En azından artık aklım yerinde."],
 			["Shilda", "Çıkış açık. Ama öteki kapıların arkasında da kalanlar var."],
@@ -316,6 +318,9 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 func _escape_through_gate(together: bool) -> void:
 	if _stop(): return
 	_stage(&"escape_through_gate")
+	var am := _tree.root.get_node_or_null("AudioManager")
+	if am != null:
+		am.call("start_finale_music")
 	var exit_x := 880.0
 	if _exit_light != null and is_instance_valid(_exit_light):
 		exit_x = _exit_light.global_position.x
@@ -339,6 +344,7 @@ func _escape_through_gate(together: bool) -> void:
 		var kspr := _keeper.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 		if kspr != null:
 			kspr.flip_h = exit_x < _keeper.global_position.x
+		_step_bob(_escape_tw, kspr, d)
 		_escape_tw.tween_property(_keeper, "global_position:x", exit_x - 24.0, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_escape_tw.tween_property(_keeper, "modulate:a", 0.0, d * 0.35).set_delay(d * 0.65)
 	if _exit_light != null and is_instance_valid(_exit_light):
@@ -353,6 +359,17 @@ func _escape_through_gate(together: bool) -> void:
 		_escape_tw.kill()
 	_escape_tw = null
 	last_run["escaped_gate"] = true
+
+
+## İnsan formunun yürüyüş klibi yok: kaymasın diye 0.3 sn'lik adımlarla 2 px iner kalkar.
+func _step_bob(tw: Tween, spr: AnimatedSprite2D, d: float) -> void:
+	if spr == null or fast:
+		return
+	var base_y := spr.position.y
+	var steps := maxf(1.0, roundf(d / 0.3))
+	tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(spr):
+			spr.position.y = base_y - roundf(absf(sin(t * PI * steps)) * 2.0), 0.0, 1.0, d)
 
 
 ## Ayrı kapanış: Shilda (insan formu) açık çıkış ışığına doğru yürür, ışıkta söner ve gizlenir.
@@ -374,6 +391,7 @@ func _shilda_departs() -> void:
 	var d := clampf(dist / 90.0, 0.8, 3.0) if not fast else 0.05
 	_walk_tw = _keeper.create_tween()
 	_walk_tw.tween_property(_keeper, "global_position:x", exit_x, d)
+	_step_bob(_walk_tw.parallel(), spr, d)
 	_walk_tw.parallel().tween_property(_keeper, "modulate:a", 0.0, d * 0.45).set_delay(d * 0.55)
 	await _wait(d + 0.1)
 	if _stop(): return
@@ -413,6 +431,9 @@ func _place_actors() -> void:
 	_keeper.visible = true
 	if _keeper.has_method("set_mode"):
 		_keeper.set_mode(_keeper.Mode.OBSERVE)
+	## Sahne yeri sabit: Noroi mihrabın solunda dursun, mumlar başının arkasına düşmesin.
+	if _crystal != null:
+		_player.global_position.x = _crystal.global_position.x - 50.0
 	_keeper.global_position = Vector2(_player.global_position.x + 70.0, _player.global_position.y)
 
 
@@ -726,20 +747,58 @@ func _camera_reset_zoom() -> void:
 		cam.reset_zoom()
 
 
+## Kamera Noroi ile açılan kapının ortasına kayar; Shilda, X ve kapı aynı karede kalır.
+func _camera_frame_exit(exit_x: float) -> void:
+	var cam := _tree.get_first_node_in_group("follow_camera") if _tree != null else null
+	if cam == null or _player == null or not cam.has_method("set_focus"):
+		return
+	var mark := Marker2D.new()
+	mark.name = "FinalFrame"
+	_spawn(mark)
+	mark.global_position = Vector2((_player.global_position.x + exit_x) * 0.5, _player.global_position.y)
+	cam.set_focus(mark)
+
+
+## Çıkış: oyundaki büyük kapıyla aynı kemer; açıklığı gün ışığıyla dolar.
+func _build_exit_door(x: float, d: float) -> void:
+	const DoorArt := preload("res://scripts/world/gothic_door_art.gd")
+	var art: Dictionary = DoorArt.get_textures(true)
+	var door := Node2D.new()
+	door.name = "ExitDoor"
+	_spawn(door)
+	door.global_position = Vector2(x, 288.0 - (art["size"] as Vector2).y * 0.5)
+	for layer: String in ["back", "leaves", "frame"]:
+		var s := Sprite2D.new()
+		s.name = layer.capitalize()
+		s.texture = art[layer]
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		door.add_child(s)
+		if layer == "leaves":
+			var m: ShaderMaterial = DoorArt.dawn_material()
+			s.material = m
+			s.create_tween().tween_property(m, "shader_parameter/open", 1.0, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	door.modulate.a = 0.0
+	door.create_tween().tween_property(door, "modulate:a", 1.0, d * 0.35)
+
+
 func _exit_door_opens() -> void:
 	if _stop(): return
 	_stage(&"exit_door_opens")
-	var exit_light := _make_glow(Color(0.9, 0.95, 1.0, 0.95), 80.0)
+	var d := 0.8 if not fast else 0.05
+	_build_exit_door(880.0, d)
+	var exit_light := _make_glow(Color(1.0, 0.93, 0.82, 0.95), 80.0)
 	exit_light.name = "ExitDoorLight"
 	exit_light.z_index = 3
 	_spawn(exit_light)
 	_exit_light = exit_light
-	exit_light.global_position = Vector2(880, 268)
-	exit_light.scale = Vector2(0.2, 1.8)
+	exit_light.global_position = Vector2(880, 226)
+	_camera_frame_exit(880.0)
+	exit_light.modulate.a = 0.0
+	exit_light.scale = Vector2(0.2, 1.3)
 	_camera_trauma(0.4)
 	var tw := exit_light.create_tween().set_parallel(true)
-	tw.tween_property(exit_light, "scale:x", 1.2, 0.8 if not fast else 0.05)
-	tw.tween_property(exit_light, "modulate:a", 0.9, 0.8 if not fast else 0.05)
+	tw.tween_property(exit_light, "scale:x", 0.95, d)
+	tw.tween_property(exit_light, "modulate:a", 0.42, d)
 	await _wait(0.8)
 	_stop()
 
@@ -789,7 +848,7 @@ func _x_enters() -> void:
 	var px := _player.global_position.x if _player != null else 480.0
 	fx.modulate.a = 0.0
 	_spawn(fx)
-	fx.global_position = Vector2(clampf(maxf(px, base.x) + 190.0, 120.0, 900.0), base.y)
+	fx.global_position = Vector2(clampf(maxf(px, base.x) + 120.0, 120.0, 900.0), base.y)
 	## X Noroi'ye dönük durur (sheet sağa bakar; oyuncu soldaysa aynala).
 	if fx.sprite != null:
 		fx.sprite.flip_h = px < fx.global_position.x
@@ -826,6 +885,8 @@ func _domain_screens() -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
 	center.add_child(grid)
+	## Dört yuva baştan ayrılır; sonradan eklenen ekran öncekileri zıplatmaz.
+	var panels: Array[TextureRect] = []
 	for i in DOMAIN_SCREENS.size():
 		var panel := TextureRect.new()
 		panel.texture = DOMAIN_SCREENS[i]
@@ -841,6 +902,8 @@ func _domain_screens() -> void:
 		panel.add_child(label)
 		panel.modulate.a = 0.0
 		grid.add_child(panel)
+		panels.append(panel)
+	for panel in panels:
 		await _wait(0.5)
 		if _stop(): return
 		panel.modulate.a = 1.0
@@ -906,20 +969,16 @@ func _shard_pull_cinematic() -> void:
 	last_run["x_target_offset"] = _x_hand_target() - _x.global_position if _x != null else Vector2.ZERO
 	if _overlay != null and is_instance_valid(_overlay):
 		_overlay.visible = false
-	await CinematicOverlay.play_clip(_tree, "fin02b_shard_pull",
-		"res://assets/cinematics/fin02b_shard_pull.ogv", "res://assets/cinematics/fin02b_shard_pull.png", [], [
-			{"at": 0.3, "id": &"seal_key", "db": -4.0},
-			{"at": 3.1, "id": &"keeper_charge", "db": -4.0},
-			{"at": 7.2, "id": &"wall_crack", "db": -2.0},
-			{"at": 7.4, "id": &"hurt", "db": -4.0},
-			{"at": 10.0, "id": &"land", "db": -2.0},
-			{"at": 10.5, "id": &"seal_key", "db": -6.0},
-		])
+	await CinematicOverlay.play_clip(_tree, "fin02b_shard_pull", _after_shard_pull)
+	if _stop(): return
+	last_run["shard_pull_cinematic"] = true
+
+
+## Ekran tam siyahken: final katmanı geri gelir, Noroi diz çöker (iniş çömelme pozu land f1; sprite ezilmez).
+func _after_shard_pull() -> void:
 	if _stop(): return
 	if _overlay != null and is_instance_valid(_overlay):
 		_overlay.visible = true
-	last_run["shard_pull_cinematic"] = true
-	## Noroi diz çöker: iniş çömelme pozu (land f1) tutulur — sprite ezilmez.
 	if _player != null and is_instance_valid(_player) and _player.has_method("hold_pose"):
 		_player.hold_pose(&"land", 1)
 		last_run["kneel_pose"] = true

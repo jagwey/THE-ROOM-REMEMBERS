@@ -30,7 +30,7 @@ func on_interact(_by: Node) -> void:
 		_add_evidence(
 			"ev_awakening_watch",
 			"Durmuş cep saati",
-			"Duvar saati 03:14’te durmuş. Cep saatimin akrebi altıda, kayışı kopuk.",
+			"Duvar saati 03:14'te durmuş. Cep saatimin akrebi altıda, kayışı kopuk.",
 			"evidence",
 			"notlar",
 		)

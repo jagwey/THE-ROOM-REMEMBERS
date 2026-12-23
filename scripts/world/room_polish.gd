@@ -4,6 +4,7 @@ extends Node2D
 ## GameSettings.shake_enabled() kapalıyken (azaltılmış efekt) statik kalır. Düğüm odanın (0,0) noktasına konur.
 ## kind: garden_dots | greenhouse_trail | gallery_glass | clock_x | shrine_shadow | balcony_vignette | vault_glints
 
+const GLASS_BODY := preload("res://assets/characters/noroi_motion/idle/00.png")
 @export var kind: StringName = &""
 ## garden_dots: sequence_shrine yolu. balcony_vignette: dürbün (lore_point) yolu.
 @export var source_path: NodePath = NodePath("")
@@ -107,31 +108,41 @@ func _garden_progress() -> int:
 
 # --- gallery_glass ---------------------------------------------------------
 func _build_glass() -> void:
-	var panel := Polygon2D.new()
-	panel.polygon = PackedVector2Array([Vector2(-80, -58), Vector2(80, -58), Vector2(80, 58), Vector2(-80, 58)])
-	panel.color = Color(0.6, 0.72, 0.9, 0.09)
+	## Kenarsız soluk ışık: duvarda düz dikdörtgen görünmesin.
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(0.6, 0.72, 0.9, 0.16), Color(0.6, 0.72, 0.9, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 220
+	tex.height = 150
+	var panel := Sprite2D.new()
+	panel.texture = tex
 	panel.position = anchor
 	panel.z_index = -1
 	add_child(panel)
+	## Camdaki eski bedenler: Noroi'nin soluk silüetleri sırayla belirir.
 	for i in 3:
-		var face := Node2D.new()
+		var face := Sprite2D.new()
+		face.texture = GLASS_BODY
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		face.self_modulate = Color(0.72, 0.84, 1.0)
+		face.flip_h = i == 2
 		face.position = anchor + Vector2(float(i - 1) * 46.0, 8.0 + float(i % 2) * 6.0)
-		face.add_child(_circle(11.0, Color(0.85, 0.9, 1.0, 1.0)))
-		face.add_child(_circle(1.6, Color(0.05, 0.05, 0.1, 1.0), Vector2(-4, -2)))
-		face.add_child(_circle(1.6, Color(0.05, 0.05, 0.1, 1.0), Vector2(4, -2)))
-		face.scale = Vector2(0.8, 1.15)
 		face.z_index = 0
 		add_child(face)
 		if _fx():
 			face.modulate.a = 0.0
 			var tw := create_tween().set_loops()
 			tw.tween_interval(1.4 * float(i) + 0.5)
-			tw.tween_property(face, "modulate:a", 0.16, 2.4)
+			tw.tween_property(face, "modulate:a", 0.34, 2.4)
 			tw.tween_interval(1.2)
 			tw.tween_property(face, "modulate:a", 0.0, 2.4)
 			tw.tween_interval(3.0)
 		else:
-			face.modulate.a = 0.1
+			face.modulate.a = 0.22
 	_label = Label.new()
 	_label.position = anchor + Vector2(-48, -86)
 	_label.add_theme_font_size_override("font_size", UiTheme.HINT)

@@ -48,7 +48,7 @@ z_index = -1
 
 [node name="ShrineShardsA" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(515, 31)
+position = Vector2(400, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_0")
 
@@ -60,7 +60,7 @@ texture = ExtResource("w3d_1")
 
 [node name="ShrineShardsB" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(990, 31)
+position = Vector2(870, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_0")
 flip_h = true
@@ -103,17 +103,17 @@ lines = PackedStringArray("Noroi|Sunakta kendi gölgem duruyor ama benden önce 
 tutorial = "%DASH%: Gölge Atılması. Atılırken lanetli bariyerlerden ve gelen darbelerden hasar almadan geçersin."
 
 [node name="Barrier1" type="StaticBody2D" parent="Interactive"]
-position = Vector2(540.0, 288.0)
+position = Vector2(490.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
 [node name="Barrier2" type="StaticBody2D" parent="Interactive"]
-position = Vector2(640.0, 288.0)
+position = Vector2(590.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
 [node name="Barrier3" type="StaticBody2D" parent="Interactive"]
-position = Vector2(740.0, 288.0)
+position = Vector2(690.0, 288.0)
 script = ExtResource("barrier")
 refusal_line = "Gölge Atılması bu tapınakta. Önce sunağa dokunmalıyım."
 
@@ -128,8 +128,8 @@ script = ExtResource("ability")
 grant_key = ""
 grant_world_flag = &"seal_shard_2"
 title = "2. Mühür Parçası"
-texture_path = "res://assets/props/seal.png"
-tint = Color(1, 0.75, 0.8, 1)
+texture_path = "res://assets/props/seal_shard_right.png"
+tint = Color(1, 1, 1, 1)
 lines = PackedStringArray("Noroi|Mührün öbür yarısı. İkisi birbirine oturuyor.", "Noroi|İki parça da tamam. Artık Çekirdek kapısı açılır.")
 
 [node name="RoomTouch" type="Node2D" parent="."]

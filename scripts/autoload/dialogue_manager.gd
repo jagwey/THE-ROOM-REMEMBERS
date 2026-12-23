@@ -18,6 +18,8 @@ var _queue: Array[Dictionary] = []
 var is_open: bool = false
 var last_was_whisper: bool = false
 var generation: int = 0
+## Son konuşmanın kapandığı an (Time.get_ticks_msec); hiç kapanmadıysa -1. Ara sahne nefes payı bunu okur.
+var last_closed_ms: int = -1
 var _options: PackedStringArray = PackedStringArray()
 var _choice_sel: int = 0
 var _choices_live: bool = false ## seçenekler gösterildi; choose() ancak o zaman geçerli
@@ -304,6 +306,7 @@ func clear() -> void:
 func _finish(completed: bool) -> void:
 	choices_cleared.emit()
 	is_open = false
+	last_closed_ms = Time.get_ticks_msec()
 	last_was_whisper = false
 	_typing = false
 	_pages = PackedStringArray()

@@ -6,6 +6,8 @@ extends Area2D
 @export var lore_id: StringName = &"lore"
 @export var texture_path: String = "res://assets/props/photograph.png"
 @export var sprite_scale: float = 0.6
+## Duvara asılı nesne: zemin çizgisinden bu kadar px yukarıda durur.
+@export var sprite_lift: float = 0.0
 @export var lines: PackedStringArray = PackedStringArray()
 ## Inline overrides also take precedence over a configured JSON set.
 @export var pre_death_lines: PackedStringArray = PackedStringArray()
@@ -14,6 +16,9 @@ extends Area2D
 @export var dialogue_room: StringName = &""
 @export var dialogue_set: StringName = &""
 @export var repeat_line: String = ""
+## Bu bulmaca çözüldüyse repeat_line yerine söylenir (eskimiş ipucu tekrarlanmasın).
+@export var solved_puzzle: StringName = &""
+@export var solved_repeat_line: String = ""
 @export var evidence_title: String = ""
 @export_multiline var evidence_body: String = ""
 @export var evidence_section: String = "notlar"
@@ -52,7 +57,7 @@ func _ready() -> void:
 		spr.position = Vector2(0, -12)
 		var _ur := spr.texture.get_image().get_used_rect() if spr.texture else Rect2i()
 		if _ur.size.y > 0 and not texture_path.ends_with("photograph.png"):
-			spr.position = Vector2(0, -(float(_ur.end.y) - spr.texture.get_height() * 0.5) * sprite_scale)
+			spr.position = Vector2(0, -(float(_ur.end.y) - spr.texture.get_height() * 0.5) * sprite_scale - sprite_lift)
 		elif _ur.size.y > 0:
 			spr.position = Vector2(0, -22)
 		var base_mod := Color.WHITE
@@ -191,7 +196,8 @@ func on_interact(_by: Node) -> void:
 	var branch_key := _branch_key()
 	var heard: Array = GameState.player_progress_knowledge.get("lore_seen", [])
 	if _done() and repeat_line != "" and (branch_key == "" or heard.has(branch_key)):
-		_say(repeat_line)
+		var solved := solved_repeat_line != "" and PuzzleManager.is_solved(solved_puzzle)
+		_say(solved_repeat_line if solved else repeat_line)
 		return
 	_busy = true
 	if focus_zoom:

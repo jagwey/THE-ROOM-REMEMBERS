@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://torimon_journal"]
+[gd_scene load_steps=4 format=3 uid="uid://torimon_journal"]
 
 [ext_resource type="Script" path="res://scripts/ui/journal_ui.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/journal_map.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/touch_settings_scroll.gd" id="3"]
 
 [node name="Journal" type="CanvasLayer"]
 layer = 20
@@ -106,6 +107,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 34.0
 horizontal_scroll_mode = 0
+script = ExtResource("3")
 
 [node name="EntryList" type="VBoxContainer" parent="BookRoot/LeftPage/Scroll"]
 custom_minimum_size = Vector2(148, 0)
@@ -130,6 +132,7 @@ clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("3")
 
 [node name="DetailBody" type="RichTextLabel" parent="BookRoot/RightPage/Scroll"]
 layout_mode = 2

@@ -3,10 +3,11 @@
   "sets": {
     "file": [
       {"s": "Noroi", "t": "Kabul kaydı, 1995. Ses ve Hafıza Kliniği, Denek 14: Noroi."},
-      {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık bir fotoğraf, bir defter."},
-      {"s": "Noroi", "t": "Ek işlem: göğüs, sol. Kabulde hafıza silindi; her ölümde izler aşınır."},
+      {"s": "Noroi", "t": "Eşyalar: cep saati, yırtık bir fotoğraf, bir defter."}
+    ],
+    "file_after": [
       {"s": "@shilda", "t": "Çiçek listede yok. Önceki döngülerde unutunca cebine seradan ben koydum."},
-      {"s": "Noroi", "t": "«Kendi isteğiyle» yazmışlar, altında benim imzam var. Köşede bir not: son hane sekiz."}
+      {"s": "Noroi", "t": "«Kendi isteğiyle» yazmışlar. Köşede bir not: son hane sekiz."}
     ],
     "coat": [
       {"s": "Noroi", "t": "Askıdaki paltonun iç cebinde saatimin kayışı var. Bir de fotoğrafın yırtık öbür yarısı."},

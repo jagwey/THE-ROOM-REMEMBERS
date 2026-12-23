@@ -16,6 +16,15 @@ const WALL_RETURN := 16
 const WOOD := Color(0.18, 0.123, 0.17)
 const IRON := Color(0.14, 0.12, 0.16)
 
+## Açılan kapı: `open` 0 → 1 olurken açıklık ortadan kenara gün ışığıyla dolar.
+const DAWN_SHADER := "shader_type canvas_item;
+uniform float open = 0.0;
+void fragment() {
+	float in_gap = step(abs(UV.x - 0.5), open * 0.5);
+	vec3 dawn = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.78, 0.62), UV.y);
+	COLOR.rgb = mix(COLOR.rgb, dawn, in_gap);
+}"
+
 static var _cache: Dictionary = {}
 
 
@@ -24,6 +33,15 @@ static func get_textures(grand: bool) -> Dictionary:
 	if not _cache.has(key):
 		_cache[key] = _build(GRAND if grand else STANDARD)
 	return _cache[key]
+
+
+static func dawn_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = DAWN_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("open", 0.0)
+	return m
 
 
 static func _hash(x: float, y: float) -> float:

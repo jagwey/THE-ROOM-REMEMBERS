@@ -88,7 +88,7 @@ func _ready() -> void:
 
 
 func get_interact_label() -> String:
-	return \"Shilda ile Konuş\"
+	return \"Çiçekler\" if GameState.has_story_flag(&\"game_completed\") else \"Shilda ile Konuş\"
 
 
 func get_glow_kind() -> StringName:
@@ -99,6 +99,9 @@ func on_interact(_by: Node) -> void:
 	if _busy:
 		return
 	var speaker := GameState.keeper_speaker_name()
+	if GameState.has_story_flag(&\"game_completed\"):
+		DialogueManager.say(\"Noroi\", \"Çiçekler hâlâ açık. Onları bırakan artık burada değil.\")
+		return
 	if PuzzleManager.is_solved(&\"core_bloom_order\"):
 		var together := bool(GameState.get_world_flag(&\"final_choice_together\", true))
 		DialogueManager.say(speaker, \"Yanındayım. Çekirdek kapısı açık.\" if together else \"Yolun açık. Kapı hemen ileride.\")

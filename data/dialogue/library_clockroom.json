@@ -3,7 +3,7 @@
   "sets": {
     "clock_1927": [
       {"s": "Noroi", "t": "Bu duvar saati 1927'de, 03:14'te durmuş. Akrebi üçte kalmış."},
-      {"s": "Noroi", "t": "Burada saat 03:14’te kalmış, cep saatimin akrebiyse altıda."},
+      {"s": "Noroi", "t": "Cep saatimin akrebi altıda duruyor. İkisi aynı anı göstermiyor."},
       {"s": "@shilda", "t": "O gece tesisin bütün saatleri aynı dakikada durdu. Kurmayı denedim, yürümediler."},
       {"s": "Noroi", "t": "Yanındaki saat başka bir yılı gösteriyor."},
       {"s": "@shilda", "t": "Ona da bak."}

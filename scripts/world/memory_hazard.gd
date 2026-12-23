@@ -18,6 +18,10 @@ extends Area2D
 @export var ring_spin: float = 0.55
 ## Doğuş / yeniden doğuşta bu kadar saniye temas öldürmez.
 @export var arm_grace: float = 0.0
+## > 0: zeminde bu genişlikte (px) parlayan kızıl çatlak çizilir; çarpışma alanı değişmez.
+@export var floor_strip: float = 0.0
+## Çatlağın düğüme göre zemin çizgisi.
+@export var floor_strip_y: float = -18.0
 
 var _armed: bool = false
 var _warned: bool = false
@@ -28,6 +32,7 @@ var _hits_this_life: int = 0
 ## Boşluğun baktığı açı. PI = sola (girişe) açık başlar.
 var _spin: float = PI
 var _ring_sprite: Sprite2D = null
+var _strip_t: float = 0.0
 
 
 func _ready() -> void:
@@ -45,6 +50,9 @@ func _ready() -> void:
 		s.texture = load("res://assets/props/halo.png")
 		s.modulate = Color(0.95, 0.28, 0.35, 0.8)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.visible = floor_strip <= 0.0
+	if floor_strip > 0.0:
+		z_index = 3 ## WalkableTerrain (2) üstünde
 	if ring_radius > 0.0:
 		if ring_hole <= 0.0:
 			ring_hole = ring_radius * 0.5
@@ -71,6 +79,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if floor_strip > 0.0 and visible:
+		_strip_t += delta
+		queue_redraw()
 	if not _armed:
 		var pk: Dictionary = GameState.player_progress_knowledge
 		var mystery_ok: bool = (
@@ -117,7 +128,26 @@ func _process(delta: float) -> void:
 				GameState.set_world_flag(&"awakening_trap_sprung", true)
 
 
+## Zemin çatlağı: 2 px adımlı kırık çizgi, sıcak çekirdek ve yukarı doğru sönen kızıl ışıma.
+func _draw_floor_strip() -> void:
+	var pulse := 0.8 + 0.2 * sin(_strip_t * 3.4)
+	var half := roundf(floor_strip * 0.5)
+	var x := -half
+	while x < half:
+		var edge := 1.0 - absf(x + 1.0) / half
+		var n := absf(sin(x * 1.7) + sin(x * 0.61 + 2.0)) * 0.5
+		var tall := roundf((2.0 + 9.0 * n) * (0.35 + 0.65 * edge) * pulse)
+		var deep := roundf(2.0 + 5.0 * edge * (1.0 - n * 0.5))
+		draw_rect(Rect2(x, floor_strip_y - tall - 5.0, 2, tall + 5.0), Color(0.86, 0.1, 0.18, 0.22 * pulse))
+		draw_rect(Rect2(x, floor_strip_y - tall, 2, tall), Color(0.88, 0.12, 0.2, 0.62 * pulse))
+		draw_rect(Rect2(x, floor_strip_y, 2, deep), Color(0.72, 0.06, 0.14, 0.95))
+		draw_rect(Rect2(x, floor_strip_y + roundf(n * 2.0) - 1.0, 2, 2), Color(1.0, 0.62, 0.56, pulse))
+		x += 2.0
+
+
 func _draw() -> void:
+	if floor_strip > 0.0:
+		_draw_floor_strip()
 	if ring_radius <= 0.0 or ring_hole >= ring_radius:
 		return
 	if _ring_sprite != null and _ring_sprite.texture != null:

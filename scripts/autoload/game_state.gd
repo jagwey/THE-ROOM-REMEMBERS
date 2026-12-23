@@ -10,7 +10,7 @@ signal world_flag_changed(flag: StringName, value: Variant)
 signal story_flag_changed(id: StringName, value: bool)
 
 const MAX_HEARTS := 3
-const DEFAULT_CHECKPOINT := Vector2(120, 280)
+const DEFAULT_CHECKPOINT := Vector2(120, 288)
 const SEAL_CODE := "725"
 ## S.'nin günlüğü: toplam sayfa sayısı (S.'nin Odası / zaman çizelgesi).
 const S_DIARY_TOTAL := 5
@@ -316,6 +316,7 @@ func get_world_flag(flag: StringName, default: Variant = false) -> Variant:
 
 
 func damage(amount: int = 1) -> void:
+	if TestMode.is_invulnerable(): return
 	## Ölüm akışında (ruh/yas/doğuş) hasar yok: yenilenen can geri düşmesin.
 	if DeathManager.is_dying or CurseManager.possessing:
 		return

@@ -16,6 +16,7 @@ var direction: float = 1.0
 var speed: float = 360.0
 var life: float = 0.45
 var ignore_gate: bool = false
+var visual_dy: float = 0.0 ## yalnız görsel kayma; çarpışma kutusu değişmez
 var _hit: Array = []
 var _spr: AnimatedSprite2D = null
 var _shattering: bool = false
@@ -69,6 +70,7 @@ func _ready() -> void:
 	_spr.sprite_frames = _get_frames()
 	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_spr.scale = Vector2.ONE
+	_spr.position.y = visual_dy
 	_spr.flip_h = direction < 0.0
 	_spr.play(&"fly")
 	add_child(_spr)
@@ -125,11 +127,18 @@ func _touch(n: Node) -> void:
 		return
 	_hit.append(t)
 	## Vurmadan önce bak: mühür açılınca çarpışma katmanı hemen sıfırlanıyor.
-	var solid := _is_solid(t)
+	var solid := _is_solid(t) or _is_closed_bond(t)
+	## Çarpışma sinyali içinde düşman ölürse kıvılcım alanı eklenemez; gövdeli olmayan hedefe kare sonunda vur.
 	if t.has_method("receive_soul_slash"):
-		t.receive_soul_slash(self)
+		if solid:
+			t.receive_soul_slash(self)
+		else:
+			t.receive_soul_slash.call_deferred(self)
 	elif t.has_method("receive_sword_hit"):
-		t.receive_sword_hit(self, direction, 1)
+		if solid:
+			t.receive_sword_hit(self, direction, 1)
+		else:
+			t.receive_sword_hit.call_deferred(self, direction, 1)
 	else:
 		return
 	if solid:
@@ -143,6 +152,11 @@ func _is_solid(t: Node) -> bool:
 	if not t is StaticBody2D or ((t as StaticBody2D).collision_layer & 1) == 0:
 		return false
 	return t.get("blocking") != false
+
+
+## Gövdesiz mühür bağı: her bağ ayrı kesim ister, dalga ilk kapalı bağda biter.
+func _is_closed_bond(t: Node) -> bool:
+	return t.is_in_group("soul_seal") and t.get("blocking") == false and not PuzzleManager.is_solved(t.get("puzzle_id"))
 
 
 func _spawn_hit_burst() -> void:

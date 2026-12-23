@@ -164,6 +164,19 @@ func _walk_push_dir() -> float:
 	return signf(ix)
 
 
+## Plakaya oturmuş taş yürürken sürüklenmez (yanından geçmek bulmacayı bozmasın). Plakanın ortasına
+## doğru omuz itişi serbesttir; ortadan öteye taşımak için Etkileş ya da kol gerekir.
+func _rests_on_plate(dir: float) -> bool:
+	for p in get_tree().get_nodes_in_group("pressure_plate"):
+		if not p.has_method("is_pressed") or not p.is_visible_in_tree() or not p.is_pressed() or not p.accept_stone:
+			continue
+		var to_center: float = p.global_position.x - global_position.x
+		if absf(to_center) <= 24.0 + half_width and absf(p.global_position.y - global_position.y) <= 32.0 \
+				and to_center * dir < 3.0:
+			return true
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	if UiGate.pauses_world_threats():
 		if _push_tween != null and _push_tween.is_running():
@@ -181,6 +194,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	var wd := _walk_push_dir()
+	if wd != 0.0 and _rests_on_plate(wd):
+		wd = 0.0
 	if wd != 0.0:
 		var player := get_tree().get_first_node_in_group("player")
 		var spd := 175.0 * WALK_PUSH_FACTOR

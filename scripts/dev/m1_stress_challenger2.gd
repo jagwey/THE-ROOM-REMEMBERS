@@ -379,9 +379,10 @@ func _run() -> void:
 		var respawn_pos: Vector2 = death._get_respawn_position()
 		var bounds: Rect2 = rm.get_room_bounds(room_id)
 
-		# Check 1: Is it Vector2(120, 280)?
-		if absf(respawn_pos.x - 120.0) < 1.0 and absf(respawn_pos.y - 280.0) < 1.0:
-			invalid_bed_rooms.append("%s (got exact 120, 280)" % String(room_id))
+		# Check 1: Is it the rebirth bed although the room has its own checkpoint elsewhere?
+		var own: Vector2 = rm._rooms[rid].get("checkpoint", Vector2.ZERO)
+		if respawn_pos.distance_to(death.REBIRTH_BED) < 1.0 and own.distance_to(death.REBIRTH_BED) >= 1.0:
+			invalid_bed_rooms.append("%s (got the awakening bed)" % String(room_id))
 		# Check 2: Is it within the room's bounds?
 		if bounds.size.x > 0.0 and bounds.size.y > 0.0:
 			if not bounds.grow(10.0).has_point(respawn_pos):

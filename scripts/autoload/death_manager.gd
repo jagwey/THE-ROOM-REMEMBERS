@@ -14,10 +14,10 @@ enum Phase { ALIVE, DYING, SOUL_RELEASE, SOUL_TRANSITION, RESPAWNING }
 const SOUL_COLOR := Color(0.88, 0.82, 1.0, 0.62)
 const SOUL_GLOW := Color(0.72, 0.55, 1.0, 0.38)
 ## Normal ölümde Noroi bulunduğu aktif odanın güvenli checkpoint/spawn noktasında doğar;
-## yalnızca Uyanış odasındayken (Oda 01) rebirth_bed (120, 280) noktasında doğar.
+## yalnızca Uyanış odasındayken (Oda 01) rebirth_bed (120, 288) noktasında doğar.
 const REBIRTH_ROOM := &"awakening"
 const REBIRTH_SPAWN := &"rebirth_bed"
-const REBIRTH_BED := Vector2(120, 280)
+const REBIRTH_BED := Vector2(120, 288)
 
 const LOOP_HELPER_DEATHS := 3
 const MOURNING_READ_CPS := 13.0
@@ -142,6 +142,7 @@ func phase_name() -> String:
 
 
 func request_death(reason: StringName = &"unknown", full_reset: bool = false) -> void:
+	if TestMode.absorbs_death(reason): return
 	## Fizik geri çağrısından (body_entered) gelen ölüm, fizik flush'ı bitince işlensin (M-P1-08).
 	## Tek sefer ertelenir: ertelenen çağrı da fizik karesi içinde flush edilir, yeniden ertelemek
 	## sonsuz döngü (mesaj kuyruğu taşması) olurdu.
@@ -624,8 +625,8 @@ func _respawn(gen: int) -> void:
 	DialogueManager.clear()
 	## İlk ölüm tepkisi — ilk ölümde tam, sonra sessiz (hızlı döngü).
 	if cinematic:
-		DialogueManager.say("Noroi", "Öldüm… ama geri geldim.")
-		DialogueManager.say("Noroi", "Bedenim hâlâ orada duruyor.")
+		DialogueManager.say("Noroi", "Az önce oradaydım… hâlâ nefes alıyorum.")
+		DialogueManager.say("Noroi", "Ve yerdeki… benim.")
 		if _fast_mode():
 			await get_tree().create_timer(0.05).timeout
 			if gen != _gen:

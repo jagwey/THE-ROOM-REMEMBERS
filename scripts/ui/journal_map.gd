@@ -200,7 +200,7 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	var shard2 := bool(flags.get("seal_shard_2", false))
 	var hs := 13
 	var diary_count := GameState.get_s_diary_count()
-	var row1_text := "Mühür %d/2 · Keşif %d/%d" % [int(shard1) + int(shard2), visited_count, total_rooms]
+	var row1_text := "Parça %d/2 · Keşif %d/%d" % [int(shard1) + int(shard2), visited_count, total_rooms]
 	var row2_text := "S.'nin Günlüğü %d/%d" % [diary_count, GameState.S_DIARY_TOTAL]
 	var s1 := hs
 	while s1 > 10 and 40.0 + _text_w(row1_text, s1) > lw:

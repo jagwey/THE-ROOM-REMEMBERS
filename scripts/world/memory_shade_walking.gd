@@ -3,6 +3,9 @@ extends CharacterBody2D
 ## Oyuncuya doğru yavaşça ilerler, kılıç darbelerinde geri savrulur (knockback).
 ## 3 vuruşluk kombo bitiricisinde (combo == 2) veya canı bitince ölür ve berraklık kıvılcımı (clarity spark) düşürür.
 
+## Gece zemininde seçilsin diye açık kızıl-leylak.
+const SHADE_TINT := Color(0.86, 0.42, 0.62, 0.92)
+
 const SPEED := 45.0
 const GRAVITY := 900.0
 const AGGRO_RADIUS := 260.0
@@ -35,10 +38,10 @@ func _ready() -> void:
 			sprite.sprite_frames = frames
 		sprite.offset = Vector2(0, -44)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.modulate = Color(0.28, 0.12, 0.22, 0.85)
+		sprite.modulate = SHADE_TINT
 		add_child(sprite)
 	else:
-		sprite.modulate = Color(0.28, 0.12, 0.22, 0.85)
+		sprite.modulate = SHADE_TINT
 
 	if col_shape == null:
 		col_shape = CollisionShape2D.new()
@@ -104,6 +107,18 @@ func _physics_process(delta: float) -> void:
 		if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 			velocity.x = 0.0
 	move_and_slide()
+	_match_stride()
+
+
+## Koşu karesi hızı gerçek yürüyüşe uyar; ayaklar yerde kaymaz (kare başına 11,2 px).
+func _match_stride() -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	if sprite.animation != &"run":
+		sprite.speed_scale = 1.0
+		return
+	var fps := maxf(sprite.sprite_frames.get_animation_speed(&"run"), 1.0)
+	sprite.speed_scale = clampf(absf(velocity.x) / (11.2 * fps), 0.0, 2.0)
 
 
 ## Çekirdek savunması: oyuncuya değil kristale yürür; kristale değince savunma can düşürür, gölge söner.
@@ -136,7 +151,7 @@ func receive_sword_hit(attacker: Node, dir: float, combo: int) -> void:
 	if sprite:
 		if sprite.sprite_frames and sprite.sprite_frames.has_animation("hurt"):
 			sprite.play("hurt")
-		var orig := Color(0.28, 0.12, 0.22, 0.85)
+		var orig := SHADE_TINT
 		sprite.modulate = Color(0.9, 0.3, 0.3, 1.0)
 		var tw := create_tween()
 		tw.tween_property(sprite, "modulate", orig, 0.2)

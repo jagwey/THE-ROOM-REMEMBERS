@@ -5,6 +5,8 @@ extends ScrollContainer
 ## basılı buton uzak bir sahte bırakmayla iptal edilir → kaydırırken ayar değişmez.
 const _DRAG_THRESHOLD := 6.0
 var _drag_active: bool = false
+## Listeyi tutan parmak (fare = -1); ikinci parmak kaydırmayı bozmaz.
+var _drag_index: int = -1
 var _drag_scrolling: bool = false
 var _drag_moved: float = 0.0
 var _drag_cancelling: bool = false
@@ -27,11 +29,15 @@ func _input(event: InputEvent) -> void:
 		if drag and _drag_scrolling:
 			get_viewport().set_input_as_handled()
 		return
+	var index: int = event.get("index") if (event is InputEventScreenTouch or event is InputEventScreenDrag) else -1
+	if _drag_active and index != _drag_index:
+		return
 	var local := make_input_local(event)
 	if press:
 		if event.is_pressed():
 			var scrollbar := get_v_scroll_bar()
 			_drag_active = scrollbar.max_value > scrollbar.page and Rect2(Vector2.ZERO, size).has_point(local.get("position"))
+			_drag_index = index
 			_drag_scrolling = false
 			_drag_moved = 0.0
 		else:

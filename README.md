@@ -71,7 +71,7 @@ Kendini zamandan kopmuş, dışarıya açılan hiçbir kapısı olmayan boşlukt
         <li><strong>Çevik Savaş:</strong> 3'lü kılıç kombosu, gölge izli atılma (<em>dash</em>) ve yolculuk boyunca uyanan özel ruh yetenekleri.</li>
         <li><strong>Parçalanmış Ruhlar:</strong> Karanlık odalarda dolaşan tehditlerle yüzleş, düşen ruh kıvılcımlarını yakala.</li>
         <li><strong>Canlı Günlük &amp; Hızlı Seyahat:</strong> Bulduğun her notu, haritayı ve gizli yan odaları tek kitapta takip et; keşfettiğin odalara anında dön.</li>
-        <li><strong>Ara Sahneler:</strong> Yolculuğun dönüm noktaları, oyunun gotik dünyasına uygun çizim animasyonlarla anlatılır.</li>
+        <li><strong>Ara Sahneler:</strong> Yolculuğun dönüm noktaları, oyunun gotik dünyasına uygun hareketli çizimlerle anlatılır; satırlar sen dokundukça ilerler, izlediklerini kitaptan yeniden açabilirsin.</li>
       </ul>
     </td>
   </tr>

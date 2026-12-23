@@ -14,7 +14,7 @@ const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
 @export var platforms: PackedVector3Array = PackedVector3Array()
 ## Zemindeki boşluklar: Vector2(x_start, x_end) — düşen ölür (hazard).
 @export var floor_gaps: PackedVector2Array = PackedVector2Array()
-## Her öğe: {"x": float, "y"?, "to": String, "spawn"?, "req"?, "msg"?, "title"?, "mark"?, "label_dy"?, "wall_recessed"?}
+## Her öğe: {"x": float, "y"?, "to": String, "spawn"?, "req"?, "msg"?, "title"?, "mark"?, "label_dy"?, "wall_recessed"?, "missed_relic"?, "missed_line"?}
 @export var doors: Array = []
 @export var dark: bool = false
 @export var dark_color: Color = Color(0.16, 0.13, 0.2, 1.0)
@@ -302,6 +302,9 @@ func _build_spawns_and_doors() -> void:
 			door.set("door_title", String(d.get("title")))
 		if d.has("label_dy"):
 			door.set("label_dy", float(d.get("label_dy")))
+		if String(d.get("missed_relic", "")) != "":
+			door.set("missed_relic", String(d.get("missed_relic")))
+			door.set("missed_line", String(d.get("missed_line", "")))
 		door.set("wall_recessed", bool(d.get("wall_recessed", false)))
 		var cs := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()

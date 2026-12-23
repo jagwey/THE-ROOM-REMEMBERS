@@ -157,10 +157,10 @@ func _run_tier_1_feature_coverage() -> void:
 	if door_found:
 		var d_back: Sprite2D = door_found.get_node_or_null("DoorBack")
 		var d_frame: Sprite2D = door_found.get_node_or_null("DoorFrame")
-		var z_back_ok: bool = d_back != null and d_back.z_index >= 1 and d_back.z_index <= 5
-		var z_frame_ok: bool = d_frame != null and d_frame.z_index >= 1
+		var z_back_ok: bool = d_back != null and d_back.z_index == 0
+		var z_frame_ok: bool = d_frame != null and d_frame.z_index == 0
 		if not z_back_ok or not z_frame_ok:
-			record_check(1, 2, "Gothic door visuals layering", false, "DoorBack z_index=%s Frame z_index=%s (expected >= 1 above parallax)" % [str(d_back.z_index if d_back else "null"), str(d_frame.z_index if d_frame else "null")], false, "M1")
+			record_check(1, 2, "Gothic door visuals layering", false, "DoorBack z_index=%s Frame z_index=%s (expected 0, behind the player)" % [str(d_back.z_index if d_back else "null"), str(d_frame.z_index if d_frame else "null")], false, "M1")
 		else:
 			record_check(1, 2, "Gothic door visuals layering", true, "DoorBack z=%d Frame z=%d" % [d_back.z_index, d_frame.z_index], false, "M1")
 	else:
@@ -382,7 +382,7 @@ func _run_tier_1_feature_coverage() -> void:
 	var door_audit_text: String = _read_file_text("res://scripts/dev/door_audit.gd")
 	var release_audit_text: String = _read_file_text("res://scripts/dev/release_audit.gd")
 	var controls_audit_text: String = _read_file_text("res://scripts/dev/controls_audit.gd")
-	var door_audit_updated: bool = door_audit_text.contains("z_index >= 1")
+	var door_audit_updated: bool = door_audit_text.contains("z_index == 0")
 	var release_audit_updated: bool = release_audit_text.contains("weight_stone") or release_audit_text.contains("layer 8")
 	var controls_audit_updated: bool = controls_audit_text.contains("corpse") and controls_audit_text.contains("push")
 	record_check(1, 29, "Dev audit updates", door_audit_updated and release_audit_updated and controls_audit_updated, "door_audit updated=%s release_audit updated=%s controls_audit updated=%s" % [door_audit_updated, release_audit_updated, controls_audit_updated], false, "M4")

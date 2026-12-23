@@ -27,10 +27,25 @@ var _entries: Array = []
 var _selected_index: int = -1
 var _list_offset: int = 0
 var _hint_next_btn: Button
+var _replay_btn: Button
+var _replaying_cutscene: bool = false
 var _hint_override_by_room: Dictionary = {}
+
+## İzlenen ara sahnelerin günlükteki sırası (yalnız oyuncunun gerçekten izledikleri listelenir).
+const CUTSCENE_CATALOG: Array = [
+	["cs01_awakening_rift", "Uyanış Yarığı"],
+	["cs02_shilda_garden", "Shilda'nın Bahçesi"],
+	["cs03_subject_14", "Denek 14"],
+	["cs04_night_1927", "1927 Gecesi"],
+	["cs05_memory_book", "Unutulanların Kitabı"],
+	["fin02b_shard_pull", "Parçanın Çekilişi"],
+	["cs06_new_horizon", "Yeni Ufuk"],
+	["cs06_new_horizon_apart", "Yeni Ufuk · Tek Başına"],
+]
 
 ## Ceset dönüşümü iz türlerinin Türkçe adları; bilinmeyen tür "İz".
 const TRACE_KIND_TR := {"flower": "Çiçek İzi", "silhouette": "Silüet İzi", "stain": "Leke İzi"}
+const BOOK_SIZE := Vector2(552, 312)
 const INK := Palette.DARK_RED
 const INK_SOFT := Palette.STONE
 
@@ -81,12 +96,22 @@ func _ready() -> void:
 	_hint_next_btn.pressed.connect(_on_reveal_next_hint)
 	_hint_next_btn.hide()
 	right_page.add_child(_hint_next_btn)
+	_replay_btn = Button.new()
+	_replay_btn.name = "ReplayCutsceneBtn"
+	_replay_btn.text = "Tekrar İzle"
+	_replay_btn.custom_minimum_size = Vector2(0, 28.0)
+	_replay_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	GothicModalPanel.style_button(_replay_btn, UiTheme.HINT)
+	_replay_btn.pressed.connect(_on_replay_cutscene)
+	_replay_btn.hide()
+	right_page.add_child(_replay_btn)
 	tab_gunluk.pressed.connect(func(): _show_section("gunluk"))
 	tab_notlar.pressed.connect(func(): _show_section("gunluk"))
 	tab_izler.pressed.connect(func(): _show_section("gunluk"))
 	tab_harita.pressed.connect(func(): _show_section("harita"))
 	tab_menu.pressed.connect(show_menu_page)
 	btn_close.pressed.connect(close_journal)
+	get_viewport().size_changed.connect(_fit_book)
 	map_view.travel_requested.connect(_on_travel_requested)
 	EchoManager.journal_updated.connect(func(): if visible and not is_menu_page(): _show_section(_section))
 	set_process_unhandled_input(true)
@@ -138,12 +163,17 @@ func open_journal() -> void:
 		_open_page(_reading_section)
 
 
+func _fit_book() -> void:
+	MobileInputManager.fit_to_safe($BookRoot, BOOK_SIZE, $BookRoot.get_viewport_rect())
+
+
 func _open_page(section: String) -> void:
 	GameState.player_progress_knowledge["journal_unlocked"] = true
 	if not visible:
 		show()
 		if is_instance_valid(AudioManager):
 			AudioManager.play_sfx(&"ui_open", -6.0)
+		_fit_book()
 		UiTheme.animate_open($BookRoot)
 	UiGate.set_journal(true)
 	_show_section(section)
@@ -202,7 +232,7 @@ func _show_section(section: String) -> void:
 		map_view.refresh()
 		return
 	list_title.text = "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Günlük"
-	list_title.add_theme_font_size_override("font_size", UiTheme.SPEAKER)
+	list_title.add_theme_font_size_override("font_size", UiTheme.SPEAKER if list_title.text.length() < 12 else UiTheme.HINT + 2)
 	_entries = _build_unified_entries()
 	_rebuild_list()
 	scroll.size_flags_vertical = Control.SIZE_FILL if _entries.is_empty() else Control.SIZE_EXPAND_FILL
@@ -211,6 +241,8 @@ func _show_section(section: String) -> void:
 		detail_body.text = ""
 		if _hint_next_btn:
 			_hint_next_btn.hide()
+		if _replay_btn:
+			_replay_btn.hide()
 		empty_label.visible = true
 		empty_label.text = "Sayfa boş.\nHenüz bir kayıt yok."
 		return
@@ -240,6 +272,7 @@ func _build_unified_entries() -> Array:
 					continue
 				seen_ids[eid] = true
 			out.append(n)
+	_append_cutscene_replays(out)
 	_append_world_traces(out)
 	return out
 
@@ -288,6 +321,25 @@ func _build_room_hint_entry() -> Dictionary:
 			"tier": 3,
 			"has_puzzle": false,
 		}
+	if not PuzzleManager.is_journal_hint_fully_unlocked():
+		if PuzzleManager.is_emergency_hint_unlocked(pid):
+			var etier := mini(2, maxi(1, GameSettings.max_hint_tier()))
+			return {
+				"kind": "room_hint",
+				"title": "Bu Oda · İpucu",
+				"body": "[b]Acil İpucu[/b]\n%s\n\nTam ipucu kademeleri Arşiv'deki Unutulanların Kitabı alındığında açılır." % _hint_text_for_tier(pid, etier),
+				"tier": etier,
+				"has_puzzle": false,
+				"emergency": true,
+			}
+		return {
+			"kind": "room_hint",
+			"title": "Bu Oda · İpucu",
+			"body": "[b]Henüz Kilitli[/b]\nGünlüğün sayfaları bu odayı hatırlamıyor.\nİpuçları Arşiv'deki Unutulanların Kitabı alındığında açılır; aynı odada 3 kez takılırsan acil bir ipucu belirir.",
+			"tier": 0,
+			"has_puzzle": false,
+			"locked": true,
+		}
 	var tier := 1
 	if PuzzleManager.has_method("get_hint_tier_for_room"):
 		tier = clampi(int(PuzzleManager.call("get_hint_tier_for_room", room_id)), 1, 3)
@@ -313,7 +365,26 @@ func _build_room_hint_entry() -> Dictionary:
 	}
 
 
+## Çift dokunuş iki kademeyi birden açmasın; tam çözüm ikinci bir onay ister.
+const HINT_TAP_GAP_MS := 500
+const HINT_CONFIRM_MS := 4000
+var _hint_last_ms: int = -HINT_TAP_GAP_MS
+var _hint_confirm_ms: int = -HINT_CONFIRM_MS
+
+
 func _on_reveal_next_hint() -> void:
+	if not PuzzleManager.is_journal_hint_fully_unlocked():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _hint_last_ms < HINT_TAP_GAP_MS:
+		return
+	_hint_last_ms = now
+	if PuzzleManager.get_hint_tier_for_room(RoomManager.get_active_room_id()) == 2 and now - _hint_confirm_ms > HINT_CONFIRM_MS:
+		_hint_confirm_ms = now
+		AudioManager.play_sfx(&"ui_click", -6.0)
+		_hint_next_btn.text = "Emin misin? Çözümü göster"
+		return
+	_hint_confirm_ms = -HINT_CONFIRM_MS
 	AudioManager.play_sfx(&"ui_click", -6.0)
 	var room_id := RoomManager.get_active_room_id()
 	var room_key := String(room_id)
@@ -396,7 +467,10 @@ func _rebuild_list() -> void:
 		if not (n is Dictionary):
 			continue
 		var b := Button.new()
-		b.text = String(n.get("title", "Kayıt"))
+		var lbl := String(n.get("title", "Kayıt"))
+		if not GameState.is_shilda_named():
+			lbl = _mask_shilda_name(lbl)
+		b.text = lbl
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.clip_text = false
@@ -422,7 +496,7 @@ static func _is_sentence_start(text: String, pos: int) -> bool:
 			if open_i >= 0:
 				i = open_i - 1
 				continue
-		return ch == "\n" or ch == "." or ch == "!" or ch == "?" or ch == ":" or ch == "—"
+		return ch == "\n" or ch == "." or ch == "!" or ch == "?" or ch == ":" or ch == "—" or ch == "·"
 	return true
 
 
@@ -492,6 +566,63 @@ func _on_entry_selected(index: int) -> void:
 			else:
 				_hint_next_btn.text = "Çözüm Açıldı (3/3)"
 				_hint_next_btn.disabled = true
+
+
+	if _replay_btn != null:
+		var is_replay := String(n.get("kind", "")) == "cutscene_replay" and String(n.get("cutscene_id", "")) != ""
+		_replay_btn.visible = is_replay
+		_replay_btn.disabled = false
+
+
+func _has_watched_cutscene(cutscene_id: String) -> bool:
+	if cutscene_id == "fin02b_shard_pull":
+		return GameState.has_story_flag(&"game_completed") \
+			or CinematicOverlay.has_seen(get_tree(), "cs06_new_horizon") \
+			or CinematicOverlay.has_seen(get_tree(), "cs06_new_horizon_apart")
+	return CinematicOverlay.has_seen(get_tree(), cutscene_id)
+
+
+func _append_cutscene_replays(notes: Array) -> void:
+	for item in CUTSCENE_CATALOG:
+		var cid: String = item[0]
+		if not _has_watched_cutscene(cid):
+			continue
+		var title: String = item[1]
+		var lines := PackedStringArray()
+		for shot in CinematicOverlay.Shots.shots(cid):
+			for line in (shot as Dictionary).get("lines", []):
+				var s := String(line).strip_edges()
+				if s != "":
+					lines.append(s)
+		notes.append({
+			"kind": "cutscene_replay",
+			"cutscene_id": cid,
+			"title": "Ara Sahne · %s" % title,
+			"body": "[b]%s[/b]\n\n%s" % [title, "\n".join(lines)],
+		})
+
+
+func _on_replay_cutscene() -> void:
+	if _replaying_cutscene or _selected_index < 0 or _selected_index >= _entries.size():
+		return
+	var n: Variant = _entries[_selected_index]
+	if not (n is Dictionary) or String(n.get("kind", "")) != "cutscene_replay":
+		return
+	var cid := String(n.get("cutscene_id", ""))
+	if cid == "" or DeathManager.is_dying or CurseManager.possessing or CinematicOverlay.is_playing():
+		return
+	AudioManager.play_sfx(&"ui_click", -6.0)
+	_replaying_cutscene = true
+	var saved_index := _selected_index
+	close_journal()
+	await CinematicOverlay.play_replay(get_tree(), cid)
+	_replaying_cutscene = false
+	if not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
+		return
+	if can_open_in_layer(UiGate.current_layer()):
+		open_journal()
+		if saved_index >= 0 and saved_index < _entries.size():
+			_on_entry_selected(saved_index)
 
 
 func _tab_base_text(id: String) -> String:

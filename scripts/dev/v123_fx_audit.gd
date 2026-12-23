@@ -439,7 +439,7 @@ func _check_wave_lifecycle() -> void:
 			saw_hit = true
 		await process_frame
 	check(saw_hit and not is_instance_valid(w), "wave without a target: life ends -> hit clip -> queue_free", Time.get_ticks_msec() - t0)
-	## Engel olmayan iki damar + bir kapali muhur: damarlar kesilir, dalga kapali muhurde durur.
+	## Engel olmayan iki damar + bir kapali muhur: her dalga ilk kapali bagda biter, kesilmis bagdan gecer.
 	var SEAL := load("res://scripts/world/soul_seal.gd")
 	var seals: Array = []
 	for i in 3:
@@ -450,6 +450,16 @@ func _check_wave_lifecycle() -> void:
 		room.add_child(sl)
 		sl.global_position = Vector2(330 + i * 36, 110)
 		seals.append(sl)
+	var pm := root.get_node("PuzzleManager")
+	var one_each := true
+	for i in 2:
+		w = _make_wave(room, Vector2(300, 60))
+		t0 = Time.get_ticks_msec()
+		while is_instance_valid(w) and Time.get_ticks_msec() - t0 < 1200:
+			await process_frame
+		for j in 3:
+			one_each = one_each and pm.is_solved(StringName("fx_audit_seal_%d" % j)) == (j <= i)
+	check(one_each, "each wave cuts only the first closed bond")
 	w = _make_wave(room, Vector2(300, 60))
 	var frames_seen: Array = []
 	var stop_x := 0.0
@@ -464,9 +474,8 @@ func _check_wave_lifecycle() -> void:
 		if sig.is_visible_in_tree() and (frames_seen.is_empty() or frames_seen[-1] != sig.frame):
 			frames_seen.append(sig.frame)
 		await process_frame
-	var pm := root.get_node("PuzzleManager")
 	check(pm.is_solved(&"fx_audit_seal_0") and pm.is_solved(&"fx_audit_seal_1") and pm.is_solved(&"fx_audit_seal_2"),
-		"one wave cuts two non-blocking veins and the blocking seal behind them")
+		"third wave passes two cut bonds and cuts the blocking seal behind them")
 	check(not is_instance_valid(w) and stop_x < 410.0, "wave stops at the blocking seal", stop_x)
 	check(burst_seen and room.find_child("WaveHitBurst*", false, false) == null, "pass-through hit burst shown and freed")
 	check(frames_seen == [0, 1, 2, 3], "soul_seal break order f0 f1 f2 f3", frames_seen)

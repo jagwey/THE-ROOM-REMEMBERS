@@ -178,7 +178,7 @@ func _check_canon_final() -> void:
 		code_lines.append(line)
 	var src := "\n".join(code_lines)
 	check(src.contains("Çekirdek kıymığı"), "canon final: X Çekirdek kıymığı line present")
-	check(src.contains("göğsündeki kıymık gitti") and src.contains("O zaman onları bulacağız. Birlikte."), "canon final: together closing present")
+	check(src.contains("Bir daha ölürsen geri döner misin, bilmiyorum.") and src.contains("O zaman onları bulacağız. Birlikte."), "canon final: together closing present")
 	check(src.contains("Göğsümdeki sıcaklık gitti") and src.contains("Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."), "canon final: apart closing present")
 	var watched_count := RegEx.create_from_string(r"(?i)bırakmadım,\s*izledim").search_all(src).size()
 	check(watched_count == 1, "canon final: 'bırakmadım, izledim' appears exactly once", watched_count)
@@ -187,6 +187,8 @@ func _check_canon_final() -> void:
 	check(src.contains("Bağ koptu… ellerim ısınıyor, kalbim atıyor.") and src.contains("Yeniden insanım, Noroi."), "canon final: unmistakable human-form reaction")
 	check(src.contains("Kitaba bakmama gerek yok."), "canon final: Unutulanların Kitabı payoff line")
 	check(src.contains("CinematicOverlay.play_clip(_tree, \"fin02b_shard_pull\""), "canon final: fin02b_shard_pull cinematic hook")
-	for ext in ["ogv", "png"]:
-		check(ResourceLoader.exists("res://assets/cinematics/fin02b_shard_pull." + ext), "fin02b_shard_pull." + ext + " present")
+	var shard_shots: Array = CinematicOverlay.Shots.shots("fin02b_shard_pull")
+	check(shard_shots.size() >= 3, "fin02b_shard_pull has its shots", shard_shots.size())
+	for i in shard_shots.size():
+		check(ResourceLoader.exists(CinematicOverlay.Shots.picture_path("fin02b_shard_pull", i)), "fin02b_shard_pull picture %d present" % (i + 1))
 	check(src.contains("_escape_through_gate") and src.contains("cs06_new_horizon") and src.contains("cs06_new_horizon_apart"), "canon final: escape_through_gate + cs06_new_horizon hooks")

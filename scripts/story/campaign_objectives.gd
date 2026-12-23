@@ -11,7 +11,7 @@ const FALLBACK := "Çevredeki kayıtları incele, sağdaki geçitten ilerle."
 ## objective_for_room içinde çözülür; buradaki metin onların varsayılan dalıdır.
 const _BY_ROOM: Dictionary = {
 	"awakening": "Sağdaki kapı kilitli. Yerdeki plakaya bir ağırlık bul.",
-	"awakening_s_room": "Duvardaki izlere bak; raftaki S.'nin defterini aç.",
+	"awakening_s_room": "Duvardaki notlara bak; S.'nin defterini aç.",
 	"awakening_balcony": "Balkon ortadan çökmüş. Karşıya geçecek bir köprü kur.",
 	"awakening_passage": "Yarıktaki sesi dinle; halkalar belli bir sıra istiyor.",
 	"awakening_vigil": "Silüetle konuş, ardından sağdaki geçitten ilerle.",
@@ -57,6 +57,12 @@ static func get_objective(room_id: String) -> String:
 
 
 ## Yalnız hedef metni (oda adı öneki yok — oda adı HUD başlığında).
+const VIGIL_AFTER_TALK := "Silüet konuştu. Gölgelerden biri yolu gösteriyor, izini sür."
+const FINISHED := "Hikâye bitti. Odalarda dilediğin gibi dolaş."
+const ROOM_DONE := "Bu odadaki iş bitti. Açılan geçitten ilerle."
+const REVERSE_DONE := "Bu odadaki iş bitti. Yönler hâlâ ters, geçide öyle yürü."
+
+
 static func objective_for_room(room_id: String) -> String:
 	match room_id:
 		"awakening":
@@ -66,6 +72,10 @@ static func objective_for_room(room_id: String) -> String:
 				return ""
 			if int(GameState.player_progress_knowledge.get("deaths", 0)) >= 1:
 				return AWAKENING_AFTER_DEATH
+		"awakening_vigil":
+			if bool(GameState.player_progress_knowledge.get("vigil_talk_done", false)) \
+					and not PuzzleManager.is_solved(&"awakening_vigil_trace"):
+				return VIGIL_AFTER_TALK
 		"awakening_s_room":
 			if GameState.has_story_flag(&"game_completed"):
 				return S_ROOM_COMPLETED
@@ -77,7 +87,13 @@ static func objective_for_room(room_id: String) -> String:
 					_refresh_when_souls_settle()
 					return CORE_SOULS_FLOWING
 				return CORE_LAST_TOUCH
+	if room_id not in ["awakening", "awakening_s_room", "core"] and PuzzleManager.ROOM_PUZZLES.has(room_id) \
+			and PuzzleManager._active_unsolved_puzzle_for_room(StringName(room_id)) == &"":
+		return REVERSE_DONE if room_id == "mirrors_reverse" else ROOM_DONE
 	var raw := String(_BY_ROOM.get(room_id, FALLBACK))
+	## Final bitti: Shilda artık odalarda değil, onunla konuşmaya yollama.
+	if raw.contains("Shilda") and GameState.has_story_flag(&"game_completed"):
+		return FINISHED
 	## Güvenlik: isim öğrenilmeden HUD'da Shilda adı görünmez ("Gölge" değil, silüet).
 	if not GameState.is_shilda_named() and raw.contains("Shilda"):
 		raw = raw.replace("Shilda ile", "silüetle").replace("Shilda", "silüet")
@@ -89,7 +105,7 @@ static func all_objective_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for k in _BY_ROOM:
 		out.append(String(_BY_ROOM[k]))
-	out.append_array([AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_SOULS_FLOWING, CORE_LAST_TOUCH, CORE_COMPLETED])
+	out.append_array([ROOM_DONE, REVERSE_DONE, VIGIL_AFTER_TALK, AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_SOULS_FLOWING, CORE_LAST_TOUCH, CORE_COMPLETED, FINISHED])
 	return out
 
 

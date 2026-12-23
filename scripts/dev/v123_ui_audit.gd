@@ -106,7 +106,7 @@ func _audit_dash(gs: Node) -> void:
 	gs.player_progress_knowledge["ability_shadow_dash"] = true
 	_hud.refresh_touch_controls()
 	var caption := _hud.btn_dash.get_node("DashCaption") as Label
-	_check(_hud.btn_dash.is_visible_in_tree() and _hud.btn_dash.modulate != before and caption.text == "Gölge Atılışı",
+	_check(_hud.btn_dash.is_visible_in_tree() and _hud.btn_dash.modulate != before and caption.text == "Gölge Atılması",
 		"M1 shadow upgrade stands out")
 
 

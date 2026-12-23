@@ -141,14 +141,14 @@ func _run_audit() -> void:
 				check(seal != null, "%s has DoorSeal" % d_label)
 				check(label != null, "%s has DoorLabel" % d_label)
 				
-				# 3. Z-Index of components (wall_recessed doors intentionally render at z=0 behind player)
+				# 3. Z-Index of components (every door renders at z=0: behind the player, above the parallax by tree order)
 				var recessed: bool = bool(door.get("wall_recessed"))
-				var min_z: int = 0 if recessed else 1
+				var min_z: int = 0
 				if back:
 					var back_eff_z := _get_effective_z(back)
 					check(back.z_index >= min_z, "%s DoorBack local z_index >= %d" % [d_label, min_z], "actual: %d" % back.z_index)
 					check(back_eff_z >= min_z, "%s DoorBack effective z_index >= %d" % [d_label, min_z], "actual: %d" % back_eff_z)
-					check(back_eff_z >= max_bg_z if recessed else back_eff_z > max_bg_z, "%s DoorBack above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, back_eff_z, max_bg_z, str(recessed)])
+					check(back_eff_z >= max_bg_z, "%s DoorBack above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, back_eff_z, max_bg_z, str(recessed)])
 				
 				if inner_light:
 					var light_eff_z := _get_effective_z(inner_light)
@@ -159,7 +159,7 @@ func _run_audit() -> void:
 					var frame_eff_z := _get_effective_z(frame)
 					check(frame.z_index >= min_z, "%s DoorFrame local z_index >= %d" % [d_label, min_z], "actual: %d" % frame.z_index)
 					check(frame_eff_z >= min_z, "%s DoorFrame effective z_index >= %d" % [d_label, min_z], "actual: %d" % frame_eff_z)
-					check(frame_eff_z >= max_bg_z if recessed else frame_eff_z > max_bg_z, "%s DoorFrame above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, frame_eff_z, max_bg_z, str(recessed)])
+					check(frame_eff_z >= max_bg_z, "%s DoorFrame above parallax bg (eff_z=%d, bg_z=%d, recessed=%s)" % [d_label, frame_eff_z, max_bg_z, str(recessed)])
 				
 				if seal:
 					var seal_eff_z := _get_effective_z(seal)

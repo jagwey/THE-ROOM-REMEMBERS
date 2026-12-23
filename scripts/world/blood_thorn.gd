@@ -6,6 +6,9 @@ extends Area2D
 @export var puzzle_hint: StringName = &"awakening_corpse_plate"
 ## Odaya özgü satırlar (boşsa Uyanış plakası metni).
 @export var body_line: String = "Dokunursam ölürüm ama beden plakanın üstünde kalır."
+## Bayrak açıldıysa (kapı zaten açık) body_line yerine söylenir.
+@export var done_flag: StringName = &""
+@export var done_line: String = "Kapı zaten açık. Burada ölmem gerekmiyor."
 @export var solved_line: String = "Kristal sustu. Beden plakayı tutuyor."
 
 ## >= 0 ise ölüm anında beden bu y'de (zemin üstü) kalır; boşluğun üstüne köprü için.
@@ -42,6 +45,8 @@ var _plank: StaticBody2D
 
 func _ready() -> void:
 	add_to_group("blood_thorn")
+	if not DeathManager.rebirth_completed.is_connected(_disarm):
+		DeathManager.rebirth_completed.connect(_disarm)
 	collision_layer = 8
 	collision_mask = 0
 	monitoring = false
@@ -98,7 +103,8 @@ func _update_plank() -> void:
 	if _plank == null:
 		return
 	var on := _bridge_exists()
-	_plank.visible = on
+	## Beden ölüm sahnesi sürerken köprüye dönüşmüş görünmez; çarpışma hemen kurulur.
+	_plank.visible = on and not DeathManager.is_dying
 	var cs := _plank.get_child(0) as CollisionShape2D
 	if cs:
 		cs.set_deferred("disabled", not on)
@@ -142,9 +148,9 @@ func _draw_marker() -> void:
 			x += 9.0 * dir
 
 
-## Oyuncuyu yakalayan vuruş sürüyor mu (fırlayıştan yeniden doğuşa kadar)?
+## Oyuncuyu yakalayan vuruş sürüyor mu (yalnız ölüm yürüyüşü sırasında)?
 func is_striking() -> bool:
-	return _strike_on and (_dying_walk or DeathManager.is_dying)
+	return _strike_on and _dying_walk
 
 
 func _begin_strike(player: Node2D) -> void:
@@ -190,40 +196,13 @@ func _spawn_blood(at: Vector2) -> void:
 	get_tree().create_timer(0.9).timeout.connect(p.queue_free)
 
 
-## Kurulu dikende kısa uçlar; vuruşta dikenden kurbana uzanan kanlı kök ve ayağının altından çıkan sivri uçlar.
+## Takip eden kırmızı çizgi ve çıkan üçgen dikenler kaldırıldı; Strike düğümü uyumluluk için kalır.
 func _draw_strike() -> void:
-	var root := Vector2(0, clampf(surface_y - position.y, -2.0, 18.0))
-	if not _strike_on:
-		if _armed:
-			_draw_spikes(root, 0.45)
-		return
-	_draw_spikes(root, 0.6 * _strike_ext)
-	if _victim == null or not is_instance_valid(_victim):
-		return
-	var to := to_local(_victim.global_position)
-	var tip := root.lerp(to, clampf(_strike_ext, 0.0, 1.0))
-	var pts := PackedVector2Array([root])
-	var n := maxi(2, int(root.distance_to(tip) / 12.0))
-	for i in range(1, n):
-		pts.append(root.lerp(tip, float(i) / n) + Vector2(0, -3.0 if i % 2 == 0 else 1.0))
-	pts.append(tip)
-	_strike.draw_polyline(pts, Color(0.34, 0.03, 0.08), 5.0)
-	_strike.draw_polyline(pts, Color(0.8, 0.12, 0.2), 2.0)
-	for i in range(1, pts.size() - 1):
-		_strike.draw_line(pts[i], pts[i] + Vector2(2, -6), Color(0.8, 0.12, 0.2), 1.0)
-	_draw_spikes(to, _strike_ext)
+	pass
 
 
-func _draw_spikes(at: Vector2, ext: float) -> void:
-	if ext <= 0.0:
-		return
-	## [x, yükseklik, eğim]
-	for s in [[-13.0, 17.0, -5.0], [12.0, 19.0, 6.0], [-6.0, 29.0, -2.0], [6.0, 26.0, 3.0], [0.0, 36.0, 0.0]]:
-		var base := at + Vector2(s[0], 1.0)
-		var tip := base + Vector2(s[2], -s[1]) * ext
-		_strike.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), tip, base + Vector2(4, 0)]), Color(0.42, 0.03, 0.09))
-		_strike.draw_colored_polygon(PackedVector2Array([base + Vector2(-1, 0), tip, base + Vector2(3, 0)]), Color(0.8, 0.12, 0.2))
-		_strike.draw_line(base + Vector2(0, -2), tip, Color(1.0, 0.5, 0.52, 0.8), 1.0)
+func _draw_spikes(_at: Vector2, _ext: float) -> void:
+	pass
 
 
 func _process(delta: float) -> void:
@@ -259,8 +238,19 @@ func _occupied() -> bool:
 	if PuzzleManager.is_live(puzzle_hint):
 		return true
 	if not PuzzleManager.is_solved(puzzle_hint):
-		return false
+		## Plakasız diken (lanet bulutu): çözüm kaydı yok, oradaki beden işi görüyor.
+		return not hold_corpse and not _has_matching_plate() and _body_at_anchor()
 	return hold_corpse or not _has_matching_plate()
+
+
+func _body_at_anchor() -> bool:
+	if not is_inside_tree():
+		return false
+	for c in get_tree().get_nodes_in_group("corpse"):
+		var body := c as Node2D
+		if body and body.is_visible_in_tree() and not body.is_queued_for_deletion() and absf(body.global_position.x - anchor_x) <= 48.0:
+			return true
+	return false
 
 
 func _has_matching_plate() -> bool:
@@ -270,6 +260,13 @@ func _has_matching_plate() -> bool:
 		if "puzzle_id" in p and p.get("puzzle_id") == puzzle_hint:
 			return true
 	return false
+
+
+## Yeni hayatta ilk dokunuş yine uyarır.
+func _disarm() -> void:
+	_armed = false
+	if is_instance_valid(_strike):
+		_strike.queue_redraw()
 
 
 func on_interact(by: Node) -> void:
@@ -293,7 +290,7 @@ func on_interact(by: Node) -> void:
 			if not bool(GameState.player_progress_knowledge.get("blood_thorn_seen", false)):
 				GameState.player_progress_knowledge["blood_thorn_seen"] = true
 				DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
-			DialogueManager.say("Noroi", body_line)
+			DialogueManager.say("Noroi", done_line if done_flag != &"" and bool(GameState.get_world_flag(done_flag, false)) else body_line)
 			DialogueManager.say("Noroi", DEATH_WARNING)
 		await DialogueManager.dialogue_finished
 		return
@@ -315,10 +312,12 @@ func on_interact(by: Node) -> void:
 		tw.tween_property(player, "global_position:x", anchor_x, DRAG_TIME).set_trans(Tween.TRANS_QUAD)
 		await tw.finished
 	if not is_inside_tree():
+		_end_strike()
 		_dying_walk = false
 		return
 	## Yürüyüş tween'i sırasında başka bir sebeple ölüm/ele geçirilme başladıysa sahte çözüm yazma (FA2-018).
 	if DeathManager.is_dying or CurseManager.possessing:
+		_end_strike()
 		_dying_walk = false
 		if player != null and is_instance_valid(player) and "_input_locked" in player:
 			player.set("_input_locked", prev_locked)
@@ -333,6 +332,7 @@ func on_interact(by: Node) -> void:
 			fy = player.get_last_safe_floor_pos().y if player.has_method("get_last_safe_floor_pos") else player.global_position.y
 		player.note_safe_floor(Vector2(anchor_x, fy))
 	var before := _corpse_ids()
+	_end_strike()
 	DeathManager.request_death(&"thorn")
 	_dying_walk = false
 	if not DeathManager.is_dying and player != null and is_instance_valid(player) and "_input_locked" in player:

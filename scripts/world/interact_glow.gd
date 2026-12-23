@@ -87,7 +87,7 @@ uniform vec4 outline_color : source_color = vec4(1.0, 0.94, 0.82, 0.75);
 uniform vec2 px_scale = vec2(1.0, 1.0);
 uniform float strength = 0.0;
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = COLOR; // COLOR zaten doku x renk; dokuyla yeniden çarpmak nesneyi karartır
 	vec2 o = TEXTURE_PIXEL_SIZE * px_scale;
 	float a = texture(TEXTURE, UV + vec2(o.x, 0.0)).a;
 	a = max(a, texture(TEXTURE, UV - vec2(o.x, 0.0)).a);
@@ -127,7 +127,8 @@ static func _script_file(n: Node) -> String:
 	# Sahneye gömülü sinematik sarmalayıcılar (Palto, 1927) asıl nesnenin kademesini alır.
 	if scr and scr.is_built_in() and scr.get_base_script():
 		scr = scr.get_base_script()
-	return String(scr.resource_path).get_file() if scr else ""
+	var f := String(scr.resource_path).get_file() if scr else ""
+	return "ordered_relic.gd" if f == "cinematic_relic.gd" else f
 
 
 ## Etkileşim türü: &"normal" | &"memory" | &"cursed" | &"seal".

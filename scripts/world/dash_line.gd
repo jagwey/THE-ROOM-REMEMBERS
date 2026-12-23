@@ -1,6 +1,6 @@
 extends Area2D
 ## Kırmızı çizgi (engelsiz) — yalnız Gölge Atılması ile içinden atılınca açılır. Açılınca puzzle_id çözülür.
-## Yetenek yokken / yürürken çizgi geri iter (replik), yol kapanmaz.
+## Yürüyen ya da düz atılan oyuncuyu girdiği tarafta tutar (replik).
 
 @export var puzzle_id: StringName = &"dash_line"
 @export var height: float = 110.0
@@ -11,6 +11,10 @@ const VEIL := preload("res://assets/props/curse_barrier.png")
 
 var _t: float = 0.0
 var _warned: bool = false
+## Oyuncunun çizgiye girdiği taraf (-1 sol, 1 sağ, 0 dışarıda).
+var _side: float = 0.0
+## Alan yarısı 18, gövde yarısı 9: bu uzaklıkta temas sürer, Gölge Atılması çizgiyi yine açar.
+const HOLD_X := 22.0
 
 
 func _ready() -> void:
@@ -29,7 +33,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	body_entered.connect(_on_enter)
-	body_exited.connect(func(b: Node): if b.is_in_group("player"): _warned = false)
+	body_exited.connect(_on_exit)
 
 
 func is_open() -> bool:
@@ -48,12 +52,30 @@ func _physics_process(_delta: float) -> void:
 		if b.is_in_group("player") and b.has_method("is_shadow_dashing") and b.is_shadow_dashing():
 			receive_shadow_dash(b)
 			return
+		if b.is_in_group("player") and b is CharacterBody2D:
+			_hold_back(b)
+
+
+func _hold_back(b: CharacterBody2D) -> void:
+	var dx := b.global_position.x - global_position.x
+	if _side == 0.0:
+		_side = -1.0 if dx <= 0.0 else 1.0
+	if dx * _side < HOLD_X:
+		b.global_position.x = global_position.x + _side * HOLD_X
+		if b.velocity.x * _side < 0.0:
+			b.velocity.x = 0.0
 
 
 func _draw() -> void:
 	var alpha := 0.12 if is_open() else 0.89 + 0.11 * sin(_t * 3.9)
 	var rect := Rect2(-8, -roundf(height), 16, roundf(height))
 	draw_texture_rect(VEIL, rect, true, Color(Color.WHITE, alpha))
+
+
+func _on_exit(b: Node) -> void:
+	if b.is_in_group("player"):
+		_warned = false
+		_side = 0.0
 
 
 func _on_enter(b: Node) -> void:

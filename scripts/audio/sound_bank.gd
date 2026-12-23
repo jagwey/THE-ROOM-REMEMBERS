@@ -11,7 +11,7 @@ const SFX_IDS: Array[StringName] = [
 	&"typewriter", &"seal_key", &"seal_open", &"curse_whisper", &"plate_press", &"door_open",
 	&"corpse_drag", &"soul_slash", &"wall_crack", &"wall_break", &"keeper_claw", &"keeper_charge",
 	&"echo_record", &"echo_playback", &"ui_open", &"ui_close", &"death_chord", &"rebirth_chord",
-	&"breath", &"keeper_telegraph", &"clock_tick",
+	&"breath", &"keeper_telegraph", &"clock_tick", &"page_turn", &"iron_lock", &"book_pages",
 ]
 const STINGER_IDS: Array[StringName] = [&"discovery", &"ending_good"]
 const REGIONS: Array[StringName] = [&"awakening", &"decay", &"library", &"experiment", &"mirrors", &"core"]
@@ -68,7 +68,11 @@ static func recipe(id: StringName) -> Dictionary:
 		&"jump":
 			return _r(0.2, [_t(0, 0.18, 200, 0.7, "sine", 420), _n(0, 0.18, 0.4, 0.3, "hump", 0.1, {"hp": 0.05})], 0.5)
 		&"land":
-			return _r(0.22, [_t(0, 0.2, 90, 0.9, "thump", 52, {"tau": 0.04}), _n(0, 0.15, 0.7, 0.12, "exp", 0.04)], 0.6)
+			return _r(0.22, [
+				_t(0, 0.2, 90, 0.9, "thump", 52, {"tau": 0.04}),
+				_t(0, 0.09, 240, 0.4, "thump", 115, {"tau": 0.022}),
+				_n(0, 0.14, 0.65, 0.22, "exp", 0.032, {"hp": 0.06}),
+			], 0.6)
 		&"dash":
 			return _r(0.3, [_n(0, 0.28, 1.0, 0.45, "hump", 0.1, {"hp": 0.08}), _t(0, 0.28, 700, 0.15, "sine", 280)], 0.55)
 		&"sword_swing":
@@ -76,9 +80,18 @@ static func recipe(id: StringName) -> Dictionary:
 		&"sword_hit":
 			return _r(0.4, [_n(0, 0.08, 1.0, 0.7, "exp", 0.012), _t(0, 0.35, 880, 0.45, "bell"), _t(0, 0.2, 130, 0.8, "thump", 70, {"tau": 0.03})], 0.8)
 		&"hurt":
-			return _r(0.45, [_t(0, 0.4, 320, 0.7, "sine", 110), _t(0, 0.4, 340, 0.4, "sine", 125), _n(0, 0.12, 0.6, 0.4, "exp", 0.03)], 0.7)
+			return _r(0.42, [
+				_t(0, 0.26, 220, 0.7, "thump", 85, {"tau": 0.055}),
+				_t(0, 0.34, 340, 0.32, "padd", 155),
+				_n(0, 0.16, 0.8, 0.32, "exp", 0.038, {"hp": 0.07}),
+			], 0.68)
 		&"seal_key":
-			return _r(0.08, [_t(0, 0.07, 1500, 0.6, "sine"), _n(0, 0.015, 0.5, 0.8, "exp", 0.003)], 0.4)
+			## Eskimiş metal mühür/kilit dili tıkırtısı (elektronik bip yerine mekanik tını).
+			return _r(0.14, [
+				_n(0.0, 0.02, 0.75, 0.52, "exp", 0.004, {"hp": 0.14}),
+				_t(0.0, 0.09, 1080, 0.4, "bell"),
+				_t(0.028, 0.10, 680, 0.48, "thump", 420, {"tau": 0.018}),
+			], 0.48)
 		&"seal_open":
 			return _r(1.6, [
 				_t(0.0, 1.0, 440, 0.7, "bell"), _t(0.14, 1.0, 523.25, 0.6, "bell"),
@@ -96,6 +109,7 @@ static func recipe(id: StringName) -> Dictionary:
 			return _r(3.0, [
 				_t(0.0, 2.9, 110.0, 0.8, "padd"), _t(0.0, 2.9, 130.81, 0.6, "padd"),
 				_t(0.0, 2.9, 164.81, 0.5, "padd"), _t(0.05, 2.8, 233.08, 0.35, "padd"),
+				_t(0.04, 2.7, 329.63, 0.26, "padd"), _t(0.08, 2.6, 440.0, 0.15, "padd"),
 				_t(0.0, 0.6, 140, 1.0, "thump", 40, {"tau": 0.15}), _n(0, 1.4, 0.3, 0.05, "exp", 0.5),
 			], 0.85)
 		&"rebirth_chord":
@@ -113,9 +127,12 @@ static func recipe(id: StringName) -> Dictionary:
 			], 0.7)
 		&"wall_crack":
 			return _r(0.4, [
-				_n(0.0, 0.03, 1.0, 0.7, "exp", 0.006), _n(0.07, 0.03, 0.8, 0.6, "exp", 0.006),
-				_n(0.15, 0.05, 0.9, 0.5, "exp", 0.01), _t(0, 0.3, 160, 0.6, "thump", 90, {"tau": 0.05}),
-			], 0.65)
+				_n(0.0, 0.035, 1.0, 0.6, "exp", 0.008, {"hp": 0.10}),
+				_n(0.07, 0.035, 0.85, 0.55, "exp", 0.008, {"hp": 0.09}),
+				_n(0.15, 0.05, 0.9, 0.45, "exp", 0.012, {"hp": 0.08}),
+				_t(0.0, 0.09, 480, 0.42, "thump", 220, {"tau": 0.02}),
+				_t(0, 0.3, 160, 0.6, "thump", 90, {"tau": 0.05}),
+			], 0.68)
 		&"wall_break":
 			return _r(1.1, [
 				_n(0, 0.9, 1.0, 0.2, "exp", 0.25), _t(0, 0.8, 80, 1.0, "thump", 38, {"tau": 0.12}),
@@ -130,7 +147,8 @@ static func recipe(id: StringName) -> Dictionary:
 		&"keeper_charge":
 			return _r(1.0, [
 				_t(0, 0.95, 70, 0.8, "sine", 320), _t(0, 0.95, 75, 0.5, "sine", 345),
-				_n(0, 0.95, 0.8, 0.25, "rise", 0.1, {"hp": 0.04}),
+				_t(0, 0.95, 210, 0.24, "sine", 480),
+				_n(0, 0.95, 0.8, 0.25, "rise", 0.1, {"hp": 0.05}),
 			], 0.75)
 		&"keeper_telegraph":
 			return _r(0.6, [
@@ -138,11 +156,19 @@ static func recipe(id: StringName) -> Dictionary:
 				_n(0, 0.5, 0.6, 0.2, "rise", 0.1, {"hp": 0.1}),
 			], 0.7)
 		&"clock_tick":
-			return _r(1.0, [
-				_n(0, 0.03, 0.9, 0.7, "exp", 0.006), _t(0, 0.1, 1900, 0.6, "sine"),
-				_t(0.35, 0.18, 70, 0.9, "thump", 40, {"tau": 0.06}),
-				_t(0.55, 0.18, 60, 0.7, "thump", 36, {"tau": 0.06}),
-			], 0.7)
+			## 1927 duvar saati: ahşap maşa tik-tak ve 03:14'te duruş takırtısı (telefon bandında net).
+			return _r(1.05, [
+				_n(0.0, 0.022, 0.85, 0.34, "exp", 0.004, {"hp": 0.08}),
+				_t(0.0, 0.065, 980, 0.42, "sine"),
+				_t(0.0, 0.08, 440, 0.36, "thump", 280, {"tau": 0.015}),
+				_n(0.42, 0.024, 0.78, 0.28, "exp", 0.005, {"hp": 0.06}),
+				_t(0.42, 0.075, 740, 0.4, "sine"),
+				_t(0.42, 0.12, 340, 0.42, "thump", 190, {"tau": 0.022}),
+				_t(0.42, 0.16, 120, 0.48, "thump", 68, {"tau": 0.045}),
+				_n(0.80, 0.03, 0.52, 0.20, "exp", 0.008, {"hp": 0.04}),
+				_t(0.80, 0.16, 260, 0.44, "thump", 130, {"tau": 0.035}),
+				_t(0.80, 0.20, 95, 0.52, "thump", 52, {"tau": 0.05}),
+			], 0.65)
 		&"door_open":
 			return _r(0.9, [
 				_t(0, 0.7, 150, 0.4, "pad", 230, {"lfo_k": 9.0, "lfo_d": 0.5}),
@@ -152,7 +178,40 @@ static func recipe(id: StringName) -> Dictionary:
 		&"echo_record":
 			return _r(0.6, [_t(0, 0.5, 500, 0.6, "sine", 950), _t(0.15, 0.45, 1320, 0.45, "bell"), _n(0, 0.4, 0.15, 0.3, "hump", 0.1)], 0.55)
 		&"echo_playback":
-			return _r(0.6, [_t(0, 0.5, 950, 0.6, "sine", 500), _t(0.1, 0.45, 880, 0.45, "bell"), _n(0, 0.4, 0.15, 0.3, "hump", 0.1)], 0.55)
+			## Kırılgan gotik anı yankısı: inen cam/piyano tınısı ve yumuşak hava (lazer kayması yok).
+			return _r(1.05, [
+				_t(0.0, 0.7, 659.25, 0.44, "bell"),
+				_t(0.14, 0.75, 493.88, 0.36, "piano"),
+				_t(0.30, 0.72, 440.0, 0.34, "bell"),
+				_n(0.0, 0.75, 0.16, 0.20, "hump", 0.1, {"hp": 0.06}),
+			], 0.50)
+		&"page_turn":
+			## Ara sahne dokunma / sayfa ilerletme: kısa, alçak, kâğıt + yumuşak ahşap dokusu.
+			return _r(0.085, [
+				_t(0.0, 0.045, 295.0, 0.52, "thump", 175.0, {"tau": 0.012}),
+				_n(0.0, 0.018, 0.28, 0.14, "exp", 0.005, {"hp": 0.04}),
+				_n(0.004, 0.075, 0.48, 0.22, "hump", 0.03, {"hp": 0.08}),
+			], 0.28)
+		&"iron_lock":
+			## 1927 ağır demir kapı volan kilidi + sürgü oturuşu (cs04 s2 için).
+			return _r(0.62, [
+				_n(0.0, 0.28, 0.42, 0.18, "hump", 0.08, {"hp": 0.06}),
+				_t(0.0, 0.28, 210.0, 0.24, "pad", 155.0),
+				_t(0.26, 0.18, 145.0, 0.85, "thump", 72.0, {"tau": 0.035}),
+				_t(0.26, 0.22, 520.0, 0.34, "bell"),
+				_t(0.26, 0.14, 890.0, 0.22, "bell"),
+				_n(0.26, 0.055, 0.78, 0.45, "exp", 0.014, {"hp": 0.12}),
+				_t(0.42, 0.12, 380.0, 0.36, "thump", 240.0, {"tau": 0.02}),
+				_n(0.42, 0.03, 0.45, 0.32, "exp", 0.008, {"hp": 0.10}),
+			], 0.68)
+		&"book_pages":
+			## Unutulanların Kitabı savrulan parşömen sayfaları (cs05 için).
+			return _r(0.95, [
+				_n(0.0, 0.26, 0.58, 0.22, "hump", 0.06, {"hp": 0.08}),
+				_n(0.24, 0.30, 0.68, 0.26, "hump", 0.07, {"hp": 0.09}),
+				_n(0.52, 0.34, 0.52, 0.21, "hump", 0.08, {"hp": 0.08}),
+				_n(0.0, 0.90, 0.20, 0.09, "hump", 0.1, {"hp": 0.03}),
+			], 0.36)
 		&"plate_press":
 			return _r(0.3, [_t(0, 0.25, 110, 0.9, "thump", 60, {"tau": 0.04}), _n(0, 0.04, 0.8, 0.5, "exp", 0.008), _t(0, 0.25, 540, 0.2, "bell")], 0.65)
 		&"ui_open":
@@ -222,10 +281,11 @@ static func bed_recipe(region: StringName, kind: StringName) -> Dictionary:
 					_t(0.5, 3.5, 146.83, 0.55, "piano"), _t(3.6, 3.5, 174.61, 0.5, "piano"),
 					_t(6.6, 3.5, 220.0, 0.5, "piano"), _t(9.4, 2.6, 293.66, 0.45, "piano"),
 				], 0.55)
-			var ops: Array = [_wind(0.35, 0.02, 1, 0.0, 0.0)]
-			for dp in [[0.8, 1500.0, 0.8], [3.1, 1250.0, 0.6], [4.4, 1650.0, 0.5], [7.3, 1400.0, 0.9], [9.9, 1200.0, 0.55]]:
-				ops.append(_t(dp[0], 0.18, dp[1], dp[2], "sine", dp[1] * 0.45))
-			return _bed(ops, 0.5)
+			var ops: Array = [_wind(0.45, 0.03, 1, 0.0, 0.004)]
+			## Fiziksel su damlası: kısa yukarı çıkan tını (eski aşağı inen lazer kayması yerine).
+			for dp in [[1.8, 680.0, 0.30], [6.2, 790.0, 0.26], [9.8, 620.0, 0.32]]:
+				ops.append(_t(dp[0], 0.055, dp[1], dp[2], "sine", dp[1] * 1.52))
+			return _bed(ops, 0.28)
 		&"library":
 			if m:
 				return _bed([
@@ -233,26 +293,28 @@ static func bed_recipe(region: StringName, kind: StringName) -> Dictionary:
 					_t(0.0, 3.4, 174.61, 0.55, "piano"), _t(3.0, 3.4, 207.65, 0.5, "piano"),
 					_t(6.0, 3.4, 261.63, 0.5, "piano"), _t(9.0, 3.0, 207.65, 0.45, "piano"),
 				], 0.5)
-			var ops2: Array = [_wind(0.12, 0.03, 1, 0.0, 0.0)]
+			## Sessiz tozlu kütüphane havası + yumuşak ahşap sarkaç (0.5s kaydırılmış: döngü dikişi sıfır).
+			var ops2: Array = [_wind(0.24, 0.035, 1, 0.0, 0.004)]
 			for i in 12:
 				var tick := (i % 2) == 0
-				ops2.append(_n(float(i), 0.03, 0.9, 0.7, "exp", 0.006))
-				ops2.append(_t(float(i), 0.1, 1900.0 if tick else 1350.0, 0.6, "sine"))
-			return _bed(ops2, 0.45)
+				var at := float(i) + 0.5
+				ops2.append(_n(at, 0.022, 0.36, 0.20, "exp", 0.004, {"hp": 0.05}))
+				ops2.append(_t(at, 0.035, 460.0 if tick else 370.0, 0.22, "thump", 260.0 if tick else 210.0, {"tau": 0.01}))
+			return _bed(ops2, 0.24)
 		&"experiment":
 			if m:
 				return _bed([
 					_drone(38.9, 0.8, 1), _drone(41.2, 0.6, 3, 1.0),
 					_t(2.0, 3.0, 311.13, 0.4, "pad"), _t(7.0, 3.5, 329.63, 0.4, "pad"),
 				], 0.5)
+			## Soğuk klinik floresan uğultusu ve uzak röle tıkı (müziği bastırmayan yumuşak doku).
 			return _bed([
-				_t(0.0, LOOP_T, _snap(50), 0.8, "drone", -1.0, {"lfo_k": 2.0, "lfo_d": 0.3}),
-				_t(0.0, LOOP_T, _snap(150), 0.3, "sine", -1.0, {"k": "drone"}),
-				_n(1.3, 0.05, 0.8, 0.6, "exp", 0.01), _n(1.4, 0.03, 0.6, 0.7, "exp", 0.006),
-				_n(5.2, 0.06, 0.8, 0.6, "exp", 0.012), _n(5.35, 0.04, 0.7, 0.7, "exp", 0.008),
-				_n(9.1, 0.05, 0.8, 0.6, "exp", 0.01),
-				_t(3.8, 2.5, 612.0, 0.22, "bell"), _t(8.4, 3.0, 431.0, 0.2, "bell"),
-			], 0.5)
+				_wind(0.35, 0.04, 1, 0.0, 0.006),
+				_t(0.0, LOOP_T, _snap(100), 0.34, "drone", -1.0, {"lfo_k": 1.0, "lfo_d": 0.25}),
+				_t(0.0, LOOP_T, _snap(200), 0.14, "drone", -1.0, {"lfo_k": 2.0, "lfo_d": 0.2, "lfo_ph": 1.2}),
+				_n(2.6, 0.025, 0.18, 0.28, "exp", 0.005, {"hp": 0.08}),
+				_n(8.4, 0.025, 0.16, 0.24, "exp", 0.005, {"hp": 0.07}),
+			], 0.25)
 		&"mirrors":
 			if m:
 				return _bed([
@@ -260,10 +322,11 @@ static func bed_recipe(region: StringName, kind: StringName) -> Dictionary:
 					_t(8.0, 6.0, 1046.5, 0.45, "glass"), _t(2.0, 6.0, 659.25, 0.4, "glass"),
 					_t(6.0, 6.0, 783.99, 0.4, "glass"), _drone(110, 0.4, 1),
 				], 0.5)
+			## Koyu galeri esintisi ve uzak cam yansıması (eski sert beyaz gürültü tıslaması giderildi).
 			return _bed([
-				_wind(0.5, 0.35, 3, 0.0, 0.2), _wind(0.3, 0.5, 5, 1.5, 0.3),
-				_t(1.5, 3.0, 2093.0, 0.1, "bell"), _t(7.0, 3.0, 2637.0, 0.1, "bell"),
-			], 0.4)
+				_wind(0.55, 0.14, 1, 0.0, 0.05), _wind(0.28, 0.20, 2, 1.5, 0.08),
+				_t(2.0, 3.4, 1046.5, 0.06, "bell"), _t(7.5, 3.4, 1567.98, 0.05, "bell"),
+			], 0.24)
 		&"core":
 			if m:
 				var ops3: Array = [_drone(41.2, 0.9, 1), _drone(61.7, 0.5, 2, 1.0)]

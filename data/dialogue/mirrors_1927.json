@@ -6,11 +6,13 @@
       {"s": "Noroi", "t": "Önce bir ışık, sonra çığlık. Saat o an duruyor."},
       {"s": "@shilda", "t": "O çığlık benimdi. Elini çek, Noroi."},
       {"s": "Noroi", "t": "Seni oradan çıkaramıyorum."},
-      {"s": "@shilda", "t": "Geçti artık. Yanımda dur yeter."},
+      {"s": "@shilda", "t": "Geçti artık. Yanımda dur yeter."}
+    ],
+    "echo_after": [
       {"s": "Kayıt", "t": "17 Haziran 1927, 03:14. Çekirdek eşiği aştı."},
       {"s": "Kayıt", "t": "Araştırma Yardımcısı S. içeride, çıkış dışarıdan mühürlendi. İmza: X."},
       {"s": "Noroi", "t": "X. Yetki kaydındaki kazınmış imza da bu muydu?"},
-      {"s": "@shilda", "t": "Kurucu’nun. Defterleri hep böyle imzalardı, sonra yetki kaydından kazıdı."},
+      {"s": "@shilda", "t": "Kurucu'nun. Defterleri hep böyle imzalardı, sonra yetki kaydından kazıdı."},
       {"s": "@shilda", "t": "Camın arkasında duruyordu. Işık yüzünü kapattı ama duruşunu tanıdım."},
       {"s": "@shilda", "t": "Beni çıkarmaya geldi sandım. Altmış sekiz yıl kendimi buna inandırdım."},
       {"s": "Noroi", "t": "Seni çıkarmaya gelen biri kapıyı dışarıdan kilitlemez, Shilda."},

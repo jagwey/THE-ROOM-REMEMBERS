@@ -33,7 +33,7 @@ func _ready() -> void:
 	if not CurseManager.possession_started.is_connected(_on_possession_started):
 		CurseManager.possession_started.connect(_on_possession_started)
 	_label = Label.new()
-	_label.position = Vector2(360, 166)
+	_label.position = Vector2(360, 138)
 	_label.size = Vector2(240, 22)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", UiTheme.HINT)

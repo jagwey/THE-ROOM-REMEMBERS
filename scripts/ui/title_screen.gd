@@ -16,6 +16,7 @@ var _title: Label
 var _pages: Dictionary = {} ## StringName -> VBoxContainer
 var _page: StringName = &"main"
 var _start_button: Button ## Devam Et
+var _confirm_cancel: Button ## Yeni oyun onayı: Vazgeç
 var _new_button: Button ## Yeni Oyun
 var _has_save: bool = false
 var _credits_panel: GothicModalPanel
@@ -312,7 +313,7 @@ func _build_confirm_page(parent: Control) -> void:
 	_page_label(p, "YENİ OYUN", UiTheme.BODY, true)
 	_page_label(p, "Kayıtlı ilerlemen silinecek. Yeni oyuna başlamak istiyor musun?", UiTheme.HINT)
 	_button(p, "Evet", func(): new_game_requested.emit())
-	_button(p, "Vazgeç", func(): _show_page(&"main"))
+	_confirm_cancel = _button(p, "Vazgeç", func(): _show_page(&"main"))
 	## Yalnız başlıktaki "Oyundan Çık" uygulamayı kapatır — onaylı.
 	var q := _new_page(parent, &"quit_confirm")
 	_page_label(q, "ÇIKIŞ", UiTheme.BODY, true)
@@ -376,6 +377,13 @@ func _show_page(id: StringName) -> void:
 
 
 func _focus_first(page: Control) -> void:
+	## Kayıt varken Devam Et, silme onayında Vazgeç önce seçili: tek tuşla kayıt silinmesin.
+	if page == _pages.get(&"main") and _has_save and _start_button.is_visible_in_tree():
+		_start_button.grab_focus()
+		return
+	if page == _pages.get(&"confirm") and is_instance_valid(_confirm_cancel):
+		_confirm_cancel.grab_focus()
+		return
 	for c in page.find_children("*", "Button", true, false):
 		if (c as Button).is_visible_in_tree() and not (c as Button).disabled:
 			(c as Button).grab_focus()
@@ -396,6 +404,8 @@ func _refresh_card() -> void:
 	var completed := _has_save and gs.has_story_flag(&"game_completed")
 	if not completed and (not SaveManager.has_save() or visited.size() <= 1 and int(gs.player_progress_knowledge.get("deaths", 0)) == 0):
 		_card_line("YENİ UYANIŞ", UiTheme.BODY, true, Palette.IVORY)
+		if SaveManager.has_unreadable_save():
+			_card_line("Eski kayıt okunamadı.", UiTheme.HINT, false, Palette.ROSE_BRONZE)
 		_card_line("Hiçbir şey hatırlamıyorsun.\nOda ise her şeyi hatırlıyor.", UiTheme.HINT, false, Palette.IVORY)
 		_card_line("Saatine bak, karanlığı dinle, yolunu aç.", UiTheme.HINT, false, Palette.PALE_LILAC)
 		return

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3 uid="uid://torimon_decay_garden"]
+[gd_scene load_steps=21 format=3 uid="uid://torimon_decay_garden"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/decay/far.png" id="1"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
@@ -14,6 +14,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/tiles/tile_00.png" id="walk_tile"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
+[ext_resource type="Texture2D" path="res://assets/props/red_flower.png" id="flower_tex"]
+[ext_resource type="Script" path="res://scripts/world/gate_hint.gd" id="gate_hint"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1000, 48)
@@ -147,6 +149,12 @@ script = ExtResource("8")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/FlowerInspect"]
 shape = SubResource("FlowerHit")
 
+[node name="Flower" type="Sprite2D" parent="Interactive/FlowerInspect"]
+texture_filter = 0
+position = Vector2(0, -2.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("flower_tex")
+
 [node name="ShildaGarden" type="Area2D" parent="Interactive"]
 position = Vector2(610, 268)
 collision_layer = 8
@@ -179,6 +187,12 @@ position = Vector2(0, -8)
 texture = ExtResource("4")
 centered = true
 modulate = Color(0.48, 0.42, 0.46, 1)
+
+[node name="ArchiveDoorHint" type="Area2D" parent="Interactive"]
+position = Vector2(796, 268)
+script = ExtResource("gate_hint")
+gate_path = NodePath("../ArchiveDoor")
+line = "Noroi|Kapı kapalı. Bu bahçede yarım kalmış bir şey var."
 
 [node name="ExitToLibrary" type="Area2D" parent="Interactive"]
 position = Vector2(930, 266)
@@ -384,35 +398,11 @@ position = Vector2(400, 288)
 script = ExtResource("lore_story")
 lore_id = &"garden_bench"
 interact_label = "Taş Bank"
-texture_path = ""
+texture_path = "res://assets/props/garden_bench.png"
+sprite_scale = 1.0
 dialogue_room = &"decay_garden"
 dialogue_set = &"garden_bench"
 repeat_line = "Noroi|Tek kişilik taş bank. Önü hâlâ süpürülü."
-
-[node name="StoneBase" type="Polygon2D" parent="Interactive/GardenBench"]
-polygon = PackedVector2Array(-33, -27, 32, -27, 32, -16, 25, -16, 25, 0, 11, 0, 11, -16, -11, -16, -11, 0, -25, 0, -25, -16, -33, -16)
-color = Color(0.161, 0.145, 0.204, 1)
-
-[node name="StoneSeat" type="Polygon2D" parent="Interactive/GardenBench"]
-polygon = PackedVector2Array(-31, -25, 30, -25, 30, -18, -31, -18)
-color = Color(0.502, 0.475, 0.471, 1)
-
-[node name="LeftFoot" type="Polygon2D" parent="Interactive/GardenBench"]
-polygon = PackedVector2Array(-23, -15, -15, -15, -15, -5, -13, -5, -13, -2, -23, -2)
-color = Color(0.349, 0.325, 0.353, 1)
-
-[node name="RightFoot" type="Polygon2D" parent="Interactive/GardenBench"]
-polygon = PackedVector2Array(13, -15, 21, -15, 21, -5, 23, -5, 23, -2, 13, -2)
-color = Color(0.349, 0.325, 0.353, 1)
-
-[node name="Moss" type="Polygon2D" parent="Interactive/GardenBench"]
-polygon = PackedVector2Array(-32, -26, -23, -26, -23, -29, -12, -29, -12, -27, 8, -27, 8, -28, 25, -28, 25, -26, 31, -26, 31, -23, 23, -23, 23, -19, 19, -19, 19, -23, -7, -23, -7, -21, -15, -21, -15, -17, -18, -17, -18, -22, -32, -22)
-color = Color(0.325, 0.388, 0.267, 1)
-
-[node name="SeatEdge" type="Line2D" parent="Interactive/GardenBench"]
-points = PackedVector2Array(-30, -26, -22, -26, -22, -28, -13, -28, -13, -26, 9, -26, 9, -27, 24, -27)
-width = 2.0
-default_color = Color(0.588, 0.643, 0.455, 1)
 
 [node name="RoomTouch" type="Node2D" parent="."]
 position = Vector2(500,200)

@@ -23,7 +23,7 @@ doors = [{"x": 40.0, "to": "decay_greenhouse", "spawn": "from_decay_shilda_wall"
 [node name="Interactive" type="Node2D" parent="."]
 
 [node name="Encounter" type="Area2D" parent="Interactive"]
-position = Vector2(520.0, 288.0)
+position = Vector2(565.0, 288.0)
 script = ExtResource("enc")
 encounter_id = &"shilda_wall"
 puzzle_id = &"decay_shilda_wall_broken"
@@ -43,7 +43,7 @@ curse_per_second = 45.0
 safe_radius = 120.0
 
 [node name="WallThorn" type="Area2D" parent="Interactive"]
-position = Vector2(190, 290)
+position = Vector2(170, 290)
 script = ExtResource("thorn")
 anchor_x = 340.0
 puzzle_hint = &"shilda_wall_cloud_thorn"
@@ -54,7 +54,7 @@ body_line = "Bu bulutun içinden yürürsem lanet dolar. Burada ölürsem bulutu
 shape = SubResource("Interact")
 
 [node name="WallMarks" type="Area2D" parent="Interactive"]
-position = Vector2(720, 288)
+position = Vector2(650, 288)
 script = ExtResource("lore")
 lore_id = &"wall_marks"
 texture_path = "res://assets/props/photograph.png"
@@ -62,6 +62,8 @@ sprite_scale = 0.45
 dialogue_room = &"decay_shilda_wall"
 dialogue_set = &"wall_marks"
 repeat_line = "Noroi|Çatlak duvarın önünde bekleyip son anda çekilirsem darbe duvara gider."
+solved_puzzle = &"decay_shilda_wall_broken"
+solved_repeat_line = "Noroi|Duvar yıkıldı. Fotoğraftaki yer artık açık."
 
 [node name="MemorySealPoint" type="Area2D" parent="Interactive"]
 position = Vector2(1180, 288)

@@ -136,7 +136,7 @@ texture_filter = 0
 centered = true
 
 [node name="CloudThornA" type="Area2D" parent="Interactive"]
-position = Vector2(430, 270)
+position = Vector2(400, 270)
 script = ExtResource("thorn")
 anchor_x = 560.0
 anchor_y = 288.0

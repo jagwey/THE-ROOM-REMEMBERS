@@ -140,7 +140,7 @@ func _swipe(dir: float) -> void:
 
 func _test_m1() -> void:
 	await _enter(&"awakening_s_room")
-	check(not player.has_shadow_dash(), "M1 oyuncuda Gölge Atılışı yok (ön koşul)")
+	check(not player.has_shadow_dash(), "M1 oyuncuda Gölge Atılması yok (ön koşul)")
 	await _ready_dash()
 	check(await _dash_dx(func(): _key(&"dash")) > 40.0, "M1 klavye atılışı yeteneksiz çalışır")
 	await _ready_dash()

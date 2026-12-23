@@ -13,9 +13,11 @@ var body: VBoxContainer
 var on_close: Callable = Callable()
 
 var _inner: PanelContainer
+var _panel_size := Vector2.ZERO
 
 
 func setup(title: String, panel_size: Vector2, dim_alpha: float = 0.78) -> GothicModalPanel:
+	_panel_size = panel_size
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	dim = ColorRect.new()
@@ -65,7 +67,18 @@ func setup(title: String, panel_size: Vector2, dim_alpha: float = 0.78) -> Gothi
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 6)
 	col.add_child(body)
+	_fit_safe()
 	return self
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_READY, NOTIFICATION_RESIZED, NOTIFICATION_VISIBILITY_CHANGED]:
+		_fit_safe()
+
+
+func _fit_safe() -> void:
+	if frame != null and frame.is_inside_tree() and size.x > 0.0 and size.y > 0.0:
+		MobileInputManager.fit_to_safe(frame, _panel_size, get_global_rect())
 
 
 func set_title(text: String) -> void:

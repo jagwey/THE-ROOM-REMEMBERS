@@ -75,9 +75,17 @@ var _hurt_flash: bool = false
 const HURT_FLASH_TINT := Color("#D95B6E")
 const AFTERIMAGE_TINT := Color("#9EB0C9")
 ## Ayak kayması: klip başına adım uzunluğu (px/kare). speed_scale = |vx| / (stride × fps).
-const STRIDE_PX := {&"run": 8.7, &"carry_run": 9.8, &"push": 10.5}
+const STRIDE_PX := {&"run": 11.2, &"carry_run": 14.0, &"push": 11.0}
 ## Bu hızın üstünde inişte "land" atlanır, koşu temas karesine (f0) geçilir.
 const LAND_RUN_SPEED := 40.0
+## Kılıç kutusu gövdeye doğru uzar: Noroi'nin üstüne binmiş düşman da vurulur (uç menzil aynı kalır).
+const SWORD_BACK_REACH := 20.0
+## Hasar geri savurması: ilk hız ve sönüm (px/sn, px/sn²).
+const KNOCKBACK_SPEED := 150.0
+const KNOCKBACK_DECAY := 620.0
+## Ruh dalgası avuçtan çıkar; çarpışma kutusu alçak hedefler için yerinde kalır.
+const SOUL_HAND_Y := -40.0
+var _death_fall_v: float = 0.0
 var _trail_timer: float = 0.0
 var _curse_jitter: float = 0.0
 ## Uyanış sırasındaki kısa esneme.
@@ -191,9 +199,18 @@ func _near_pit(pit: Node2D) -> bool:
 func _on_death_started(_reason: StringName) -> void:
 	_input_locked = true
 	MobileInputManager.clear_held_inputs()
+	_death_fall_v = maxf(0.0, velocity.y)
 	velocity = Vector2.ZERO
 	_exit_shadow_dash()
 	attack_area.monitoring = false
+
+
+## Havada ölen beden boşlukta asılı kalmaz: altında zemin varsa düşer. Çukurda (zemin yok) yerinde kalır.
+func _fall_while_dying(delta: float) -> void:
+	if move_and_collide(Vector2(0, 160), true) == null:
+		return
+	_death_fall_v = minf(_death_fall_v + GRAVITY * delta, MAX_FALL)
+	move_and_collide(Vector2(0, _death_fall_v * delta))
 
 
 func _on_rebirth_completed() -> void:
@@ -234,13 +251,17 @@ func _physics_process(delta: float) -> void:
 
 	# Ölüm / modal: hareket yok; animasyon idle'da kalabilir (görsel devam).
 	if _input_locked or UiGate.blocks_movement():
+		_action_t = maxf(0.0, _action_t - delta)
 		## Dünya donar. Doğuş noktası zeminin birkaç piksel üstündeyse yere oturt
 		## (kontrol verilince düşüş karesi "koşuyor" gibi görünmesin).
 		velocity = Vector2.ZERO
 		if not is_on_floor():
-			var col := move_and_collide(Vector2(0, 24), true)
-			if col:
-				global_position += col.get_travel()
+			if DeathManager.is_dying:
+				_fall_while_dying(delta)
+			else:
+				var col := move_and_collide(Vector2(0, 24), true)
+				if col:
+					global_position += col.get_travel()
 		if _state == &"dash":
 			_exit_shadow_dash(true)
 		if _state == &"attack":
@@ -250,6 +271,7 @@ func _physics_process(delta: float) -> void:
 		if not _input_locked:
 			_update_anim()
 		return
+	if TestMode.noclip_step(self, delta): return
 
 	_dash_cd = maxf(0.0, _dash_cd - delta)
 	_skill_cd = maxf(0.0, _skill_cd - delta)
@@ -281,7 +303,7 @@ func _physics_process(delta: float) -> void:
 		if _state == &"attack":
 			_reset_attack()
 		_stagger_timer -= delta
-		velocity.x *= 0.2
+		velocity.x = move_toward(velocity.x, 0.0, KNOCKBACK_DECAY * delta)
 		move_and_slide()
 		return
 
@@ -301,7 +323,9 @@ func _physics_process(delta: float) -> void:
 			if _dash_timer <= 0.0:
 				_end_dash()
 		&"attack":
-			velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+			## Havadaki salınım atlayışın yatay hızını kesmez.
+			if on_floor:
+				velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
 			_tick_attack(delta)
 		&"idle", &"run":
 			var axis := MobileInputManager.get_move_axis()
@@ -310,7 +334,7 @@ func _physics_process(delta: float) -> void:
 			axis.x = _apply_curse_drift(axis.x, delta)
 			input_x = axis.x if absf(axis.x) > 0.1 else 0.0
 			## Sol ve sağ aynı büyüklük: geri yürüme cezası ve yönlü hız çarpanı yok.
-			var target := axis.x * SPEED
+			var target := axis.x * SPEED * TestMode.speed_factor()
 			if is_pushing() and signf(axis.x) == _facing:
 				target *= PUSH_SLOW
 			elif is_carrying():
@@ -540,9 +564,11 @@ func _sword_targets() -> Array:
 	if cs and cs.shape and is_inside_tree():
 		attack_area.force_update_transform()
 		cs.force_update_transform()
+		var reach := RectangleShape2D.new()
+		reach.size = cs.shape.get_rect().size + Vector2(SWORD_BACK_REACH, 0.0)
 		var q := PhysicsShapeQueryParameters2D.new()
-		q.shape = cs.shape
-		q.transform = cs.global_transform
+		q.shape = reach
+		q.transform = cs.global_transform.translated(Vector2(-SWORD_BACK_REACH * 0.5 * _facing, 0.0))
 		q.collision_mask = attack_area.collision_mask
 		q.collide_with_areas = true
 		q.collide_with_bodies = true
@@ -668,6 +694,9 @@ func _on_skill() -> void:
 	if _input_locked or UiGate.blocks_combat() or _skill_cd > 0.0:
 		return
 	if not has_soul_slash():
+		## Diyalog dünyayı dondurur: havadayken açılırsa Noroi boşlukta asılı kalır.
+		if not is_on_floor():
+			return
 		DialogueManager.whisper("Noroi", "İçimde bir şey kıpırdıyor, ama henüz uyanmadı.")
 		return
 	_skill_cd = SKILL_COOLDOWN
@@ -698,6 +727,7 @@ func _spawn_soul_wave() -> void:
 	wave.set_script(load("res://scripts/player/soul_slash_wave.gd"))
 	wave.global_position = global_position + Vector2(24.0 * _facing, -24.0)
 	wave.set("direction", _facing)
+	wave.set("visual_dy", SOUL_HAND_Y + 24.0)
 	get_parent().add_child(wave)
 
 
@@ -825,6 +855,9 @@ func _update_anim() -> void:
 			want = &"land"
 		elif not scripted_walk and not UiGate.blocks_movement():
 			want = _ground_pose(want)
+			## Duvara dayanınca yerinde koşma.
+			if is_on_wall() and absf(get_real_velocity().x) < 8.0:
+				want = {&"run": &"idle", &"carry_run": &"carry_idle"}.get(want, want)
 	if sprite.animation != want:
 		sprite.play(want)
 	if STRIDE_PX.has(want):
@@ -845,6 +878,9 @@ func _update_anim() -> void:
 
 func _on_attack() -> void:
 	if _input_locked or UiGate.blocks_combat():
+		return
+	## Kucağında beden varken kılıç çekilmez.
+	if is_carrying():
 		return
 	if _state == &"dash":
 		return
@@ -867,7 +903,8 @@ func _start_swing() -> void:
 	_attack_buffered = false
 	_hit_this_swing.clear()
 	attack_area.monitoring = false
-	velocity.x = _facing * (40.0 + 25.0 * float(_combo))
+	if is_on_floor():
+		velocity.x = _facing * (40.0 + 25.0 * float(_combo))
 	sprite.speed_scale = _attack_rate
 	sprite.play("attack")
 	sprite.set_frame_and_progress(0, 0.0)
@@ -1063,13 +1100,14 @@ func is_dashing() -> bool:
 
 
 func receive_hazard_hit(from_x: float) -> bool:
+	if TestMode.is_invulnerable(): return false
 	if _hurt_cooldown > 0.0 or is_dashing() or _input_locked or UiGate.pauses_world_threats():
 		return false
 	_camera_trauma(0.4)
 	_play_sfx(&"hurt")
 	_hurt_cooldown = 2.0
 	# A mistake costs a heart and clearly pushes away; one contact cannot consume all hearts.
-	velocity.x = -90.0 if global_position.x < from_x else 90.0
+	velocity.x = -KNOCKBACK_SPEED if global_position.x < from_x else KNOCKBACK_SPEED
 	_stagger_timer = 0.25
 	## Sendeleme salınımı iptal eder: hitbox hemen kapanır, tampon silinir.
 	_reset_attack()

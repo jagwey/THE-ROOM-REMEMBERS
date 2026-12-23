@@ -178,6 +178,7 @@ script = ExtResource("blood_thorn")
 anchor_x = 600.0
 puzzle_hint = &"decay_weight_corpse"
 body_line = "Taş bir plakayı tutuyor, kapı bir ağırlık daha istiyor. Burada ölürsem bedenim kalır."
+done_flag = &"decay_weight_latched"
 solved_line = "Diken durdu. Bedenim plakanın üstünde kaldı."
 solve_on_death = PackedStringArray("decay_weight_corpse")
 

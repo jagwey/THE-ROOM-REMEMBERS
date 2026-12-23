@@ -27,71 +27,32 @@ const SHIELD_BLUE_DOWN := Color(0.75, 0.85, 1.0, 0.12)
 const SOLVED_GREEN := Color(0.6, 0.9, 0.7, 1.0)
 
 ## Konuşmacı bazlı diyalog ve madalyon renk kimliği (PortraitsLib.key_for anahtarlarıyla eşleşir).
+## Renk konuşmacıya sabittir, ruh haliyle değişmez: Noroi ve Shilda kırmızı, kalan herkes siyah.
+const SPEAKER_RED := {
+	"speaker": Color("#E8B4BE"),
+	"body": Color("#EAE2E4"),
+	"continue": Color("#D95B6E"),
+	"outer_ring": Color("#C9A4AD"),
+	"inner_ring": Color("#7E2D3A"),
+	"border_tint": Color.WHITE,
+}
+const SPEAKER_BLACK := {
+	"speaker": Color("#C9C2C6"),
+	"body": Color("#E4DEE0"),
+	"continue": Color("#9A9398"),
+	"outer_ring": Color("#6E686C"),
+	"inner_ring": Color("#2A272A"),
+	"border_tint": Color.WHITE,
+}
 const SPEAKER_PALETTE := {
-	&"noroi": {
-		"speaker": Color("#C8D4E3"),
-		"body": Color("#EAE2E4"),
-		"continue": Color("#9EB0C9"),
-		"outer_ring": Color("#8E9EB8"),
-		"inner_ring": Color("#495469"),
-		"border_tint": Color.WHITE,
-	},
-	&"noroi_sad": {
-		"speaker": Color("#B0BECE"),
-		"body": Color("#EAE2E4"),
-		"continue": Color("#8494AB"),
-		"outer_ring": Color("#75849E"),
-		"inner_ring": Color("#3B4354"),
-		"border_tint": Color(0.88, 0.90, 0.96, 1.0),
-	},
-	&"shilda": {
-		"speaker": Color("#E8B4BE"),
-		"body": Color("#EAE2E4"),
-		"continue": Color("#D95B6E"),
-		"outer_ring": Color("#C9A4AD"),
-		"inner_ring": Color("#7E2D3A"),
-		"border_tint": Color.WHITE,
-	},
-	&"shilda_sad": {
-		"speaker": Color("#D8B8C2"),
-		"body": Color("#EAE2E4"),
-		"continue": Color("#B87382"),
-		"outer_ring": Color("#B08C98"),
-		"inner_ring": Color("#6A3D4C"),
-		"border_tint": Color(0.90, 0.92, 0.96, 1.0),
-	},
-	&"shilda_stern": {
-		"speaker": Color("#E8B4BE"),
-		"body": Color("#EAE2E4"),
-		"continue": Color("#C9465C"),
-		"outer_ring": Color("#D4B4A6"),
-		"inner_ring": Color("#C9465C"),
-		"border_tint": Color(1.04, 0.96, 0.98, 1.0),
-	},
-	&"shilda_unknown": {
-		"speaker": Color("#C5B2D6"),
-		"body": Color("#E2D9E6"),
-		"continue": Color("#A593BA"),
-		"outer_ring": Color("#9581AD"),
-		"inner_ring": Color("#4D3F61"),
-		"border_tint": Color.WHITE,
-	},
-	&"x_unknown": {
-		"speaker": Color("#A8B5C2"),
-		"body": Color("#D8DEE3"),
-		"continue": Color("#8F9AA6"),
-		"outer_ring": Color("#7C8894"),
-		"inner_ring": Color("#3A414A"),
-		"border_tint": Color.WHITE,
-	},
-	&"default": {
-		"speaker": IVORY,
-		"body": IVORY,
-		"continue": Color("#9A8DA6"),
-		"outer_ring": Color("#6E627A"),
-		"inner_ring": Color("#362E40"),
-		"border_tint": Color.WHITE,
-	},
+	&"noroi": SPEAKER_RED,
+	&"noroi_sad": SPEAKER_RED,
+	&"shilda": SPEAKER_RED,
+	&"shilda_sad": SPEAKER_RED,
+	&"shilda_stern": SPEAKER_RED,
+	&"shilda_unknown": SPEAKER_BLACK,
+	&"x_unknown": SPEAKER_BLACK,
+	&"default": SPEAKER_BLACK,
 }
 
 

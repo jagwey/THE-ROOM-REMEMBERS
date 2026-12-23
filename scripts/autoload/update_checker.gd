@@ -59,7 +59,8 @@ func _on_completed(result: int, code: int, _headers: PackedStringArray, body: Pa
 		return
 	latest_version = tag.trim_prefix("v")
 	download_url = str(data.get("html_url", RELEASES_PAGE))
-	for asset in data.get("assets", []):
+	var assets: Variant = data.get("assets", [])
+	for asset in (assets if assets is Array else []):
 		if typeof(asset) == TYPE_DICTIONARY and str(asset.get("name", "")).ends_with(".apk"):
 			download_url = str(asset.get("browser_download_url", download_url))
 			break

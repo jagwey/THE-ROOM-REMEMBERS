@@ -28,7 +28,7 @@ const SOULS := {
 	## AuthBeat x=370 ve AuthoritySeal x=670'ten >= 150 px uzak.
 	"experiment_authority": [
 		{"id": "experiment_observation/crawler", "kind": "crawler", "x": 520.0},
-		{"id": "experiment_observation/whisper", "kind": "whisper", "x": 830.0},
+		{"id": "experiment_observation/whisper", "kind": "whisper", "x": 740.0},
 	],
 }
 

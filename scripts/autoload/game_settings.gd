@@ -67,23 +67,42 @@ static func load_settings(path: String = "") -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		return
-	music_volume = snappedf(clampf(float(cfg.get_value("audio", "music_volume", 1.0)), 0.0, 1.0), VOLUME_STEP)
-	sfx_volume = snappedf(clampf(float(cfg.get_value("audio", "sfx_volume", 1.0)), 0.0, 1.0), VOLUME_STEP)
-	text_speed = clampi(int(cfg.get_value(SECTION, "text_speed", 1)), 0, 2)
-	screen_shake = bool(cfg.get_value(SECTION, "screen_shake", true))
-	font_large = bool(cfg.get_value(SECTION, "font_large", false))
-	hint_level = clampi(int(cfg.get_value(SECTION, "hint_level", 2)), 0, 2)
-	button_scale_idx = clampi(int(cfg.get_value(SECTION, "button_scale_idx", 2)), 0, BUTTON_SCALE_PCT.size() - 1)
-	var legacy_layout := TouchLayout.FLOATING if bool(cfg.get_value("input", "floating_joystick", true)) else TouchLayout.FIXED
-	touch_layout = clampi(int(cfg.get_value("input", "touch_layout", legacy_layout)), 0, TOUCH_LAYOUT_NAMES.size() - 1)
-	touch_up_to_jump = bool(cfg.get_value("input", "touch_up_to_jump", false))
-	touch_layout_chosen = bool(cfg.get_value("input", "touch_layout_chosen", false))
-	back_hint_count = clampi(int(cfg.get_value(SECTION, "back_hint_count", 0)), 0, 99)
-	fast_travel_hint_shown = bool(cfg.get_value(SECTION, "fast_travel_hint_shown", false))
+	music_volume = snappedf(clampf(_cfg_float(cfg, "audio", "music_volume", 1.0), 0.0, 1.0), VOLUME_STEP)
+	sfx_volume = snappedf(clampf(_cfg_float(cfg, "audio", "sfx_volume", 1.0), 0.0, 1.0), VOLUME_STEP)
+	text_speed = clampi(_cfg_int(cfg, SECTION, "text_speed", 1), 0, 2)
+	screen_shake = _cfg_bool(cfg, SECTION, "screen_shake", true)
+	font_large = _cfg_bool(cfg, SECTION, "font_large", false)
+	hint_level = clampi(_cfg_int(cfg, SECTION, "hint_level", 2), 0, 2)
+	button_scale_idx = clampi(_cfg_int(cfg, SECTION, "button_scale_idx", 2), 0, BUTTON_SCALE_PCT.size() - 1)
+	var legacy_layout := TouchLayout.FLOATING if _cfg_bool(cfg, "input", "floating_joystick", true) else TouchLayout.FIXED
+	touch_layout = clampi(_cfg_int(cfg, "input", "touch_layout", legacy_layout), 0, TOUCH_LAYOUT_NAMES.size() - 1)
+	touch_up_to_jump = _cfg_bool(cfg, "input", "touch_up_to_jump", false)
+	touch_layout_chosen = _cfg_bool(cfg, "input", "touch_layout_chosen", false)
+	back_hint_count = clampi(_cfg_int(cfg, SECTION, "back_hint_count", 0), 0, 99)
+	fast_travel_hint_shown = _cfg_bool(cfg, SECTION, "fast_travel_hint_shown", false)
 	if cfg.has_section_key(SECTION, "haptics_level"):
-		haptics_level = clampi(int(cfg.get_value(SECTION, "haptics_level", 2)), 0, 3)
+		haptics_level = clampi(_cfg_int(cfg, SECTION, "haptics_level", 2), 0, 3)
 	else: ## eski ayar: input/haptics false -> 0, true -> 2
-		haptics_level = 2 if bool(cfg.get_value("input", "haptics", true)) else 0
+		haptics_level = 2 if _cfg_bool(cfg, "input", "haptics", true) else 0
+
+
+## Elle bozulmuş ayar dosyası oyunu açılışta durdurmasın: yanlış tür varsayılana döner.
+static func _cfg_num(cfg: ConfigFile, section: String, key: String, fallback: float) -> float:
+	var v: Variant = cfg.get_value(section, key, fallback)
+	return float(v) if (v is float or v is int) and is_finite(float(v)) else fallback
+
+
+static func _cfg_float(cfg: ConfigFile, section: String, key: String, fallback: float) -> float:
+	return _cfg_num(cfg, section, key, fallback)
+
+
+static func _cfg_int(cfg: ConfigFile, section: String, key: String, fallback: int) -> int:
+	return int(clampf(_cfg_num(cfg, section, key, fallback), -1.0e6, 1.0e6))
+
+
+static func _cfg_bool(cfg: ConfigFile, section: String, key: String, fallback: bool) -> bool:
+	var v: Variant = cfg.get_value(section, key, fallback)
+	return bool(v) if v is bool or v is int or v is float else fallback
 
 
 ## Yalnızca bu sınıfın anahtarlarını yazar; dosyadaki diğer anahtarlar korunur.

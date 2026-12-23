@@ -15,8 +15,9 @@ const XFADE_SEC := 1.5
 const MUSIC_BED_BUS := "MusicBed"
 const MUSIC_DB := -9.0
 const CINEMATIC_DUCK_DB := -6.0
-const CINEMATIC_DUCK_IN_SEC := 0.25
-const CINEMATIC_DUCK_OUT_SEC := 0.35
+const CINEMATIC_AMB_DUCK_DB := -9.0
+const CINEMATIC_DUCK_IN_SEC := 0.40
+const CINEMATIC_DUCK_OUT_SEC := 0.45
 const COMBAT_POLL_SEC := 0.4
 const COMBAT_ROOM_EXIT_FADE_SEC := 0.8
 const AMB_DB := -11.0
@@ -101,7 +102,9 @@ var _combat_last_ms: int = -100000
 var _combat_player: AudioStreamPlayer
 var _combat_tween: Tween
 var _duck_tween: Tween
+var _stinger_tween: Tween
 var _bed_duck_db: float = 0.0
+var _amb_duck_db: float = 0.0
 var _cinematic_duck: bool = false
 ## v1.23: bölge içi oda atmosfer ayrışması (LPF + perde + dB, parça baştan başlamaz) ve mobil kurtarma.
 var _bed_lpf: AudioEffectLowPassFilter
@@ -201,6 +204,9 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch: float = -1.0) -> vo
 	if id == &"footstep" or id == &"land" or id == &"sword_hit":
 		pitch_base *= randf_range(0.92, 1.08)
 		vol = linear_to_db(maxf(db_to_linear(volume_db) * randf_range(0.92, 1.08), 0.0001))
+	elif id == &"page_turn":
+		pitch_base *= randf_range(0.95, 1.05)
+		vol = linear_to_db(maxf(db_to_linear(volume_db) * randf_range(0.93, 1.07), 0.0001))
 	elif pitch <= 0.0:
 		pitch_base = randf_range(0.95, 1.05)
 	p.volume_db = vol
@@ -418,8 +424,8 @@ func _target_bed_duck_db() -> float:
 	return 0.0
 
 
-## Sinematik ducking (M-P2-11): MusicBed'i -6 dB kıs, çatışma ve lanet katmanlarını yumuşakça bastır;
-## bitişte eski seviyeye dön.
+## Sinematik ducking (M-P2-11, v1.24): MusicBed'i -6 dB, Ambience veri yolunu -9 dB yumuşakça kıs,
+## çatışma/lanet katmanlarını ve sarkan kısa müzikleri (discovery) söndür; bitişte eski seviyeye dön.
 func set_cinematic_duck(active: bool) -> void:
 	if _cinematic_duck == active:
 		return
@@ -427,6 +433,7 @@ func set_cinematic_duck(active: bool) -> void:
 	if not _enabled or _shutting_down:
 		return
 	if active:
+		_fade_out_stinger(CINEMATIC_DUCK_IN_SEC)
 		if _combat_music:
 			_stop_combat_layer(CINEMATIC_DUCK_IN_SEC)
 		else:
@@ -439,15 +446,23 @@ func is_cinematic_ducked() -> bool:
 	return _cinematic_duck
 
 
-## Bölge müziği alt veri yolunu (MusicBed) kısar/açar; çapraz geçiş tween'leriyle çakışmaz.
+func _target_amb_duck_db() -> float:
+	return CINEMATIC_AMB_DUCK_DB if _cinematic_duck else 0.0
+
+
+## Bölge müziği alt veri yolunu (MusicBed) ve ortam veri yolunu (Ambience) yumuşakça kısar/açar;
+## çapraz geçiş tween'leriyle çakışmaz.
 func _set_bed_duck(target_db: float, sec: float) -> void:
+	var target_amb := _target_amb_duck_db()
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 	if sec <= 0.0 or _shutting_down:
 		_apply_bed_duck(target_db)
+		_apply_amb_duck(target_amb)
 		return
-	_duck_tween = create_tween()
+	_duck_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_duck_tween.tween_method(_apply_bed_duck, _bed_duck_db, target_db, sec)
+	_duck_tween.tween_method(_apply_amb_duck, _amb_duck_db, target_amb, sec)
 
 
 func _apply_bed_duck(db: float) -> void:
@@ -455,6 +470,27 @@ func _apply_bed_duck(db: float) -> void:
 	var idx := AudioServer.get_bus_index(MUSIC_BED_BUS)
 	if idx >= 0:
 		AudioServer.set_bus_volume_db(idx, db)
+
+
+func _apply_amb_duck(db: float) -> void:
+	_amb_duck_db = db
+	var idx := AudioServer.get_bus_index("Ambience")
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, db)
+
+
+func _fade_out_stinger(sec: float) -> void:
+	if _stinger_tween != null and _stinger_tween.is_valid():
+		_stinger_tween.kill()
+	_stinger_tween = null
+	if not is_instance_valid(_stinger_player) or not _stinger_player.playing:
+		return
+	if sec <= 0.0 or _shutting_down:
+		_stinger_player.stop()
+		return
+	_stinger_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_stinger_tween.tween_property(_stinger_player, "volume_db", -60.0, sec)
+	_stinger_tween.tween_callback(_stinger_player.stop)
 
 
 ## Bölge ortamı: önce assets/audio/ambient/<bölge>.ogg, yoksa synth.
@@ -483,6 +519,7 @@ func enter_title_mode() -> void:
 	_cinematic_duck = false
 	_typing = false
 	_stop_short_sounds()
+	_apply_amb_duck(0.0)
 	_curse_db = -80.0
 	_update_curse_layer(0.0)
 	_stop_combat_layer(0.0)
@@ -603,6 +640,9 @@ func _play_file_or_sfx(path: String, fallback: StringName) -> void:
 	if stream == null:
 		play_sfx(fallback)
 		return
+	if _stinger_tween != null and _stinger_tween.is_valid():
+		_stinger_tween.kill()
+	_stinger_tween = null
 	_stinger_player.stream = stream
 	_stinger_player.volume_db = -2.0
 	_stinger_player.pitch_scale = 1.0
@@ -622,6 +662,9 @@ func stinger(id: StringName) -> void:
 		return
 	_last_stinger_id = id
 	_last_stinger_ms = now
+	if _stinger_tween != null and _stinger_tween.is_valid():
+		_stinger_tween.kill()
+	_stinger_tween = null
 	_stinger_player.stream = s
 	_stinger_player.volume_db = -2.0
 	_stinger_player.pitch_scale = 1.0
@@ -767,7 +810,7 @@ func _connect_hooks() -> void:
 
 func _enqueue_boot() -> void:
 	# Hot SFX first, then the rest, stingers, then idle pre-warm of other region beds.
-	var hot: Array[StringName] = [&"footstep", &"ui_click", &"jump", &"land", &"sword_swing", &"sword_hit", &"typewriter"]
+	var hot: Array[StringName] = [&"footstep", &"ui_click", &"page_turn", &"jump", &"land", &"sword_swing", &"sword_hit", &"typewriter"]
 	for id in hot:
 		_queue.append([String(id), &"sfx", id])
 	for r in [&"awakening"]:
@@ -991,6 +1034,12 @@ func _on_curse_changed(value: float) -> void:
 func _on_ending(_ending_id: StringName) -> void:
 	## Tek final (BÖLÜM I SONU): iyi son damgası + final döngüsü.
 	stinger(&"ending_good")
+	## Final sahnesi oynuyorsa çekirdek müziği kaçışa kadar sürer; döngüyü FinalSequence başlatır.
+	if EndingManager.current == EndingManager.Ending.NONE:
+		start_finale_music()
+
+
+func start_finale_music() -> void:
 	if _enabled and not _shutting_down and _play_music_file(MusicMap.track_for_cue("finale")):
 		_finale_music = true
 		_stop_combat_layer(MusicMap.COMBAT_OUT_SEC)
@@ -1010,6 +1059,7 @@ func _notification(what: int) -> void:
 			_set_beds_stream_paused(false)
 			_recover_beds_if_stopped()
 			_apply_bed_duck(_target_bed_duck_db())
+			_apply_amb_duck(_target_amb_duck_db())
 
 
 func _snapshot_playback_positions() -> void:
@@ -1236,6 +1286,9 @@ func shutdown_for_quit() -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 	_duck_tween = null
+	if _stinger_tween != null and _stinger_tween.is_valid():
+		_stinger_tween.kill()
+	_stinger_tween = null
 	if _mood_tween != null and _mood_tween.is_valid():
 		_mood_tween.kill()
 	_mood_tween = null

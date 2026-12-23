@@ -19,7 +19,7 @@ var _pushing: bool = false
 var _carrier: Node2D = null
 ## Taşıyan son kez sağlam zemindeyken bedenin bırakılacağı yer (ölüm/oda değişiminde buraya düşer).
 var _last_safe: Vector2 = Vector2.ZERO
-const CARRY_OFFSET := Vector2(-3, -50)
+const CARRY_OFFSET := Vector2(6, -28)
 var is_anchored: bool = false
 var _stepped: bool = false
 var _land_fx_ms: int = -4000
@@ -69,6 +69,8 @@ func setup_from_data(data: Dictionary) -> void:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		## Ayak hizası: body_echo dokusu zemine oturur (−20 havada asılı duruyordu).
 		sprite.offset = Vector2(0, -15)
+		## Noroi hangi yöne bakarken düştüyse beden de o yöne yatar.
+		sprite.flip_h = float(data.get("facing", 1.0)) < 0.0
 		sprite.visible = not _is_bridge_plank_held()
 	## Köprüye yerleşmiş beden kalasla çizilir; arkasındaki yuvarlak hale Noroi'yi bastırıyordu.
 	## Dokunma alanı ve etiket InteractGlow'da aynen kalır.
@@ -124,8 +126,8 @@ func on_interact(by: Node) -> void:
 	GameState.set_story_flag(&"first_corpse_discovered")
 	if not bool(GameState.player_progress_knowledge.get("first_corpse_line_seen", false)):
 		GameState.player_progress_knowledge["first_corpse_line_seen"] = true
-		DialogueManager.say("Noroi", "Bu benim kıyafetim.")
-		DialogueManager.say("Noroi", "Demek bedenim gerçekten burada kaldı.")
+		DialogueManager.say("Noroi", "Bu pelerin… bu benim.")
+		DialogueManager.say("Noroi", "Hâlâ soğumamış bile.")
 	# İlk etkileşim: Echo (oyuncu bilgisi).
 	if not _echo_done:
 		_echo_done = true
@@ -140,7 +142,7 @@ func on_interact(by: Node) -> void:
 		var seen_now: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 		if not seen_now.has(String(echo_id)):
 			seen_now.append(String(echo_id))
-		DialogueManager.say("Noroi", "Ağır ama sırtlayıp taşıyabilirim.")
+		DialogueManager.say("Noroi", "Kendi ağırlığım… yine de sırtlayabilirim.")
 		return
 	# Taşınıyorsa: bırak.
 	if is_carried():
@@ -238,8 +240,10 @@ func _release(at: Vector2) -> void:
 	_airborne = false
 	_ground = null
 	rotation = 0.0
+	if by and is_instance_valid(by) and by.has_method("get_facing"):
+		_data["facing"] = float(by.get_facing())
 	if sprite:
-		sprite.flip_h = false
+		sprite.flip_h = float(_data.get("facing", 1.0)) < 0.0
 	collision_layer = 1
 	z_index = 0
 	if by and is_instance_valid(by) and by.has_method("set_carrying"):
@@ -546,7 +550,8 @@ func _resolve_echo_id() -> StringName:
 func _build_echo_entry() -> Dictionary:
 	var room := String(_data.get("room", "awakening"))
 	var reason := String(_data.get("reason", "unknown"))
-	var life := int(_data.get("life_index", 0)) + 1
+	## Ölüm sayacı beden kaydından önce artar: ilk ölümün bedeni life_index 1 = 1. hayat.
+	var life := maxi(1, int(_data.get("life_index", 1)))
 	var place: String = ROOM_LINES.get(room.get_slice("_", 0), "Taş zemin soğuktu.")
 	var cause: String = REASON_LINES.get(reason, "Sonra her şey sustu.")
 	return {
@@ -568,7 +573,7 @@ func _build_echo_entry() -> Dictionary:
 
 const ROOM_LINES := {
 	"awakening": "Yatağın yanındaydım; saat hâlâ tıkırdıyordu.",
-	"decay": "Sarmaşıklar bileklerime dolanmıştı.",
+	"decay": "Duvarları sarmaşık kaplamıştı.",
 	"library": "Raflar fısıldıyordu; sayfalar adımı biliyordu.",
 	"experiment": "Hücrelerin camı buğuluydu, koridor sessizdi.",
 	"mirrors": "Aynadaki ben, benden önce düştü.",
@@ -576,7 +581,7 @@ const ROOM_LINES := {
 }
 const REASON_LINES := {
 	"hearts": "Bir darbe daha geldi, dizlerim boşaldı.",
-	"hazard": "Zemin yalan söyledi. Düştüm.",
+	"hazard": "Ayağımın altı boşaldı, tutunamadım.",
 	"curse": "Lanet damarlarımdan yükseldi; ben değildim artık.",
 	"keeper": "Silüetin pençesi vurdu ama eli titriyordu.",
 	"mercy": "Silüet fısıldadı: Biraz dinlen.",
@@ -585,7 +590,7 @@ const REASON_LINES := {
 }
 const LIFE_LINES := [
 	"Çiçeği kimin bıraktığını göremedim.",
-	"Bu beden benim ama ben içinde değilim.",
+	"Orada yatan benim, nefesim hâlâ burada.",
 	"Bedenim kaldı. Yol hâlâ aklımda.",
 	"Bir ses, bir dahaki sefere yavaş yürü, dedi.",
 ]
@@ -811,6 +816,7 @@ func _persist_position() -> void:
 	for c in GameState.world_memory_state["corpses"]:
 		if c is Dictionary and String(c.get("id", "")) == corpse_id:
 			c["position"] = {"x": global_position.x, "y": global_position.y}
+			c["facing"] = float(_data.get("facing", 1.0))
 			break
 	_recompute_plates()
 	if is_inside_tree():

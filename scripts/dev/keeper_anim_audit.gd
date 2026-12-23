@@ -110,14 +110,21 @@ func _run() -> void:
 	dm.clear()
 	gs.player_progress_knowledge["vigil_talk_done"] = true
 	root.get_node("PuzzleManager").mark_solved(&"awakening_vigil_trace")
-	## CS01 sinematiği (play_once) ayrılıştan önce oynar; bitmesini bekle.
+	## CS01 siyaha indiğinde Shilda perde arkasında gizlenir; sahnede ayrılış klibi oynamaz.
 	var t0 := Time.get_ticks_msec()
-	while sprite.animation != &"disappear" and Time.get_ticks_msec() - t0 < 20000:
+	while keeper.visible and Time.get_ticks_msec() - t0 < 20000:
 		await process_frame
 		if dm.is_open:
 			dm.clear()
-	check(sprite.animation == &"disappear" and keeper.visible and not keeper.can_interact(), "vigil departure plays on stage and disables interaction")
-	check(keeper.presence == "hidden" and keeper.collision_layer == 0, "departure clears gameplay presence and collision immediately")
+	check(not keeper.visible and not keeper.is_present(), "vigil scene hides keeper behind the curtain")
+	check(keeper.presence == "hidden" and keeper.collision_layer == 0, "vigil departure clears gameplay presence and collision")
+	check(sprite.animation != &"disappear", "no departure clip after the vigil scene")
+	check(bool(gs.player_progress_knowledge.get("vigil_parted", false)), "vigil departure is recorded")
+
+	rm.enter_room(&"decay_garden", &"default")
+	await process_frame
+	await process_frame
+	check(keeper.play_disappear() and sprite.animation == &"disappear" and keeper.visible and not keeper.can_interact(), "departure plays on stage and disables interaction")
 	keeper._face_idle()
 	dm.say("Shilda", "Gidiyorum.")
 	check(sprite.animation == &"disappear" and sprite.is_playing(), "idle and dialogue leave disappearance playing")
@@ -125,6 +132,9 @@ func _run() -> void:
 	await create_timer(0.75).timeout
 	check(not keeper.visible, "disappear hides keeper when the clip ends")
 
+	rm.enter_room(&"library_witness", &"default")
+	await process_frame
+	await process_frame
 	rm.enter_room(&"decay_garden", &"default")
 	await process_frame
 	await process_frame

@@ -213,6 +213,10 @@ func _physics_process(delta: float) -> void:
 	_update_shake(delta)
 
 
+## Hedef tanıtımı oda başına bir kez, yalnız ilk girişte.
+var _panned_rooms: Dictionary = {}
+
+
 func _begin_goal_pan() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -220,9 +224,13 @@ func _begin_goal_pan() -> void:
 		return
 	if _focus != null or DeathManager.is_dying:
 		return
+	var room := RoomManager.get_active_room_id()
+	if _panned_rooms.has(room) or not GameState.last_visit_was_new:
+		return
 	var goal := _find_room_goal()
 	if goal == Vector2.INF or _sees(goal):
 		return
+	_panned_rooms[room] = true
 	_pan_from = global_position
 	_pan_room = RoomManager.get_active_room_id()
 	_pan_to = _clamp_to_room(goal)
@@ -241,13 +249,21 @@ func _find_room_goal() -> Vector2:
 			if not (n is Node2D) or not root.is_ancestor_of(n):
 				continue
 			var node := n as Node2D
-			if not node.is_visible_in_tree():
+			if not node.is_visible_in_tree() or _goal_done(node):
 				continue
 			var d := _target.global_position.distance_to(node.global_position)
 			if d > best_d:
 				best_d = d
 				best = node.global_position
 	return best
+
+
+func _goal_done(node: Node) -> bool:
+	for key in ["puzzle_id", "required_puzzle"]:
+		var id := String(node.get(key)) if node.get(key) != null else ""
+		if id != "" and PuzzleManager.is_solved(StringName(id)):
+			return true
+	return false
 
 
 func _sees(world_pos: Vector2) -> bool:
@@ -258,6 +274,11 @@ func _sees(world_pos: Vector2) -> bool:
 func _step_goal_pan(delta: float) -> void:
 	if DeathManager.is_dying or not is_instance_valid(_target) or RoomManager.get_active_room_id() != _pan_room:
 		_pan_phase = 0
+		return
+	## Oyuncu yürümeye başladıysa kamera onu bekletmez.
+	if _target is CharacterBody2D and absf((_target as CharacterBody2D).velocity.x) > 4.0:
+		_pan_phase = 0
+		_prev_target_x = _target.global_position.x
 		return
 	if _zoom_hold > 0.0:
 		_zoom_hold -= delta

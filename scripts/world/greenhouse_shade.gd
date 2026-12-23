@@ -9,6 +9,7 @@ signal reached(shade_id: StringName)
 const START_X := 300.0
 const WALK_SPEED := 62.0
 const KNEEL_TIME := 3.2
+const KNEEL_FRAME := 1
 const GAP_TIME := 1.4
 const SHADE_TINT := Color(0.05, 0.03, 0.08, 0.86)
 
@@ -109,7 +110,10 @@ func _kneel() -> void:
 	state = State.KNEEL
 	_t = 0.0
 	_spr.speed_scale = 1.0
-	_spr.play(&"death") ## iki karelik çöküş: diz çöküp saksıya eğilir
+	## Ölüm klibinin yalnız diz çökme karesi: son kareler yüzüstü yatıştır, ipucu okunmaz.
+	_spr.play(&"death")
+	_spr.set_frame_and_progress(KNEEL_FRAME, 0.0)
+	_spr.pause()
 	_spr.modulate = SHADE_TINT
 	set_meta("kneeling", true)
 	_glow.global_position = Vector2(target_x, ground_y - 6.0)

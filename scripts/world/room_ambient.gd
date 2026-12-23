@@ -73,6 +73,7 @@ func tick_at(px: float, cx: float) -> bool:
 
 
 func _maybe_fast_travel_hint() -> void:
+	if TestMode.active: return ## ortak ayar dosyasındaki tek seferlik ipucu harcanmasın
 	GameSettings.ensure_loaded()
 	if GameSettings.fast_travel_hint_shown or _revisit_streak < REVISIT_STREAK_FOR_HINT:
 		return

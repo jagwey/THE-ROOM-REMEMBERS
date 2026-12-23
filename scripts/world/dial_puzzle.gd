@@ -73,6 +73,7 @@ func _ready() -> void:
 	for i in targets.size():
 		var d := Dial.new()
 		d.owner_puzzle = self
+		d.set_meta(&"hide_interact_name", true)
 		d.index = i
 		d.name = "Dial%d" % i
 		d.collision_layer = 8
@@ -93,6 +94,7 @@ func _ready() -> void:
 		d.add_child(d.stand)
 		var lbl := Label.new()
 		lbl.name = "DialValue"
+		lbl.z_index = 5 ## oyuncu kadranın önünde dururken saat okunur kalsın
 		lbl.position = Vector2(-60, -69)
 		lbl.size = Vector2(120, 22)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

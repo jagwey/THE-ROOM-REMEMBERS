@@ -679,9 +679,17 @@ func test_audio_ghost_combat_and_quit_leak() -> void:
 	ov2.finished.connect(func() -> void: fin2[0] += 1)
 	current_scene.add_child(ov2)
 	await process_frame
+	## Resim açılana kadar düğme sayılmaz; açılınca koruma süresi de geçmiş olsun.
+	var open_until := Time.get_ticks_msec() + 3000
+	while int(ov2.get("_phase")) != int(co_script.Phase.PLAYING) and Time.get_ticks_msec() < open_until:
+		await process_frame
 	ov2.set("_elapsed", grace + 0.1)
 	ov2.call("_on_skip_pressed")
-	await _wait(0.3)
+	check(float(ov2.get("_skip_armed_left")) > 0.0, "first skip press arms the confirm")
+	check(not bool(ov2.get("_closing")), "first skip press only asks")
+	await _wait(0.4)
+	ov2.call("_on_skip_pressed")
+	await _wait(1.4)
 	check(fin2[0] == 1, "normal skip after grace emits finished once", fin2[0])
 	check(bool(co_script.call("has_seen", self, "cs01_awakening_rift")),
 		"normal completion writes mark_seen")

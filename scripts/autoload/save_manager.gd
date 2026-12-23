@@ -163,6 +163,17 @@ func _build_fresh_commit_data() -> Dictionary:
 
 
 ## Devam Et açık mı (P1-1): yükleyiciyle aynı yan etkisiz seçim; okunamayan dosya tek başına yetmez.
+## Diskte kayıt dosyası var ama hiçbiri okunamıyor (başlık ekranı oyuncuya söyler).
+func has_unreadable_save() -> bool:
+	if has_save():
+		return false
+	for base in [SAVE_PATH, resume_path()]:
+		for suffix in ["", ".bak", ".prev"]:
+			if FileAccess.file_exists(base + suffix):
+				return true
+	return false
+
+
 func has_save() -> bool:
 	return not select_save_candidate().is_empty()
 
@@ -288,6 +299,7 @@ func _build_data() -> Dictionary:
 
 
 func _write_atomic(path: String, data: Dictionary, preserve_serial: bool = false) -> bool:
+	if TestMode.blocks_write(path): return false
 	if preserve_serial:
 		data["save_serial"] = _serial_of(data)
 	else:
@@ -920,9 +932,19 @@ func _deserialize_life(raw: Variant) -> Dictionary:
 	_coerce_container(base, "dialogue_flags", false)
 	var cp: Variant = base.get("checkpoint", GameState.DEFAULT_CHECKPOINT)
 	if cp is Dictionary:
-		base["checkpoint"] = Vector2(_float_of(cp.get("x", 120), 120.0), _float_of(cp.get("y", 280), 280.0))
+		base["checkpoint"] = Vector2(_float_of(cp.get("x", 120), 120.0), _float_of(cp.get("y", 288), 288.0))
 	elif not (cp is Vector2):
 		base["checkpoint"] = GameState.DEFAULT_CHECKPOINT
+	## Bozuk kayıt: sonsuz/oda dışı konum oyuncuyu boşluğa doğurmasın.
+	var pos: Vector2 = base["checkpoint"]
+	if not pos.is_finite() or pos.x < -200.0 or pos.x > 6000.0 or pos.y < -400.0 or pos.y > 1000.0:
+		base["checkpoint"] = GameState.DEFAULT_CHECKPOINT
+	for key in {"room": &"awakening", "checkpoint_room": &"awakening", "spawn_id": &"default"}:
+		var v: Variant = base.get(key)
+		var text := String(v) if v is String or v is StringName else ""
+		if text == "":
+			text = "default" if key == "spawn_id" else "awakening"
+		base[key] = StringName(text)
 	return base
 
 

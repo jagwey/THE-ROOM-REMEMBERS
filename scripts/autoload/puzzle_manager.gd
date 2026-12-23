@@ -151,7 +151,12 @@ func _celebrate_solve(puzzle_id: StringName = &"") -> void:
 			am.play_sfx(pick[0], pick[1])
 	if OS.get_environment("TORIMON_TEST") == "1":
 		return
-	SealBanner.show_banner("HATIRLANDI", "Bir kilit daha açıldı.")
+	SealBanner.show_banner("HATIRLANDI", "Oda bunu hatırlayacak." if puzzle_id in NO_LOCK_SOLVES else "Bir kilit daha açıldı.")
+
+
+## Kapı/kilit açmayan çözümler: afiş olmayan bir kilitten söz etmesin.
+const NO_LOCK_SOLVES: Array[StringName] = [&"passage_step_high", &"decay_vines", &"decay_weight_latch",
+	&"mirrors_gallery_plate_2", &"mirrors_gallery_plate_3", &"core_bloom_weight"]
 
 
 func is_solved(puzzle_id: StringName) -> bool:
@@ -280,6 +285,28 @@ func gate_open(all_ids: PackedStringArray, legacy_id: StringName = &"") -> bool:
 		if not (is_solved(StringName(id)) or is_live(StringName(id))):
 			return false
 	return true
+
+
+const EARLY_HINT_STUCK_THRESHOLD := 3
+
+
+func is_journal_hint_fully_unlocked() -> bool:
+	return GameState.has_story_flag(&"memory_book_taken")
+
+
+func puzzle_stuck_count(pid: StringName) -> int:
+	if pid == &"":
+		return 0
+	var key := String(pid)
+	var deaths: Variant = GameState.world_memory_state.get("hint_deaths")
+	var fails: Variant = GameState.world_memory_state.get("hint_fails")
+	var d := int((deaths as Dictionary).get(key, 0)) if deaths is Dictionary else 0
+	var f := int((fails as Dictionary).get(key, 0)) if fails is Dictionary else 0
+	return d + f
+
+
+func is_emergency_hint_unlocked(pid: StringName) -> bool:
+	return not is_journal_hint_fully_unlocked() and puzzle_stuck_count(pid) >= EARLY_HINT_STUCK_THRESHOLD
 
 
 ## Ölüm kapısı (§4.4): explicit kademe bu kadar oda-içi ölümle açılır (varsayılan 1).
@@ -483,7 +510,7 @@ const HINTS: Dictionary = {
 		"explicit": "Perdeye doğru koş ve Gölge Atılması ile içinden geç."
 	},
 	&"core_vault_order": {
-		"goal": "Hafıza kasası karanlık. Üç tarih sütunu doğru sıra bekliyor.",
+		"goal": "Hafıza kasası karanlık. Üç tarih kristali doğru sıra bekliyor.",
 		"orientation": "Topladığın yılları hatırla; sütunlar kronolojik sıra ister.",
 		"explicit": "1927, sonra 1995, sonra Son. Kasa ancak bu sırayla açılır."
 	},

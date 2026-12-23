@@ -217,7 +217,9 @@ func _test_p2() -> void:
 	check(veil != null and choice != null, "p2 curtain and flower exist")
 	var start := veil.global_position.x - 40.0
 	await _dash_through(start)
-	check(player.global_position.x > veil.global_position.x - 18.0, "p2 normal dash reaches the curtain (precondition)", player.global_position.x)
+	## Perde oyuncuyu HOLD_X (22) uzaklıkta tutar: temas var, geçiş yok.
+	check(player.global_position.x > veil.global_position.x - 24.0, "p2 normal dash reaches the curtain (precondition)", player.global_position.x)
+	check(player.global_position.x < veil.global_position.x, "p2 normal dash is held on its own side", player.global_position.x)
 	check(not pm.is_solved(&"core_bloom_weight") and not veil.is_open(), "p2 normal dash does not open the curtain")
 	_quiet()
 	heard.clear()
@@ -314,17 +316,15 @@ func _test_p4() -> void:
 
 ## ---------------------------------------------------------------- p5
 func _test_p5() -> void:
-	var subs: Array = Overlay.TIMED_SUBTITLES["cs01_awakening_rift"]
+	## Satırlar artık dokunuşla ilerliyor: okuma süresi oyuncunundur, burada satır uzunluğu korunur.
+	var lines: Array = Overlay.CUTSCENES["cs01_awakening_rift"]
 	var talk := FileAccess.get_file_as_string("res://data/dialogue/awakening_vigil.json")
-	var last := 0.0
-	for s in subs:
-		var span := float(s["to"]) - float(s["from"])
-		check(float(s["from"]) >= last and float(s["to"]) <= 18.0, "p5 subtitle is in order and inside the clip", s["text"])
-		check(String(s["text"]).length() / span <= 17.0, "p5 subtitle is readable (chars/s)", snappedf(String(s["text"]).length() / span, 0.1))
-		check(not talk.contains(String(s["text"])), "p5 subtitle does not repeat the vigil talk", s["text"])
+	check(lines.size() >= 5, "p5 cs01 keeps its lines", lines.size())
+	for text: String in lines:
+		check(text.length() > 0 and text.length() <= 60, "p5 line is one short thought", text.length())
+		check(not talk.contains(text), "p5 subtitle does not repeat the vigil talk", text)
 		for banned in ["Shilda", "X'", "kapı", "izimi"]:
-			check(not String(s["text"]).contains(banned), "p5 subtitle has no '%s'" % banned)
-		last = float(s["to"])
+			check(not text.contains(banned), "p5 subtitle has no '%s'" % banned)
 
 
 ## ---------------------------------------------------------------- p6
@@ -349,15 +349,44 @@ func _test_p6() -> void:
 ## ---------------------------------------------------------------- p7
 func _test_p7() -> void:
 	var saved: int = GameSettingsScript.hint_level
+	## 1) Kitap öncesi kilitli hâl (stuck < 3) ve 3 takılmada acil ipucu hâli.
+	await _boot()
+	await _enter(&"awakening")
+	GameSettingsScript.hint_level = 2
+	var journal := get_first_node_in_group("journal_ui")
+	journal.open_journal()
+	await process_frame
+	var btn := journal.find_child("NextHintBtn", true, false) as Button
+	if btn == null:
+		btn = journal.get("_hint_next_btn")
+	journal._on_entry_selected(0)
+	check(not pm.is_journal_hint_fully_unlocked() and not pm.is_emergency_hint_unlocked(&"awakening_corpse_plate"),
+		"p7 pre-book locked before 3 stucks")
+	check(String(journal._entries[0].get("body", "")).contains("Henüz Kilitli") and btn != null and not btn.visible,
+		"p7 pre-book shows locked text and hides NextHintBtn", journal._entries[0].get("body", ""))
+	journal.close_journal()
+	## 3 kez takılma (2 ölüm + 1 hata) → tek acil ipucu, NextHintBtn hâlâ gizli.
+	gs.world_memory_state["hint_deaths"] = {"awakening_corpse_plate": 2}
+	gs.world_memory_state["hint_fails"] = {"awakening_corpse_plate": 1}
+	check(pm.puzzle_stuck_count(&"awakening_corpse_plate") == 3 and pm.is_emergency_hint_unlocked(&"awakening_corpse_plate"),
+		"p7 pre-book 3 stucks unlocks emergency hint")
+	journal.open_journal()
+	await process_frame
+	journal._on_entry_selected(0)
+	check(String(journal._entries[0].get("body", "")).contains("Acil İpucu") and not btn.visible,
+		"p7 emergency hint shown and NextHintBtn remains hidden", journal._entries[0].get("body", ""))
+	journal.close_journal()
+	## 2) Kitap alındıktan sonra (memory_book_taken = true): tam 3 kademeli sistem + hint_level sınırı.
 	for level in 3:
 		await _boot()
+		gs.set_story_flag(&"memory_book_taken", true)
 		await _enter(&"awakening")
 		GameSettingsScript.hint_level = level
 		var cap := level + 1
-		var journal := get_first_node_in_group("journal_ui")
+		journal = get_first_node_in_group("journal_ui")
 		journal.open_journal()
 		await process_frame
-		var btn := journal.find_child("NextHintBtn", true, false) as Button
+		btn = journal.find_child("NextHintBtn", true, false) as Button
 		if btn == null:
 			btn = journal.get("_hint_next_btn")
 		journal._on_entry_selected(0)
@@ -367,7 +396,17 @@ func _test_p7() -> void:
 			var before := int(journal._entries[0]["tier"])
 			btn.pressed.emit()
 			await process_frame
+			if before == 2:
+				## Tam çözüm onay ister; hemen gelen ikinci dokunuş da onay sayılmaz.
+				check(int(journal._entries[0]["tier"]) == 2 and btn.text.contains("Emin misin"), "p7 level %d: solution asks to confirm" % level, btn.text)
+				btn.pressed.emit()
+				await process_frame
+				check(int(journal._entries[0]["tier"]) == 2, "p7 level %d: double tap does not confirm" % level)
+				await create_timer(0.6, true, false, true).timeout
+				btn.pressed.emit()
+				await process_frame
 			presses += 1
+			await create_timer(0.6, true, false, true).timeout
 			check(int(journal._entries[0]["tier"]) == before + 1, "p7 level %d: press %d opens a new tier" % [level, presses])
 		check(presses == cap - 1 and int(journal._entries[0]["tier"]) == cap, "p7 level %d: stops at tier %d" % [level, cap], presses)
 		check(btn.disabled and btn.text.contains("Ayarlarda") == (cap < 3), "p7 level %d: disabled label tells why" % level, btn.text)

@@ -145,6 +145,7 @@ func _run() -> void:
 	check(brick.visible, "DateBrick live unlock")
 	rm.enter_room(&"decay_shilda_wall")
 	gs.player_progress_knowledge.wall_chase_deaths = 2
+	_room(&"decay_shilda_wall").get_node("Interactive/Encounter")._running = true ## yalnız kovalamaca ölümü sayılır
 	root.get_node("DeathManager").death_started.emit(&"audit")
 	await process_frame
 	check(wall.max_hits == 1 and not wall.is_broken(), "live third chase death enables mercy")

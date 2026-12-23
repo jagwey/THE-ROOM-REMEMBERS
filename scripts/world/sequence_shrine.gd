@@ -9,6 +9,8 @@ const DRESS := preload("res://scripts/world/platform_dress.gd")
 @export var order: PackedStringArray = PackedStringArray()
 @export var fail_line: String = ""
 @export var success_line: String = ""
+## Çözüldükten sonraki kısa tekrar; boşsa success_line söylenir.
+@export var done_line: String = ""
 ## x, y_top, width. width <= 0 ise tahta yok.
 @export var bridge: Vector3 = Vector3.ZERO
 ## Açıksa yanlış adım (zinciri yeniden başlatmayan) lanete +1 yazar.
@@ -103,8 +105,9 @@ func press(step_id: String, source: Node = null) -> void:
 
 func _repeat_clue() -> void:
 	_add_evidence()
-	if success_line != "" and not DialogueManager.is_open:
-		DialogueManager.say("Noroi", success_line)
+	var again := done_line if done_line != "" else success_line
+	if again != "" and not DialogueManager.is_open:
+		DialogueManager.say("Noroi", again)
 
 
 func _add_evidence() -> void:

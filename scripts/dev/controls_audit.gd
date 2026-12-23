@@ -59,19 +59,19 @@ func _mechanics(player: CharacterBody2D, state: Node, dm: Node) -> void:
 	check(player._state != &"dash", "dash blocked during cooldown")
 	# Gölge Atılması bariyeri
 	state.player_progress_knowledge["ability_shadow_dash"] = false
-	await _enter(&"mirrors_shrine", Vector2(500, 288), dm)
+	await _enter(&"mirrors_shrine", Vector2(450, 288), dm)
 	player._facing = 1.0
 	player._on_dash()
 	await create_timer(0.4).timeout
 	dm.clear()
-	check(player.global_position.x < 560.0, "curse barrier stops normal dash")
+	check(player.global_position.x < 510.0, "curse barrier stops normal dash")
 	state.player_progress_knowledge["ability_shadow_dash"] = true
-	await _enter(&"mirrors_shrine", Vector2(530, 288), dm)
+	await _enter(&"mirrors_shrine", Vector2(480, 288), dm)
 	player._facing = 1.0
 	player._on_dash()
 	await create_timer(0.4).timeout
 	dm.clear()
-	check(player.global_position.x > 572.0, "shadow dash passes curse barrier")
+	check(player.global_position.x > 522.0, "shadow dash passes curse barrier")
 	# Balkon: ruh mührü kalktı (Faz 2); boşluğun ötesindeki geçiş alanı kapıyı açar
 	await _enter(&"awakening_balcony", Vector2(850, 288), dm)
 	await create_timer(0.5).timeout

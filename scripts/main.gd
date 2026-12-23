@@ -13,8 +13,8 @@ var _intro_played := false
 
 ## room_id -> { node_name, bounds, spawns, checkpoint, bg }
 const ROOM_DEFS := {
-	"awakening": {"node": "Awakening", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(120, 280), "bg": "res://assets/backgrounds/awakening",
-		"spawns": {"default": Vector2(120, 280), "rebirth_bed": Vector2(120, 280), "from_passage": Vector2(1160, 288), "from_awakening_balcony": Vector2(1160, 288), "from_awakening_s_room": Vector2(932, 288), "seal_awakening": Vector2(380, 288)}},
+	"awakening": {"node": "Awakening", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(120, 288), "bg": "res://assets/backgrounds/awakening",
+		"spawns": {"default": Vector2(120, 288), "rebirth_bed": Vector2(120, 288), "from_passage": Vector2(1160, 288), "from_awakening_balcony": Vector2(1160, 288), "from_awakening_s_room": Vector2(932, 288), "seal_awakening": Vector2(380, 288)}},
 	"awakening_passage": {"node": "AwakeningPassage", "bounds": Rect2(0, 0, 1500, 360), "checkpoint": Vector2(600, 288), "bg": "res://assets/backgrounds/decay",
 		"spawns": {"default": Vector2(80, 288), "from_awakening": Vector2(80, 288), "from_awakening_balcony": Vector2(80, 288), "from_awakening_vigil": Vector2(1410, 288), "from_seal": Vector2(1410, 288)}},
 	"decay_vines": {"node": "DecayVines", "bounds": Rect2(0, 0, 1280, 360), "checkpoint": Vector2(120, 288), "bg": "res://assets/backgrounds/decay",
@@ -195,7 +195,7 @@ func _ready() -> void:
 	_setup_s_room_door()
 	if not _continued:
 		GameState.mark_room_visited(&"awakening")
-		GameState.set_checkpoint(Vector2(120, 280), &"awakening")
+		GameState.set_checkpoint(Vector2(120, 288), &"awakening")
 		GameState.character_current_life_knowledge["spawn_id"] = &"default"
 
 	var start_room := GameState.character_current_life_knowledge.get("room", &"awakening") as StringName
@@ -257,9 +257,9 @@ func _play_intro() -> void:
 	if not is_inside_tree():
 		return
 	if not _continued:
-		DialogueManager.say("", "Gözlerin aralanıyor. Oda soğuk, duvardaki saat durmuş.")
-		DialogueManager.say("", "Bu oda seni daha önce gördü; duvarlardaki izler yeni değil.")
-		DialogueManager.say("Noroi", "Burası neresi? Başıma ne geldi benim?")
+		DialogueManager.say("", "Gözlerin aralanıyor. Taş zemin soğuk, duvardaki saat durmuş.")
+		DialogueManager.say("", "Duvardaki çizikler eski; yatak da uzun süredir kullanılıyor.")
+		DialogueManager.say("Noroi", "Başım… Burası neresi? Ne oldu bana?")
 		await DialogueManager.dialogue_finished
 		if not is_inside_tree():
 			return

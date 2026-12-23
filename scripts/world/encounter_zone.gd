@@ -8,6 +8,7 @@ extends Area2D
 @export var zone_size: Vector2 = Vector2(80, 120)
 
 var _running: bool = false
+var _pending: bool = false ## oyuncu bölgeye konuşma/menü açıkken girdi; kapı açılınca yeniden dene
 
 
 func _ready() -> void:
@@ -27,10 +28,15 @@ func _ready() -> void:
 		wall.broken.connect(_on_wall_broken)
 	DeathManager.death_started.connect(_on_chase_death)
 	RoomManager.room_changed.connect(_on_room_changed)
+	CurseManager.possession_started.connect(_on_possession_started)
 
 
-func _on_chase_death(_reason: StringName) -> void:
+func _on_chase_death(reason: StringName) -> void:
+	var was_running := _running
 	_running = false
+	## Yalnız kovalamaca ölümleri sayılır; bulut için bilerek ölmek yardım kapısını açmasın.
+	if not was_running or reason == &"thorn":
+		return
 	if RoomManager.get_active_room_id() != &"decay_shilda_wall" or PuzzleManager.is_solved(puzzle_id):
 		return
 	var n := int(GameState.player_progress_knowledge.get("wall_chase_deaths", 0)) + 1
@@ -45,10 +51,30 @@ func _on_room_changed(_from_room: StringName, new_room: StringName) -> void:
 			keeper.end_encounter(false)
 
 
+## Ele geçirilen oyuncu aynı odadaki kayda dönebilir; o zaman oda değişmez. Karşılaşma yeniden kurulmalı.
+func _on_possession_started() -> void:
+	_pending = false
+	if not _running:
+		return
+	_running = false
+	var keeper := get_tree().get_first_node_in_group("keeper")
+	if keeper and keeper.has_method("end_encounter"):
+		keeper.end_encounter(false)
+
+
+func _physics_process(_delta: float) -> void:
+	if not _pending or UiGate.pauses_world_threats() or DeathManager.is_dying:
+		return
+	_pending = false
+	for body in get_overlapping_bodies():
+		_on_enter(body)
+
+
 func _on_enter(body: Node) -> void:
 	if _running or not body.is_in_group("player") or PuzzleManager.is_solved(puzzle_id):
 		return
 	if UiGate.pauses_world_threats() or DeathManager.is_dying:
+		_pending = true
 		return
 	var keeper := get_tree().get_first_node_in_group("keeper")
 	if keeper == null or not keeper.has_method("start_encounter"):
@@ -70,7 +96,9 @@ func _on_enter(body: Node) -> void:
 	elif fails == 1:
 		DialogueManager.say("Shilda", "Gözler kızarınca son adımda kenara çekil.")
 	var ok: bool = await DialogueManager.dialogue_finished
-	if not ok or DeathManager.is_dying:
+	## Diyalog sürerken oda değişmiş ya da Shilda silinmiş olabilir.
+	if not ok or DeathManager.is_dying or CurseManager.possessing \
+			or not is_inside_tree() or not is_visible_in_tree() or not is_instance_valid(keeper):
 		_running = false
 		return
 	keeper.start_encounter(encounter_id)

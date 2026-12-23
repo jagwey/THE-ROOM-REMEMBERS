@@ -863,7 +863,7 @@
   },
   {
     "file": "assets/props/body_echo.png",
-    "width": 64,
+    "width": 96,
     "height": 64,
     "mode": "RGBA",
     "transparent": true,

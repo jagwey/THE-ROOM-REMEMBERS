@@ -137,6 +137,8 @@ lore_id = &"catalog_conflict"
 texture_path = ""
 lines = PackedStringArray("Arşivci|Yavaş bas. Bu tesiste yedi ses dolaşıyor, ikisi bu rafların arasında.", "Noroi|Kimin sesi bunlar?", "Arşivci|Adlarını hatırlamıyorlar. Her geleni kapıyı kilitleyen sanıp saldırıyorlar.", "Arşivci|O kapı açılana kadar da çıkamazlar.", "Noroi|Kapıyı kim kilitledi?", "Arşivci|Kurucu hakkında iki kayıt var: birinde kurtarıcı, ötekinde kapıyı kilitleyen.", "Arşivci|Kayıt A'nın kenarında bir sıra yazılı: önce Saat, sonra Çiçek, en son Mühür.")
 repeat_line = "Arşivci|Kayıt A hâlâ aynı sırayı söylüyor: önce Saat, sonra Çiçek, en son Mühür."
+solved_puzzle = &"library_hall_shelves"
+solved_repeat_line = "Arşivci|Raflar yerine oturdu. Tanık Odası seni bekliyor."
 evidence_title = "Arşivci"
 evidence_body = "Kayıt A'daki sıra: önce Saat, sonra Çiçek, en son Mühür. Kurucu'yla ilgili iki kayıt birbirini tutmuyor; imzalar kazınmış. Tesiste yedi ses dolaşıyor, kapı açılmadan çıkamıyorlar."
 evidence_section = "notlar"
@@ -151,6 +153,7 @@ puzzle_id = &"library_hall_shelves"
 order = PackedStringArray("saat", "cicek", "muhur")
 fail_line = "Olmadı. Arşivci'nin söylediği sıra: Saat, Çiçek, Mühür."
 success_line = "Raflar kaydı. Tanık Odası'nın yolu açıldı."
+done_line = "Raflar yerinde. Tanık Odası'nın yolu açık."
 evidence_id = "ev_hall_shelf_digit"
 evidence_title = "Raf Sırası"
 evidence_body = "Raflar Saat → Çiçek → Mühür sırasıyla çekilince geçit açıldı."
@@ -161,8 +164,8 @@ position = Vector2(760, 288)
 script = ExtResource("step")
 step_id = "saat"
 label = "Saat Rafı"
-texture_path = "res://assets/layers/books.png"
-sprite_scale = 0.25
+texture_path = "res://assets/props/shelf_saat.png"
+sprite_scale = 1.0
 tint = Color(0.55, 0.62, 0.85, 1)
 
 [node name="BookCicek" type="Area2D" parent="Interactive/HallShrine"]
@@ -170,8 +173,8 @@ position = Vector2(420, 288)
 script = ExtResource("step")
 step_id = "cicek"
 label = "Çiçek Rafı"
-texture_path = "res://assets/props/red_flower.png"
-sprite_scale = 0.5
+texture_path = "res://assets/props/shelf_cicek.png"
+sprite_scale = 1.0
 tint = Color(0.9, 0.35, 0.4, 1)
 
 [node name="BookMuhur" type="Area2D" parent="Interactive/HallShrine"]
@@ -179,8 +182,8 @@ position = Vector2(590, 288)
 script = ExtResource("step")
 step_id = "muhur"
 label = "Mühür Rafı"
-texture_path = "res://assets/layers/books.png"
-sprite_scale = 0.25
+texture_path = "res://assets/props/shelf_muhur.png"
+sprite_scale = 1.0
 tint = Color(0.72, 0.55, 0.85, 1)
 
 [node name="Corpse" type="Node2D" parent="." groups=["corpses_root"]]

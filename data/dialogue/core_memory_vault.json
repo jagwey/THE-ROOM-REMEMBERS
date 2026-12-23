@@ -8,7 +8,7 @@
       {"s": "@shilda", "t": "Kurucu'nun. Altı yıl yanında çalıştım, yüzünü hep camın arkasından gördüm."},
       {"s": "Kayıt", "t": "Denek 14, kaybettiği sesi geri alma vaadiyle belgeyi imzaladı."},
       {"s": "Kayıt", "t": "Kabul sonrası kapı dışarıdan kapandı."},
-      {"s": "Kayıt", "t": "Ölüm sonrası hafıza kaybı gözlendi; kıymık yalnızca bedeni geri döndürdü."},
+      {"s": "Kayıt", "t": "Ölüm sonrası hafıza kaybı gözlendi; yalnızca beden geri döndü."},
       {"variants": [
         {"when": {"lore": "balcony_photo", "relic": "intake_coat"}, "s": "Noroi", "t": "Fotoğrafın iki yarısı da bende. Arkasında benim yazım: «Sesini kaybetmeyeceğim.»"},
         {"when": {"lore": "balcony_photo"}, "s": "Noroi", "t": "Balkondaki yarım fotoğrafın arkasında da benim yazım vardı: «Sesini kaybetmeyeceğim.»"},

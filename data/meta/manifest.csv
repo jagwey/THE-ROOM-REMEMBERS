@@ -63,7 +63,7 @@ assets/props/candles.png,64,64,RGBA,True,props,props
 assets/props/pressure_plate.png,64,64,RGBA,True,props,props
 assets/props/slash.png,64,64,RGBA,True,props,props
 assets/props/curse.png,64,64,RGBA,True,props,props
-assets/props/body_echo.png,64,64,RGBA,True,props,props
+assets/props/body_echo.png,96,64,RGBA,True,props,props
 assets/props/memory_mote.png,64,64,RGBA,True,props,props
 assets/hud/joystick_base.png,64,64,RGBA,True,hud,hud
 assets/hud/joystick_thumb.png,64,64,RGBA,True,hud,hud

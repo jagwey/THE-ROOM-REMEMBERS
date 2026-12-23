@@ -82,6 +82,11 @@ func get_interact_label() -> String:
 	return "Yankı Plakası" if kind == "plate" else "Yankı Kolu"
 
 
+## Plaka ayakla çalışır; çekilmiş kol yeniden çekilmez. Boş "E" yazısı çıkmasın.
+func can_interact() -> bool:
+	return kind == "lever" and not _locked
+
+
 func on_interact(_by: Node) -> void:
 	if kind != "lever" or _locked:
 		return

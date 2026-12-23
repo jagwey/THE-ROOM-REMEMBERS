@@ -284,12 +284,15 @@ func _run() -> void:
 		var callers := _collect_text(["res://scripts", "res://scenes"])
 		for cid in CUTSCENE_IDS:
 			check(cut.has(cid) and (cut[cid] as Array).size() >= 1, "CUTSCENES has %s with subtitles" % cid)
-			check(ResourceLoader.exists(co.video_path(cid)) or FileAccess.file_exists(co.video_path(cid)), "video %s" % co.video_path(cid))
-			check(ResourceLoader.exists(co.poster_path(cid)) or FileAccess.file_exists(co.poster_path(cid)), "poster %s" % co.poster_path(cid))
+			var shots: Array = co.Shots.shots(cid)
+			check(shots.size() >= 2, "%s has at least 2 shots (%d)" % [cid, shots.size()])
+			for i in shots.size():
+				var pic: String = co.Shots.picture_path(cid, i)
+				check(ResourceLoader.exists(pic), "picture %s" % pic)
 			var called := false
 			for path in callers:
 				var t: String = callers[path]
-				if t.contains("play_once") and t.contains(cid):
+				if (t.contains("play_once") and t.contains(cid)) or t.contains("cutscene_id = \"%s\"" % cid):
 					called = true
 					break
 			check(called, "%s has a gameplay play_once caller" % cid)
@@ -327,7 +330,7 @@ func _collect_text(dirs: Array) -> Dictionary:
 		for sub in da.get_directories():
 			stack.append(dir.path_join(sub))
 		for f in da.get_files():
-			if not (f.ends_with(".gd") or f.ends_with(".tscn")) or f == "cinematic_overlay.gd":
+			if not (f.ends_with(".gd") or f.ends_with(".tscn")) or f in ["cinematic_overlay.gd", "cinematic_shots.gd"]:
 				continue
 			var p := dir.path_join(f)
 			out[p] = FileAccess.get_file_as_string(p)

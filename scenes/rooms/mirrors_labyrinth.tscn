@@ -54,13 +54,13 @@ texture = ExtResource("w3d_0")
 
 [node name="HangingShardsA" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(515, 31)
+position = Vector2(400, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_1")
 
 [node name="HangingShardsB" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(1145, 31)
+position = Vector2(1020, 31)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("w3d_1")
 flip_h = true

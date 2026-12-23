@@ -56,6 +56,7 @@ func add_curse(amount: float, reason: StringName = &"") -> void:
 			touched.append(key)
 	if reason == &"strike_keeper":
 		_note_keeper_strike()
+	if TestMode.curse_frozen(): return
 	set_curse(curse + amount)
 
 
@@ -80,6 +81,7 @@ func _note_keeper_strike() -> void:
 func clear_curse(amount: float) -> void:
 	if amount <= 0.0 or possessing:
 		return
+	if TestMode.curse_frozen(): return
 	set_curse(curse - amount)
 
 
@@ -187,6 +189,11 @@ func _reload_committed() -> void:
 		## BUG-032: committed bozuk/yok -> gecerliyse resume/yedek kaydina dus (asla cokme).
 		push_warning("Committed kayıt okunamadı — resume/yedek kayda düşülüyor")
 		committed_data = SaveManager._read_with_fallback(SaveManager.resume_path())
+	elif String(committed_data.get("commit_reason", "")) == "new_game":
+		## Henüz mühür yok: "Yeni Oyun" kaydı oyuncuyu en başa atmasın, bulunduğu odanın güvenli noktasına dön.
+		var resume: Variant = SaveManager._read_with_fallback(SaveManager.resume_path())
+		if resume is Dictionary and SaveManager._serial_of(resume) > SaveManager._serial_of(committed_data):
+			committed_data = resume
 	var life: Dictionary = GameState.character_current_life_knowledge
 	if committed_data is Dictionary:
 		var life_raw: Variant = committed_data.get("character_current_life_knowledge", {})

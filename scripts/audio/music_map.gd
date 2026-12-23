@@ -21,7 +21,7 @@ const TRACKS := {
 	"title": {"file": "res://assets/audio/music/title.ogg", "db": -9.5, "xfade": 1.8},
 	## Uyanış koridoru (awakening_s_room): başlık temasının kısık, mahrem yankısı.
 	"title_echo": {"file": "res://assets/audio/music/title.ogg", "db": -12.5, "xfade": 2.5},
-	"awakening": {"file": "res://assets/audio/music/awakening.ogg", "db": -10.5, "xfade": 2.5},
+	"awakening": {"file": "res://assets/audio/music/awakening.ogg", "db": -9.0, "xfade": 2.5},
 	"decay": {"file": "res://assets/audio/music/decay.ogg", "db": -10.5},
 	## Çekirdek bahçesi (core_bloom_garden): decay temasının sıcak dönüşü.
 	"decay_bloom": {"file": "res://assets/audio/music/decay.ogg", "db": -11.0, "xfade": 3.0},
@@ -56,10 +56,10 @@ const ROOM_MOODS := {
 	"library_forbidden_wing": {"db_offset": -1.0, "lpf_hz": 1350.0, "pitch": 0.96, "fade": 1.5},
 	## ODA 19 Karantina Mahzeni: kapalı, klostrofobik ve ağır karantina basıncı.
 	"experiment_quarantine": {"db_offset": 0.5, "lpf_hz": 1150.0, "pitch": 0.95, "fade": 1.4},
-	## ODA 24 Ayna Tapınağı (Gölge Atılışı): berrak, hafif tiz kristal gerilim.
+	## ODA 24 Ayna Tapınağı (Gölge Atılması): berrak, hafif tiz kristal gerilim.
 	"mirrors_shrine": {"db_offset": 1.0, "lpf_hz": 2600.0, "pitch": 1.04, "fade": 1.4},
-	## ODA 25 1927 Gecesi: donmuş anı filtresi — oda saat tikine alan açan derin alçak geçiren.
-	"mirrors_1927": {"db_offset": -1.5, "lpf_hz": 950.0, "pitch": 0.94, "fade": 1.6},
+	## ODA 25 1927 Gecesi: donmuş anı filtresi — telefon hoparlöründe cam armonikleri koruyan 1450 Hz LPF.
+	"mirrors_1927": {"db_offset": -0.5, "lpf_hz": 1450.0, "pitch": 0.95, "fade": 1.6},
 	## ODA 27 Mühür Odası: yavaşlamış, ağır ritüel nabzı (telefon >300 Hz netliği korunur).
 	"core_seal_chamber": {"db_offset": 0.5, "lpf_hz": 2200.0, "pitch": 0.95, "fade": 1.4},
 	## ODA 28 Hafıza Kasası: kapalı kasa yankısı; ODA 29 Çiçek Bahçesi açılımına zemin hazırlar.

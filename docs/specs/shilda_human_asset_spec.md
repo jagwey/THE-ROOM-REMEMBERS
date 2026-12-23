@@ -1,4 +1,6 @@
 # SHILDA HUMAN FORM — Art & Technical Asset Specification
+
+> **2026-12-23 kullanıcı kararı (bu belgeyi ezer):** Shilda insan formunda da `docs/specs/refs/shilda_design_board.png` panosundaki zarif elbiseyi giyer (çıplak omuz, dantel boyunluk + yıldız broş, işlemeli kat kat etek, kızıl zambak). Aşağıdaki "1927 assistant tunic / ivory collar" maddeleri İPTAL.
 **Document ID**: `docs/specs/shilda_human_asset_spec.md`  
 **Character**: Shilda (Human Form / Araştırma Yardımcısı S.)  
 **Engine & Target**: Godot 4.7.2 (GL Compatibility, 640x360 Base Viewport)  

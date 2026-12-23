@@ -25,6 +25,8 @@ signal seal_submitted(code: String)
 
 var _joy_active: bool = false
 var _joy_touch_index: int = -1
+## Yön oklarına basan parmaklar (sıra = basış sırası): iki parmakla geçişte hareket kesilmez.
+var _arrow_touches: Dictionary = {}
 var _joy_input_origin: Vector2
 var _joy_jump: bool = false
 var _arrows: Array[HudTouchButton] = []
@@ -211,11 +213,9 @@ func _setup_textures() -> void:
 	_apply_dialogue_skin("")
 
 
-const DIALOGUE_DEFAULT := preload("res://assets/trr_refresh/dialogue/dialogue_default.png")
-const DIALOGUE_MEMORY := preload("res://assets/trr_refresh/dialogue/dialogue_memory.png")
-const DIALOGUE_WARNING := preload("res://assets/trr_refresh/dialogue/dialogue_warning.png")
-const DIALOGUE_UNKNOWN := preload("res://assets/trr_refresh/dialogue/dialogue_unknown.png")
-const DIALOGUE_X := preload("res://assets/trr_refresh/dialogue/dialogue_x.png")
+## Balon rengi konuşmacıya sabittir, ruh haliyle değişmez: Noroi ve Shilda kırmızı, kalan herkes siyah.
+const DIALOGUE_RED := preload("res://assets/trr_refresh/dialogue/dialogue_warning.png")
+const DIALOGUE_BLACK := preload("res://assets/trr_refresh/dialogue/dialogue_black.png")
 const DIALOGUE_NEXT := preload("res://assets/ui/next_arrow.png")
 const DIALOGUE_LAST := preload("res://assets/ui/last_line_diamond.png")
 ## Adsız anlatıcı satırları: portre ve konuşmacı etiketi yok.
@@ -233,16 +233,11 @@ func _is_narrator(speaker: String) -> bool:
 func _apply_dialogue_skin(speaker: String, sad: bool = false, stern: bool = false) -> void:
 	var skin := _skin_for(speaker, sad, stern)
 	match skin:
-		&"noroi", &"noroi_sad":
-			dialogue_panel.texture = DIALOGUE_MEMORY
-		&"shilda", &"shilda_sad", &"shilda_stern":
-			dialogue_panel.texture = DIALOGUE_WARNING
-		&"shilda_unknown":
-			dialogue_panel.texture = DIALOGUE_UNKNOWN
-		&"x_unknown":
-			dialogue_panel.texture = DIALOGUE_X
+		&"noroi", &"noroi_sad", &"shilda", &"shilda_sad", &"shilda_stern":
+			dialogue_panel.texture = DIALOGUE_RED
 		_:
-			dialogue_panel.texture = DIALOGUE_DEFAULT
+			# "???" de siyah: adı açılmadan önce kırmızı balon Shilda'yı ele verirdi.
+			dialogue_panel.texture = DIALOGUE_BLACK
 
 	var style: Dictionary = Palette.speaker_style(skin)
 	var speaker_col: Color = style.get("speaker", Palette.IVORY)
@@ -320,10 +315,12 @@ func _seal_press(digit: String) -> void:
 			if _seal_buffer.length() > 0:
 				_seal_buffer = _seal_buffer.substr(0, _seal_buffer.length() - 1)
 		"OK":
+			if _seal_buffer.is_empty():
+				return
 			_finish_seal(_seal_buffer)
 			return
 		_:
-			if _seal_buffer.length() < 6:
+			if _seal_buffer.length() < 3:
 				_seal_buffer += digit
 	_refresh_seal_digits()
 
@@ -362,7 +359,7 @@ func _apply_safe_area() -> void:
 
 ## Masaüstünde tuş özeti; mobilde butonlar zaten görünür, ipucu gizli kalır.
 func _apply_default_hint() -> void:
-	hint_label.text = "WASD yürü · Space zıpla · Z saldır · X atıl · E etkileş · I günlük" + (" •" if GameState.journal_any_unseen() else "")
+	hint_label.text = "WASD yürü · Space zıpla · Z saldır · X atıl · E etkileş · I günlük" + (" •" if GameState.journal_any_unseen() else "")
 	_update_guidance_visibility()
 
 
@@ -718,7 +715,7 @@ func _update_control_visibility() -> void:
 	btn_dash.modulate = Color("#e3bdff") if shadow else Color.WHITE
 	var dash_caption := btn_dash.get_node_or_null("DashCaption") as Label
 	if dash_caption:
-		dash_caption.text = "Gölge Atılışı" if shadow else "Atıl"
+		dash_caption.text = "Gölge Atılması" if shadow else "Atıl"
 	btn_skill.visible = false
 	btn_jump.visible = touch and not blocked
 	btn_interact.visible = touch and not blocked
@@ -738,7 +735,7 @@ func _update_control_visibility() -> void:
 ## Dokunmatik arayüz görünmüyorsa boş döner.
 func get_touch_button_screen_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var ctrls: Array[Control] = [btn_attack, btn_dash, btn_interact, btn_jump, btn_skill, joystick_base]
+	var ctrls: Array[Control] = [btn_attack, btn_dash, btn_interact, btn_jump, btn_skill, btn_journal, joystick_base]
 	ctrls.append_array(_arrows)
 	for c in ctrls:
 		if c != null and c.is_visible_in_tree():
@@ -822,8 +819,15 @@ func _release_touch_index(index: int, fire: bool = true) -> void:
 		if is_instance_valid(btn):
 			_release_button(btn, fire)
 	var was_joy := (index == _joy_touch_index)
+	_arrow_touches.erase(index)
 	if was_joy:
-		_release_joystick()
+		if _arrow_touches.is_empty():
+			_release_joystick()
+		else:
+			_joy_touch_index = _arrow_touches.keys().back()
+			_refresh_arrow_direction()
+	elif not _arrow_touches.is_empty():
+		_refresh_arrow_direction()
 	var swiped := false
 	if _swipes.has(index):
 		swiped = _swipes[index][2]
@@ -1123,6 +1127,7 @@ func set_button_cooldown(button_name: StringName, ratio: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if TestMode.owns_touch(event): return
 	if UiGate.is_cutscene():
 		return # Atlamayı sinematik yönetir. Gate açılırken tutulan tüm girişler bırakıldı.
 	# Dokunmatikte motor her dokunuşa ek bir "taklit fare" olayı üretir. Aynı dokunuş iki kez
@@ -1238,8 +1243,10 @@ func _setup_direction_buttons() -> void:
 
 
 func _direction_at(screen_pos: Vector2) -> int:
+	## Basılı ok küçülerek çizilir; dokunma alanı küçülmesin.
+	var local: Vector2 = joystick_root.get_global_transform().affine_inverse() * screen_pos
 	for i in _arrows.size():
-		if _arrows[i].get_global_rect().has_point(screen_pos):
+		if Rect2(_arrows[i].position, _arrows[i].size).has_point(local):
 			return -1 if i == 0 else 1
 	return 0
 
@@ -1248,6 +1255,18 @@ func _set_arrow_direction(direction: int) -> void:
 	_arrows[0].set_held(direction < 0)
 	_arrows[1].set_held(direction > 0)
 	MobileInputManager.set_move_vector(Vector2(float(direction), 0.0))
+
+
+## En son basılan ve hâlâ bir okun üstünde duran parmak yönü belirler; okun dışına kayan parmak ötekini susturmaz.
+func _refresh_arrow_direction() -> void:
+	var touches: Array = _arrow_touches.values()
+	touches.reverse()
+	for at: Vector2 in touches:
+		var direction := _direction_at(at)
+		if direction != 0:
+			_set_arrow_direction(direction)
+			return
+	_set_arrow_direction(0)
 
 
 func _is_in_dialogue_zone(screen_pos: Vector2) -> bool:
@@ -1299,6 +1318,9 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 	if _chooser_hit(event.position) or _hint_chip_hit(event.position):
 		get_viewport().set_input_as_handled()
 		return
+	## Günlük düğmesinden başlayan kaydırma atılma sayılmaz; dokunuşu düğmenin kendisi işler.
+	if btn_journal.is_visible_in_tree() and btn_journal.get_global_rect().has_point(event.position):
+		return
 	## Nesneye dokunuş: bırakışta (kaydırma/sürükleme olmadıysa) etkileşim. Sabit joystick/ok tuşu üstü hariç.
 	var on_fixed_stick := GameSettings.touch_layout != GameSettings.TouchLayout.FLOATING and _is_in_joystick_zone(event.position)
 	if not on_fixed_stick:
@@ -1309,13 +1331,18 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			and not UiGate.blocks_combat() and not DialogueManager.is_open:
 		_swipes[event.index] = [event.position, Time.get_ticks_msec(), false]
 		return
-	if UiGate.blocks_movement() or _joy_active or not _is_in_joystick_zone(event.position):
+	if UiGate.blocks_movement() or not _is_in_joystick_zone(event.position):
+		return
+	var arrows := GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS
+	if _joy_active and not arrows:
 		return
 	## Hareket parmağı (yüzen joystick dahil) yanlışlıkla dünya nesnesini tetiklemesin (FA2-009).
 	_world_taps.erase(event.index)
 	_joy_active = true
 	_joy_touch_index = event.index
-	if GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS:
+	if arrows:
+		_arrow_touches.erase(event.index)
+		_arrow_touches[event.index] = event.position
 		_set_arrow_direction(_direction_at(event.position))
 		return
 	_joy_input_origin = joystick_base.get_global_rect().get_center()
@@ -1332,6 +1359,18 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 	if _swipes.has(event.index):
 		_update_swipe(event)
 		return
+	if _arrow_touches.has(event.index):
+		_arrow_touches[event.index] = event.position
+		if _joy_active and not UiGate.blocks_movement() and GameSettings.touch_layout == GameSettings.TouchLayout.ARROWS:
+			_refresh_arrow_direction()
+			return
+	## Kapıdan geçerken basılı kalan parmak: joystick parmağın durduğu yerde yeniden doğar.
+	if not _joy_active and GameSettings.touch_layout == GameSettings.TouchLayout.FLOATING and not UiGate.blocks_movement() \
+			and joystick_root.visible and not _btn_touch.has(event.index) and _is_in_joystick_zone(event.position):
+		_joy_active = true
+		_joy_touch_index = event.index
+		_joy_input_origin = event.position
+		_recenter_joystick(event.position)
 	if not _joy_active or event.index != _joy_touch_index:
 		return
 	if UiGate.blocks_movement():
@@ -1369,6 +1408,7 @@ func _set_joystick_jump(active: bool) -> void:
 func _release_joystick() -> void:
 	_joy_active = false
 	_joy_touch_index = -1
+	_arrow_touches.clear()
 	_set_joystick_jump(false)
 	if not _arrows.is_empty():
 		_set_arrow_direction(0)
@@ -1380,7 +1420,7 @@ func _release_joystick() -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_node_ready():
 		_release_joystick()
 		_release_all_buttons()
 
@@ -1603,7 +1643,8 @@ var _live_hint_timer: SceneTreeTimer = null
 
 
 func _on_live_feedback(_puzzle_id: StringName, live: bool) -> void:
-	if not live or hint_label == null:
+	## Odadan çıkarken basılı plaka kapanış sinyali yollar; ağaç dışında zamanlayıcı yok.
+	if not live or hint_label == null or not is_inside_tree():
 		return
 	hint_label.text = "Bir şey açıldı."
 	hint_label.visible = true
@@ -2228,6 +2269,7 @@ func _flush_toasts() -> void:
 	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_outlined(_toast_label, UiTheme.HINT, false, Palette.IVORY)
+	NotificationLane.style_toast(_toast_label)
 	_toast_label.size = Vector2(width, NotificationLane.HEIGHT)
 	if lane:
 		_toast_label.set_meta(&"title", text)
@@ -2240,11 +2282,9 @@ func _flush_toasts() -> void:
 
 
 func _position_toast() -> void:
-	var width := minf(NotificationLane.WIDTH, safe_area.size.x)
+	var width := NotificationLane.toast_width(_toast_label, minf(NotificationLane.WIDTH, safe_area.size.x))
 	_toast_label.custom_minimum_size = Vector2(width, 0.0)
-	_toast_label.size.x = width
-	var height := clampf(maxf(NotificationLane.HEIGHT, _toast_label.get_combined_minimum_size().y), NotificationLane.HEIGHT, 64.0)
-	_toast_label.size = Vector2(width, height)
+	_toast_label.size = Vector2(width, NotificationLane.toast_height(_toast_label))
 	_toast_label.position = Vector2(roundf((safe_area.size.x - width) * 0.5), notification_top())
 
 

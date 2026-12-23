@@ -22,6 +22,7 @@ func record_corpse_at(pos: Vector2, reason: StringName = &"unknown") -> String:
 	var corpses: Array = GameState.world_memory_state["corpses"]
 	var id := "corpse_%d_%d" % [int(GameState.player_progress_knowledge["deaths"]), Time.get_ticks_msec()]
 	pos = _snap_to_ground(pos)
+	pos = _spread_from_others(pos, room, reason)
 	var facing := 1.0
 	var trail: Array = []
 	var pl := get_tree().get_first_node_in_group("player")
@@ -84,12 +85,50 @@ func _snap_to_ground(pos: Vector2) -> Vector2:
 	return Vector2(pos.x, (hit["position"] as Vector2).y)
 
 
+const STACK_GAP := 18.0
+
+
+## Aynı yerde ölen bedenler tam üst üste binmesin; kenarda ölen yarı boşlukta kalmasın.
+## Diken ve plaka yakınında konum bulmacanın parçasıdır, dokunulmaz.
+func _spread_from_others(pos: Vector2, room: StringName, reason: StringName) -> Vector2:
+	if reason == &"thorn":
+		return pos
+	for group_name in [&"blood_thorn", &"pressure_plate"]:
+		for n in get_tree().get_nodes_in_group(group_name):
+			if n is Node2D and (n as Node2D).is_visible_in_tree() and absf((n as Node2D).global_position.x - pos.x) < 72.0:
+				return pos
+	for off in [0.0, STACK_GAP, -STACK_GAP, STACK_GAP * 2.0, -STACK_GAP * 2.0]:
+		var spot := pos + Vector2(off, 0.0)
+		if _body_near(spot, room):
+			continue
+		if _floor_under(spot + Vector2(-14.0, 0.0)) and _floor_under(spot + Vector2(14.0, 0.0)):
+			return spot
+	return pos
+
+
+func _body_near(spot: Vector2, room: StringName) -> bool:
+	for c in GameState.world_memory_state["corpses"]:
+		if not (c is Dictionary) or String(c.get("room", "")) != String(room):
+			continue
+		var p: Dictionary = c.get("position", {})
+		if absf(float(p.get("x", 0.0)) - spot.x) < STACK_GAP - 2.0 and absf(float(p.get("y", 0.0)) - spot.y) < 12.0:
+			return true
+	return false
+
+
+func _floor_under(spot: Vector2) -> bool:
+	return absf(_snap_to_ground(spot).y - spot.y) < 3.0 and _snap_to_ground(spot + Vector2(0.0, -4.0)).y > spot.y - 3.0
+
+
 func record_corpse_at_player() -> String:
 	var player := get_tree().get_first_node_in_group("player")
 	var pos := Vector2.ZERO
 	if player:
 		pos = player.global_position
 	return record_corpse_at(pos)
+
+
+const MAX_TRACES_PER_ROOM := 4
 
 
 func _trim_excess() -> void:
@@ -99,9 +138,13 @@ func _trim_excess() -> void:
 		var idx := -1
 		var active_room := String(RoomManager.get_active_room_id())
 		## Yeni bedenin plaka hesabı henüz yapılmadı; yalnız eski bedenlerden yer aç.
-		for i in corpses.size() - 1:
-			if not _holds_anchor(corpses, i):
-				idx = i
+		## Lanet bulutunda güvenli yol açan beden, başka seçenek varken silinmez.
+		for keep_cloud in [true, false]:
+			for i in corpses.size() - 1:
+				if not _holds_anchor(corpses, i) and not (keep_cloud and _serves_cloud(corpses[i])):
+					idx = i
+					break
+			if idx >= 0:
 				break
 		if idx < 0:
 			## Tüm eski bedenler bağlıysa önce başka odadaki bir bağlantıdan vazgeç.
@@ -114,14 +157,9 @@ func _trim_excess() -> void:
 			# Tüm cesetler plakalarda kilitli/anchored; bulmacayı bozmamak için hepsi korunur
 			break
 		var old: Dictionary = corpses.pop_at(idx)
-		var kind := "stain"
-		var n := traces.size() % 3
-		if n == 0:
-			kind = "flower"
-		elif n == 1:
-			kind = "silhouette"
-		else:
-			kind = "stain"
+		## Sıra son izden ilerler (çiçek → siluet → leke); eski izler silinse de sıra takılmaz.
+		var last_kind := String((traces.back() as Dictionary).get("kind", "")) if not traces.is_empty() and traces.back() is Dictionary else ""
+		var kind: String = {"flower": "silhouette", "silhouette": "stain"}.get(last_kind, "flower")
 		var trace := {
 			"kind": kind,
 			"from_corpse": old.get("id", ""),
@@ -129,10 +167,38 @@ func _trim_excess() -> void:
 			"room": old.get("room", "awakening"),
 		}
 		traces.append(trace)
+		_trim_room_traces(traces, String(trace["room"]))
 		if kind == "flower" and not (bool(old.get("has_flower", false)) or bool(old.get("mourn_flower", false))):
 			GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
 		trace_added.emit(trace)
 		corpse_lost_to_limit.emit(trace)
+
+
+## Aynı odada izler sınırsız birikip zemini kaplamasın: en eskisi silinir.
+func _trim_room_traces(traces: Array, room: String) -> void:
+	var mine: Array[int] = []
+	for i in traces.size():
+		if traces[i] is Dictionary and String((traces[i] as Dictionary).get("room", "")) == room:
+			mine.append(i)
+	while mine.size() > MAX_TRACES_PER_ROOM:
+		traces.remove_at(mine.pop_front())
+		for i in mine.size():
+			mine[i] -= 1
+
+
+## Yalnız etkin odadaki bulutlar bilinir; oyuncunun o an kurduğu yol korunur.
+func _serves_cloud(corpse: Dictionary) -> bool:
+	if String(corpse.get("room", "")) != String(RoomManager.get_active_room_id()):
+		return false
+	var p: Dictionary = corpse.get("position", {})
+	var root := RoomManager.get_active_room_root()
+	for cloud in get_tree().get_nodes_in_group("curse_cloud"):
+		if not (cloud is Node2D) or (root != null and not root.is_ancestor_of(cloud)):
+			continue
+		var half := float((cloud.get("size") as Vector2).x) * 0.5
+		if absf(float(p.get("x", 0.0)) - (cloud as Node2D).global_position.x) <= half:
+			return true
+	return false
 
 
 func _holds_anchor(corpses: Array, index: int) -> bool:

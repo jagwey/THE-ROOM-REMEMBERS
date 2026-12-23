@@ -78,6 +78,22 @@ func safe_insets(view_size: Vector2) -> Vector4:
 	return Vector4(clampf(start.x, 0, 64), clampf(start.y, 0, 48), clampf(end.x, 0, 64), clampf(end.y, 0, 48))
 
 
+## Ortalı paneli güvenli alana oturtur: çentik varsa içeri kayar, sığmıyorsa orantılı küçülür.
+func fit_to_safe(panel: Control, base_size: Vector2, area: Rect2) -> void:
+	var view := panel.get_viewport_rect().size
+	var ins := safe_insets(view)
+	var room := area.intersection(Rect2(ins.x, ins.y, view.x - ins.x - ins.z, view.y - ins.y - ins.w))
+	if not room.has_area():
+		return
+	var shift := (room.get_center() - area.get_center()).round()
+	panel.offset_left = shift.x - base_size.x * 0.5
+	panel.offset_right = shift.x + base_size.x * 0.5
+	panel.offset_top = shift.y - base_size.y * 0.5
+	panel.offset_bottom = shift.y + base_size.y * 0.5
+	panel.pivot_offset = base_size * 0.5
+	panel.scale = Vector2.ONE * minf(1.0, minf(room.size.x / base_size.x, room.size.y / base_size.y))
+
+
 ## Eylemin oyuncuya gösterilecek adı: masaüstünde tuş, mobilde HUD butonu.
 func control_name(action: StringName) -> String:
 	var touch := is_touch_ui()
@@ -185,7 +201,7 @@ func release_interact() -> void:
 
 func _notification(what: int) -> void:
 	# Odak kaybı / arka plan — tutulan girişleri bırak
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		clear_held_inputs()
 	# v1.4.1: FOCUS_OUT Android'de geçici overlay'lerde de gelir (bildirim perdesi, jest çubuğu,
 	# kenar kaydırma). Menüyü yalnız gerçek arka plana geçişte (PAUSED) aç; odak kaybında sadece kaydet.
@@ -256,9 +272,14 @@ func _on_go_back() -> void:
 		var now := Time.get_ticks_msec()
 		if now - _first_back_ms > BACK_CONFIRM_MS:
 			_first_back_ms = now
-			_show_back_hint()
+			## Bildirim yayılırken düğüm eklenemez; yazı kare sonunda kurulur.
+			_show_back_hint.call_deferred()
 			return
 		_first_back_ms = -100000
+	if _back_hint_tween != null and _back_hint_tween.is_valid():
+		_back_hint_tween.kill()
+	if is_instance_valid(_back_hint):
+		_back_hint.visible = false
 	menu.handle_back()
 
 
@@ -281,6 +302,7 @@ func _is_gameplay_back(menu: Node) -> bool:
 
 
 func _show_back_hint() -> void:
+	if TestMode.active: return ## ortak ayar dosyasındaki sayaç harcanmasın
 	## Yalnız ilk iki gösterimde (kalıcı sayaç); sonra çift geri sessizce çalışır.
 	GameSettings.ensure_loaded()
 	if GameSettings.back_hint_count >= GameSettings.BACK_HINT_MAX:
@@ -294,11 +316,12 @@ func _show_back_hint() -> void:
 		_back_hint = Label.new()
 		_back_hint.text = "Kitabı açmak için tekrar geri"
 		_back_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_back_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		_back_hint.position.y -= 48
 		UiTheme.apply_outlined(_back_hint, UiTheme.scaled(UiTheme.HINT), false, Color("#E1D3D1"))
 		_back_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(_back_hint)
+		_back_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_back_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_back_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 48)
 	_back_hint.modulate.a = 1.0
 	_back_hint.visible = true
 	if _back_hint_tween != null and _back_hint_tween.is_valid():

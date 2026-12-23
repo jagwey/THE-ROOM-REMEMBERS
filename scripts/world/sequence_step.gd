@@ -32,8 +32,13 @@ func _ready() -> void:
 	_sprite.texture = _base_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.scale = Vector2(sprite_scale, sprite_scale)
+	var is_shelf := texture_path.contains("/shelf_")
 	_sprite.position = Vector2(0, -28) if is_ring_pedestal else Vector2(0, -18)
-	if is_ring_pedestal:
+	if is_shelf:
+		## Raf tabanı zemine oturur; sembolü zaten farklı, renk katılmaz.
+		tint = Color.WHITE
+		_sprite.position = Vector2(0, -_base_tex.get_height() * 0.5 * sprite_scale)
+	elif is_ring_pedestal:
 		tint = Color.WHITE
 		var lit_path := texture_path.replace(".png", "_lit.png")
 		if ResourceLoader.exists(lit_path):

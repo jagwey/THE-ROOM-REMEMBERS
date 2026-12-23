@@ -253,7 +253,7 @@ pips = 0
 [node name="StepThorn" type="Area2D" parent="Interactive"]
 position = Vector2(1130, 290)
 script = ExtResource("thorn")
-anchor_x = 1200.0
+anchor_x = 1170.0
 puzzle_hint = &""
 body_line = "Basamak boyumu aşıyor. Dibinde ölürsem bedenimin üstünden çıkarım."
 

@@ -32,7 +32,7 @@ repeat_line = "Noroi|1927 saati. Akrebi üçte kalmış."
 dialogue_room = &"library_clockroom"
 dialogue_set = &"clock_1927"
 evidence_title = "1927 Saati"
-evidence_body = "1927’de duvar saati 03:14’te durmuş, akrebi üçte. İçeri girdiğimde cep saatimin akrebi altıda kalmış."
+evidence_body = "1927'de duvar saati 03:14'te durmuş, akrebi üçte. İçeri girdiğimde cep saatimin akrebi altıda kalmış."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1927"]
 texture_filter = 0

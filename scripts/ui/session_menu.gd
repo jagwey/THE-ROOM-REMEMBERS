@@ -16,7 +16,7 @@ static var _force_title: bool = false
 var _title_screen: Control
 var _journal: CanvasLayer
 var _book_menu: Control
-const TOUCH_HELP := "Solda hareket. Sağda Kılıç, Zıpla ve Atıl. Nesnelerle etkileşmek için üzerlerine dokun. Sağ yarıda yatay kaydırarak da atılabilirsin. Ruh Kesimi açılınca Kılıç’ı basılı tut. Gölge Atılışı açılınca Atıl güçlenir."
+const TOUCH_HELP := "Solda hareket. Sağda Kılıç, Zıpla ve Atıl. Nesnelerle etkileşmek için üzerlerine dokun. Sağ yarıda yatay kaydırarak da atılabilirsin. Ruh Kesimi açılınca Kılıç'ı basılı tut. Gölge Atılması açılınca Atıl güçlenir."
 var _help_scroll: ScrollContainer
 var _menu_help: VBoxContainer
 var _settings_host: Control

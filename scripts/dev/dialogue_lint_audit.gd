@@ -19,7 +19,6 @@ const KNOWN_SPEAKERS := ["Noroi", "Shilda", "@shilda", "???", "Ses", "X", "Arşi
 ## "<dosya>:<kural>" -> gerekçe. Gerekçesiz muafiyet yok.
 const ALLOW := {
 	"scripts/autoload/death_manager.gd:unknown_placeholder": "GLSL shader kaynağı; {} kod bloğu, oyuncu metni değil.",
-	"scripts/ui/cinematic_overlay.gd:three_dots": "W3A-Fix sinematik dalgasının sahipliğinde (W3B dokunamaz); altyazılar '...' -> '…' olunca muafiyet kaldırılmalı.",
 }
 
 const TURKISH_LETTERS := "çğıöşüÇĞİÖŞÜ"

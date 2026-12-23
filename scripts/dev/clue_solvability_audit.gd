@@ -350,7 +350,7 @@ func _clockroom() -> void:
 	check(not clock_json.contains("1927 için üç, 1995 için dokuz"), "clockroom: dialogue does not leak explicit dial sequence")
 	check(_any_match(parts, "1927[^.\\n]*üç|üç[^.\\n]*1927") != "", "clockroom: 1927 clock text gives 3")
 	check(_any_match(parts, "1995[^.\\n]*dokuz|dokuz[^.\\n]*1995") != "", "clockroom: 1995 clock text gives 9")
-	check(_any_match(parts, "03:14[^.\\n]*altı") != "", "clockroom: 03:14 pocket watch gives 6")
+	check(_any_match(parts, "[Cc]ep saatimin akrebi[^.\\n]*altı") != "", "clockroom: pocket watch gives 6")
 	_hint_reach("library_clockroom", ["library_clock_dials", "library_clockroom"])
 
 
@@ -425,7 +425,7 @@ func _vault() -> void:
 		check(String(labels.get(s, "")).to_lower().contains(s), "vault: step %s is labelled" % s, String(labels.get(s, "")))
 	check(_any_match(_parts("library_clockroom"), "1927") != "" or _any_match(_parts("mirrors_1927"), "1927") != "", "vault: 1927 is seen in earlier rooms (clockroom / mirrors_1927)")
 	check(_any_match(_parts("experiment_intake"), "1995") != "", "vault: 1995 is seen in intake record")
-	check(_any_match(_parts("core_memory_vault"), "üç tarih sütununu sırayla") != "", "vault: locked text says the three date columns wake in order")
+	check(_any_match(_parts("core_memory_vault"), "üç tarih kristalini sırayla") != "", "vault: locked text says the three date columns wake in order")
 	var t := _hint_text("core_vault_order").to_lower()
 	check(t.find("1927") >= 0 and t.find("1927") < t.find("1995"), "vault: hint states 1927 before 1995", t)
 	_hint_reach("core_memory_vault", ["core_vault_order"])

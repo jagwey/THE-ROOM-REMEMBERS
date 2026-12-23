@@ -7,29 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/trr_refresh/mirrors/fractured_glass_cluster.png" id="shards"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
-
-[sub_resource type="GDScript" id="NightEchoScript"]
-script/source = "extends \"res://scripts/world/ordered_relic.gd\"
-
-
-func on_interact(by: Node) -> void:
-	if _busy:
-		return
-	if requires_puzzle != &\"\" and not PuzzleManager.is_solved(requires_puzzle):
-		_busy = true
-		DialogueManager.say(\"Noroi\", \"Önce o siluetin yürüyüşünü sonuna kadar izlemem gerek.\")
-		await DialogueManager.dialogue_finished
-		_busy = false
-		return
-	await super.on_interact(by)
-	if not is_inside_tree() or DeathManager.is_dying or CurseManager.possessing:
-		return
-	if solve_puzzle != &\"\" and not PuzzleManager.is_solved(solve_puzzle):
-		return
-	_busy = true
-	await load(\"res://scripts/ui/cinematic_overlay.gd\").play_once(get_tree(), \"cs04_night_1927\")
-	_busy = false
-"
+[ext_resource type="Script" path="res://scripts/world/cinematic_relic.gd" id="scene_relic"]
 
 [node name="Mirrors1927" type="Node2D"]
 script = ExtResource("room")
@@ -56,7 +34,10 @@ repeat_line = "Noroi|Dışarıda ay yok ama oda hâlâ aydınlık."
 
 [node name="NightEcho" type="Area2D" parent="Interactive"]
 position = Vector2(700, 288)
-script = SubResource("NightEchoScript")
+script = ExtResource("scene_relic")
+cutscene_id = "cs04_night_1927"
+after_set = &"echo_after"
+requires_line = "Önce o siluetin yürüyüşünü sonuna kadar izlemem gerek."
 relic_id = "night_1927"
 repeat_line = "Noroi|17 Haziran 1927, 03:14. Altında X imzası."
 requires_puzzle = &"mirrors_1927_walk"
@@ -64,7 +45,7 @@ dialogue_room = &"mirrors_1927"
 dialogue_set = &"echo"
 solve_puzzle = &"mirrors_1927"
 evidence_title = "17 Haziran 1927 Gecesi"
-evidence_body = "17 Haziran 1927, 03:14’te saat durdu, çıkış dışarıdan mühürlendi. Kaydın altında X imzası var."
+evidence_body = "17 Haziran 1927, 03:14'te saat durdu, çıkış dışarıdan mühürlendi. Kaydın altında X imzası var."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/NightEcho"]
 texture_filter = 0
@@ -77,7 +58,7 @@ texture = ExtResource("shards")
 script = ExtResource("walk")
 
 [node name="DateBrick" type="Node2D" parent="Interactive"]
-position = Vector2(820, 200)
+position = Vector2(580, 200)
 script = ExtResource("symbol")
 symbol_text = "17 Haziran 1927"
 reveal_radius = 220.0

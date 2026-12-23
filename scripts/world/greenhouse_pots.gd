@@ -25,6 +25,7 @@ func _ready() -> void:
 		spr.z_index = 1
 		add_child(spr)
 	sync_from_state()
+	PuzzleManager.puzzle_solved.connect(func(_id: StringName) -> void: sync_from_state.call_deferred())
 
 
 func sync_from_state() -> void:
