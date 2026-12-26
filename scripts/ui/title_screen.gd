@@ -160,7 +160,7 @@ func _layout_menu(insets: Vector4) -> void:
 	_main_layout.add_theme_constant_override("margin_bottom", ceili(insets.w) + (vertical_pad if compact else 12))
 	_menu_row.add_theme_constant_override("separation", 12 if narrow else 24)
 	_subtitle.visible = available.y >= 340.0
-	_title.add_theme_font_size_override("font_size", 22 if short_view else 30)
+	UiTheme.track(_title, 22 if short_view else 30)
 	var main: VBoxContainer = _pages[&"main"]
 	main.add_theme_constant_override("separation", 3 if compact else 6)
 	for button in main.get_children():
@@ -191,11 +191,14 @@ func _build_layout() -> void:
 	sub.text = "Sen unutursun. Oda hatırlar."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.apply_outlined(sub, UiTheme.HINT, false, Palette.PALE_LILAC)
+	UiTheme.track(sub, UiTheme.HINT)
 	root.add_child(sub)
 	var line_box := CenterContainer.new()
 	var line := ColorRect.new()
 	line.color = Palette.CRIMSON
-	line.custom_minimum_size = Vector2(220, 2)
+	var fit_line := func() -> void: line.custom_minimum_size = Vector2(UiTheme.scaled(220), 2)
+	fit_line.call()
+	UiTheme.font_scale_changed.connect(fit_line)
 	line_box.add_child(line)
 	root.add_child(line_box)
 
@@ -222,10 +225,12 @@ func _build_layout() -> void:
 	hint.text = "" if MobileInputManager.is_touch_ui() else "Yön tuşları: seç · Enter: onayla · Esc: geri"
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.apply_outlined(hint, UiTheme.HINT, false, Palette.PALE_LILAC)
+	UiTheme.track(hint, UiTheme.HINT)
 	footer.add_child(hint)
 	var ver := Label.new()
 	ver.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	UiTheme.apply_outlined(ver, UiTheme.HINT, false, Palette.PALE_LILAC)
+	UiTheme.track(ver, UiTheme.HINT)
 	footer.add_child(ver)
 
 
@@ -242,6 +247,7 @@ func _button(parent: Control, text: String, cb: Callable, silent: bool = false) 
 	var b := Button.new()
 	b.text = text
 	GothicModalPanel.style_button(b)
+	UiTheme.track(b, UiTheme.BODY)
 	b.custom_minimum_size.y = 34.0 if MobileInputManager.is_touch_ui() else 30.0
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.pressed.connect(func():
@@ -261,6 +267,7 @@ func _page_label(parent: Control, text: String, size: int = UiTheme.HINT, bold: 
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_outlined(l, size, bold)
+	UiTheme.track(l, size)
 	parent.add_child(l)
 	return l
 
@@ -450,6 +457,7 @@ func _card_line(text: String, size: int, bold: bool, color: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 196
 	UiTheme.apply_outlined(l, size, bold, color)
+	UiTheme.track(l, size)
 	_card_box.add_child(l)
 	return l
 

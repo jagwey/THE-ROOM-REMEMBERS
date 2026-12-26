@@ -28,9 +28,9 @@ func _draw() -> void:
 		draw_rect(Rect2(step + Vector2(1, 0), Vector2(3, 2)), iron)
 		draw_rect(Rect2(step + Vector2(1, 0), Vector2(1, 2)), light)
 	draw_rect(Rect2(-17, -22, 11, 10), ink)
-	draw_rect(Rect2(-16, -21, 9, 7), Color("ac283c"))
-	draw_rect(Rect2(-15, -20, 6, 3), Color("f26458"))
-	draw_rect(Rect2(-14, -20, 3, 1), light)
+	draw_rect(Rect2(-16, -21, 9, 7), Palette.DARK_RED)
+	draw_rect(Rect2(-15, -20, 6, 3), Palette.CRIMSON)
+	draw_rect(Rect2(-14, -20, 3, 1), iron)
 	draw_rect(Rect2(-4, 6, 8, 8), ink)
 	draw_rect(Rect2(-2, 8, 4, 4), light)
 
@@ -40,7 +40,7 @@ func get_glow_kind() -> StringName:
 
 
 func get_interact_label() -> String:
-	return "Taşı Sıfırla"
+	return "Taşı yerine çek"
 
 
 func on_interact(_by: Node) -> void:

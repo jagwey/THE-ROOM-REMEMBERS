@@ -30,19 +30,36 @@
   },
   "noroi": {
     "ramps": {
-      "outline": ["#221B27"],
-      "cloak_pants": ["#322A39", "#493F51", "#5E5870"],
-      "scarf_iris": ["#7E2D3A", "#521D29", "#C8324A"],
-      "hair_cloak": ["#AB98A9", "#C5BED0", "#E8E4EC"],
-      "skin": ["#E0C9CC", "#C4AEB3", "#9E868E"]
+      "outline": ["#22151E"],
+      "cloth_dark": ["#36242F", "#351A27", "#452A37", "#4B3643", "#563946", "#663846", "#6E505A", "#774956", "#775866", "#886777"],
+      "leather": ["#422C2A", "#59424B", "#5C3F3B", "#75524B"],
+      "crimson": ["#562130", "#632030", "#6E2F44", "#76273B", "#87293C", "#873549", "#92344B", "#864856", "#C85F71", "#CD7786"],
+      "iris": ["#A43448"],
+      "hair_cloak": ["#E4C7CA", "#D5B5BA", "#C8AAB3", "#B898A4", "#A88795", "#A47A88", "#987686", "#97737A", "#956A77", "#975D68", "#865966"],
+      "skin": ["#F1DEDF", "#E2C2BC", "#CCA4AA", "#A8817D"]
+    },
+    "rules": {
+      "max_frame_colors": 38,
+      "max_sheet_colors": 41,
+      "neon_saturation": 0.70,
+      "neon_value": 0.0,
+      "max_neon_ratio": 0.0,
+      "max_speckle_ratio": 0.200
+    },
+    "rules_basis": {
+      "neon": "Canon: any opaque pixel with HSV S > 0.70 fails, at any value. The 41-colour LUT peaks at S = 0.696 (#87293C).",
+      "speckle": "Midpoint between the highest approved frame (idle/06, 0.178) and the lowest frame carrying 25% salt-pepper noise in LUT colours (0.221). A 2x2 ordered dither starts at 0.260. Approved Shilda cells reach 0.335 because of their 18-colour cluster shading, so this limit is Noroi's own. Noise under about 10% can stay below a per-frame limit; the unit tests bound the 107-frame mean (0.111 approved, 0.146 with 5% noise) for that."
     },
     "cell": [96, 96],
     "feet_row": 91,
-    "height_range": [72, 76],
-    "head_k1_range": [19, 20],
+    "height_range": [72, 79],
+    "head_k1_range": [16, 18],
     "max_width": 92,
     "torso_x": 48,
     "hem_radius": 22,
-    "idle_clips": ["idle", "carry_idle"]
+    "idle_clips": ["idle", "carry_idle"],
+    "free_height_clips": ["attack", "attack2", "attack3", "soul_cast"],
+    "flight_frames": {"run": [3, 7], "carry_run": [3, 7]},
+    "flight_feet_rows": [88, 90]
   }
 }

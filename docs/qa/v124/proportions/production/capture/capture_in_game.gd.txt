@@ -1,0 +1,706 @@
+extends SceneTree
+## Tekrarlanabilir Godot 4.7.2 oyun içi çekim ve doğrulama aracı (Noroi + İnsan Shilda).
+## Gerçek main.tscn, Player, Keeper, Core odası, zemin ve FollowCamera ile çalışır.
+## İzole /tmp/trr_* proje kopyası içinde çalıştırılır; oyun dosyalarını değiştirmez.
+##
+## Kullanım:
+##   godot --path <tmp_proj> --audio-driver Dummy -s res://_capture_in_game.gd -- <raw_dir> <tag> <expected_w> <expected_h> <do_audit> [room_id]
+
+const NOROI_REQUIRED_ANIMS: PackedStringArray = [
+	"idle", "walk", "run", "jump", "fall", "land", "attack", "attack2", "attack3", "dash",
+	"hurt", "death", "soul_cast", "interact", "push",
+	"carry_idle", "carry_run", "carry_dash", "carry_jump", "carry_fall", "carry_land",
+]
+const KEEPER_REQUIRED_ANIMS: PackedStringArray = [
+	"observe", "walk", "attack", "grieve", "talk", "warn",
+	"dash", "flower", "disappear", "human_idle",
+]
+const NOROI_GROUNDED_ANIMS: PackedStringArray = [
+	"idle", "walk", "run", "land", "attack", "attack2", "attack3", "dash",
+	"hurt", "soul_cast", "interact", "push", "carry_idle", "carry_run", "carry_dash", "carry_land",
+]
+const KEEPER_GROUNDED_ANIMS: PackedStringArray = [
+	"human_idle", "observe", "walk", "talk", "warn", "attack", "grieve", "flower", "dash",
+]
+
+const IDLE_FRAMES := 66       # ~2.2 sn @30fps (16 kare @9 fps Noroi idle = 1.78 sn ve 8 kare @7 fps Shilda human_idle tam döngü)
+const WALK_SHOTS := 48
+const RUN_SHOTS := 28
+const STOP_SHOTS := 15
+const PHYSICS_PER_SHOT := 2   # 87,5 px/sn hızda örnek aralığı 2,92 px, en kısa adım fazı 4,5 px.
+
+var _raw_dir: String = ""
+var _tag: String = "640x360"
+var _expected_w: int = 640
+var _expected_h: int = 360
+var _do_audit: bool = true
+var _room_id: StringName = &"core"
+
+
+func _initialize() -> void:
+	OS.set_environment("TORIMON_TEST", "1")
+	OS.set_environment("TORIMON_FRESH", "1")
+	OS.set_environment("TORIMON_NO_AUTO_DIALOGUE", "1")
+	OS.set_environment("TORIMON_TOUCH_UI", "0")
+	call_deferred("_run")
+
+
+func _wait_physics(n: int) -> void:
+	for _i in n:
+		await physics_frame
+
+
+func _wait_process(n: int) -> void:
+	for _i in n:
+		await process_frame
+
+
+func _hide_all_hud_overlays(main_node: Node) -> void:
+	var dlg := root.get_node_or_null("DialogueManager")
+	if dlg and dlg.has_method("clear"):
+		dlg.clear()
+	var gate := root.get_node_or_null("UiGate")
+	if gate:
+		if gate.has_method("set_story"):
+			gate.set_story(false)
+		if gate.has_method("set_cutscene"):
+			gate.set_cutscene(false)
+	var menu := main_node.get_node_or_null("SessionMenu")
+	if menu:
+		if menu.has_method("is_title_open") and menu.is_title_open():
+			if menu.has_method("close_menu"):
+				menu.close_menu()
+		if menu is CanvasLayer:
+			(menu as CanvasLayer).visible = false
+	for layer_name in ["UI", "Journal", "CurseVFX"]:
+		var n := main_node.get_node_or_null(layer_name)
+		if n is CanvasLayer:
+			(n as CanvasLayer).visible = false
+	# Göz kapağı açılış perdesi (EyeOpenIntro) veya geçici CanvasLayer kalmışsa gizle.
+	for child in main_node.get_children():
+		if child is CanvasLayer and child.name not in ["SessionMenu", "UI", "Journal", "CurseVFX"]:
+			(child as CanvasLayer).visible = false
+	var tm := root.get_node_or_null("TestMode")
+	if tm and tm.get("overlay") != null:
+		var ov: Variant = tm.get("overlay")
+		if ov is CanvasLayer:
+			(ov as CanvasLayer).visible = false
+
+
+func _find_floor_top_y(room_root: Node) -> float:
+	if room_root == null:
+		return 288.0
+	var floor_node := room_root.get_node_or_null("Floor") as Node2D
+	if floor_node != null:
+		for child in floor_node.get_children():
+			if child is CollisionShape2D:
+				var cs := child as CollisionShape2D
+				if cs.shape is RectangleShape2D:
+					var rect := cs.shape as RectangleShape2D
+					return cs.global_position.y - rect.size.y * 0.5
+	return 288.0
+
+
+func _grab_viewport_image() -> Image:
+	await RenderingServer.frame_post_draw
+	var img: Image = root.get_texture().get_image()
+	if img == null:
+		push_error("Viewport image null")
+		return null
+	return img
+
+
+func _write_png(img: Image, path: String) -> void:
+	if img == null:
+		push_error("Cannot save null image: " + path)
+		return
+	var err := img.save_png(path)
+	if err != OK:
+		push_error("save_png failed (%d): %s" % [err, path])
+
+
+func _extract_logical_image(tex: Texture2D) -> Dictionary:
+	var raw_img: Image = tex.get_image()
+	if raw_img == null:
+		return {"ok": false}
+	var raw_w: int = raw_img.get_width()
+	var raw_h: int = raw_img.get_height()
+	var tex_sz: Vector2 = tex.get_size()
+	var logical_w: int = roundi(tex_sz.x)
+	var logical_h: int = roundi(tex_sz.y)
+	if logical_w <= 0 or logical_h <= 0:
+		logical_w = raw_w
+		logical_h = raw_h
+	# Ham görüntüyü asla değiştirme; kopya üzerinde aç ve mantıksal tex.get_size() ölçüsüne nearest örnekle.
+	var work: Image = raw_img.duplicate() as Image
+	if work.is_compressed():
+		work.decompress()
+	var resampled := false
+	if work.get_width() != logical_w or work.get_height() != logical_h:
+		work.resize(logical_w, logical_h, Image.INTERPOLATE_NEAREST)
+		resampled = true
+	return {
+		"ok": true,
+		"image": work,
+		"raw_size": [raw_w, raw_h],
+		"logical_size": [logical_w, logical_h],
+		"resampled": resampled,
+	}
+
+
+func _scan_image_opaque_bounds(img: Image) -> Dictionary:
+	if img == null:
+		return {"ok": false, "opaque_pixels": 0}
+	var work := img
+	if work.is_compressed():
+		work = img.duplicate()
+		work.decompress()
+	var w := work.get_width()
+	var h := work.get_height()
+	var min_x := w
+	var max_x := -1
+	var min_y := h
+	var max_y := -1
+	var count := 0
+	for y in h:
+		for x in w:
+			var a := work.get_pixel(x, y).a
+			if a > 0.05:
+				count += 1
+				if x < min_x: min_x = x
+				if x > max_x: max_x = x
+				if y < min_y: min_y = y
+				if y > max_y: max_y = y
+	if count == 0:
+		return {
+			"ok": false,
+			"width": w,
+			"height": h,
+			"opaque_pixels": 0,
+		}
+	return {
+		"ok": true,
+		"width": w,
+		"height": h,
+		"opaque_pixels": count,
+		"min_x": min_x,
+		"max_x": max_x,
+		"min_y": min_y,
+		"max_y": max_y,
+		"opaque_w": max_x - min_x + 1,
+		"opaque_h": max_y - min_y + 1,
+	}
+
+
+func _audit_character_animations(
+	label: String,
+	node: Node2D,
+	spr: AnimatedSprite2D,
+	required_anims: PackedStringArray,
+	grounded_anims: PackedStringArray,
+	floor_top_y: float
+) -> Dictionary:
+	var sf: SpriteFrames = spr.sprite_frames
+	var result := {
+		"character": label,
+		"resource_path": sf.resource_path if sf != null else "",
+		"sprite_centered": spr.centered,
+		"sprite_offset": [spr.offset.x, spr.offset.y],
+		"sprite_scale": [spr.scale.x, spr.scale.y],
+		"node_scale": [node.scale.x, node.scale.y],
+		"floor_top_y": floor_top_y,
+		"required_missing": [],
+		"load_failures": [],
+		"animations": {},
+		"total_animations": 0,
+		"total_frames": 0,
+		"all_loaded": true,
+	}
+	if sf == null:
+		result["all_loaded"] = false
+		result["load_failures"].append("sprite_frames_null")
+		return result
+
+	var anim_names: PackedStringArray = sf.get_animation_names()
+	result["total_animations"] = anim_names.size()
+	for req in required_anims:
+		if not sf.has_animation(StringName(req)):
+			result["required_missing"].append(req)
+			result["all_loaded"] = false
+
+	var prev_anim := spr.animation
+	var prev_frame := spr.frame
+	var prev_playing := spr.is_playing()
+	var effective_scale_y := spr.scale.y * node.scale.y
+
+	for anim_str in anim_names:
+		var anim_sn := StringName(anim_str)
+		var fcnt := sf.get_frame_count(anim_sn)
+		var fps := sf.get_animation_speed(anim_sn)
+		var loops := sf.get_animation_loop(anim_sn)
+		var anim_ok := fcnt > 0
+		var sizes_set := {}
+		var raw_sizes_set := {}
+		var foot_errs: Array[float] = []
+		var opaque_hs: Array[int] = []
+		var frame_details: Array = []
+
+		if fcnt <= 0:
+			result["load_failures"].append("%s:0_frames" % anim_str)
+			result["all_loaded"] = false
+
+		spr.play(anim_sn)
+		if spr.animation != anim_sn:
+			anim_ok = false
+			result["load_failures"].append("%s:play_mismatch(%s)" % [anim_str, String(spr.animation)])
+			result["all_loaded"] = false
+
+		for f in fcnt:
+			result["total_frames"] = int(result["total_frames"]) + 1
+			spr.frame = f
+			var tex: Texture2D = sf.get_frame_texture(anim_sn, f)
+			if tex == null:
+				anim_ok = false
+				result["load_failures"].append("%s[%d]:null_texture" % [anim_str, f])
+				result["all_loaded"] = false
+				continue
+			var extracted := _extract_logical_image(tex)
+			if not bool(extracted.get("ok", false)):
+				anim_ok = false
+				result["load_failures"].append("%s[%d]:null_image" % [anim_str, f])
+				result["all_loaded"] = false
+				continue
+			var img: Image = extracted["image"] as Image
+			var raw_sz: Array = extracted["raw_size"]
+			var bounds := _scan_image_opaque_bounds(img)
+			if not bool(bounds.get("ok", false)):
+				anim_ok = false
+				result["load_failures"].append("%s[%d]:empty_or_unreadable" % [anim_str, f])
+				result["all_loaded"] = false
+				continue
+			var tw: int = int(bounds["width"])
+			var th: int = int(bounds["height"])
+			sizes_set["%dx%d" % [tw, th]] = true
+			raw_sizes_set["%dx%d" % [int(raw_sz[0]), int(raw_sz[1])]] = true
+			var max_y: int = int(bounds["max_y"])
+			var min_y: int = int(bounds["min_y"])
+			var oh: int = int(bounds["opaque_h"])
+			opaque_hs.append(oh)
+
+			# Godot AnimatedSprite2D yerel koordinatı -> dünya Y (node.global_position.y = floor_top_y varsayımıyla):
+			var local_bottom: float = (float(max_y + 1) - (float(th) * 0.5 if spr.centered else 0.0) + spr.offset.y) * effective_scale_y
+			var local_top: float = (float(min_y) - (float(th) * 0.5 if spr.centered else 0.0) + spr.offset.y) * effective_scale_y
+			var foot_world_y: float = floor_top_y + local_bottom
+			var head_world_y: float = floor_top_y + local_top
+			var foot_err: float = foot_world_y - floor_top_y
+			foot_errs.append(foot_err)
+
+			frame_details.append({
+				"frame": f,
+				"tex_size": [tw, th],
+				"raw_size": raw_sz,
+				"resampled_nearest": bool(extracted["resampled"]),
+				"min_y": min_y,
+				"max_y": max_y,
+				"opaque_w": int(bounds["opaque_w"]),
+				"opaque_h": oh,
+				"opaque_pixels": int(bounds["opaque_pixels"]),
+				"foot_world_y": snappedf(foot_world_y, 0.01),
+				"foot_err_px": snappedf(foot_err, 0.01),
+				"head_world_y": snappedf(head_world_y, 0.01),
+				"rendered_h_px": snappedf((local_bottom - local_top), 0.01),
+			})
+
+		var min_err := 0.0
+		var max_err := 0.0
+		var max_abs_err := 0.0
+		var jitter := 0.0
+		if not foot_errs.is_empty():
+			min_err = foot_errs[0]
+			max_err = foot_errs[0]
+			for e in foot_errs:
+				min_err = minf(min_err, e)
+				max_err = maxf(max_err, e)
+				max_abs_err = maxf(max_abs_err, absf(e))
+			jitter = max_err - min_err
+
+		var min_oh := 0
+		var max_oh := 0
+		if not opaque_hs.is_empty():
+			min_oh = opaque_hs[0]
+			max_oh = opaque_hs[0]
+			for v in opaque_hs:
+				min_oh = mini(min_oh, v)
+				max_oh = maxi(max_oh, v)
+
+		result["animations"][anim_str] = {
+			"ok": anim_ok,
+			"grounded": grounded_anims.has(anim_str),
+			"frame_count": fcnt,
+			"fps": fps,
+			"loop": loops,
+			"frame_sizes": sizes_set.keys(),
+			"raw_frame_sizes": raw_sizes_set.keys(),
+			"opaque_h_range": [min_oh, max_oh],
+			"foot_err_min_px": snappedf(min_err, 0.01),
+			"foot_err_max_px": snappedf(max_err, 0.01),
+			"foot_err_max_abs_px": snappedf(max_abs_err, 0.01),
+			"foot_jitter_px": snappedf(jitter, 0.01),
+			"frames": frame_details,
+		}
+
+	if prev_anim != &"" and sf.has_animation(prev_anim):
+		spr.play(prev_anim)
+		spr.frame = clampi(prev_frame, 0, max(0, sf.get_frame_count(prev_anim) - 1))
+		if not prev_playing:
+			spr.pause()
+	return result
+
+
+func _run() -> void:
+	var uargs := OS.get_cmdline_user_args()
+	if uargs.size() < 5:
+		push_error("Usage: -- <raw_dir> <tag> <expected_w> <expected_h> <do_audit> [room_id]")
+		quit(2)
+		return
+	_raw_dir = uargs[0]
+	_tag = uargs[1]
+	_expected_w = int(uargs[2])
+	_expected_h = int(uargs[3])
+	_do_audit = uargs[4] == "1"
+	if uargs.size() >= 6 and uargs[5] != "":
+		_room_id = StringName(uargs[5])
+
+	DirAccess.make_dir_recursive_absolute(_raw_dir)
+	var seq_dir := _raw_dir.path_join("frames_" + _tag)
+	DirAccess.make_dir_recursive_absolute(seq_dir)
+
+	var gs := root.get_node("GameState")
+	var rm := root.get_node("RoomManager")
+	var cm := root.get_node("CurseManager")
+	var mim := root.get_node("MobileInputManager")
+	var sm := root.get_node("SaveManager")
+	sm.delete_all_save_files()
+
+	# Otomatik diyalog / isim sahnesi / başlangıç kilidi tetiklenmesin:
+	gs.player_progress_knowledge["awakening_mystery_seen"] = true
+	gs.player_progress_knowledge["seen_keeper"] = true
+	if gs.has_method("set_shilda_named"):
+		gs.set_shilda_named(true)
+	gs.mark_room_visited(&"awakening")
+	gs.mark_room_visited(_room_id)
+	cm.set_curse(0.0)
+
+	change_scene_to_file("res://scenes/main/main.tscn")
+	await _wait_process(12)
+	await _wait_physics(12)
+
+	var main_node := current_scene
+	if main_node == null:
+		push_error("main.tscn yüklenemedi")
+		quit(3)
+		return
+
+	_hide_all_hud_overlays(main_node)
+	rm.call("apply_initial_room", _room_id, &"default", true)
+	await _wait_physics(6)
+	await _wait_process(4)
+	_hide_all_hud_overlays(main_node)
+	cm.set_curse(0.0)
+
+	var room_root := rm.call("get_active_room_root") as Node2D
+	var floor_top_y := _find_floor_top_y(room_root)
+	var player := get_first_node_in_group("player") as CharacterBody2D
+	var keeper := get_first_node_in_group("keeper") as CharacterBody2D
+	var cam := get_first_node_in_group("follow_camera") as Camera2D
+	if player == null or keeper == null or cam == null:
+		push_error("Player/Keeper/Camera bulunamadı")
+		quit(4)
+		return
+
+	var p_spr := player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var k_spr := keeper.get_node("AnimatedSprite2D") as AnimatedSprite2D
+
+	# 1) Tüm animasyonlar yüklenme + ayak hizası denetimi (her çözünürlükte)
+	if _do_audit:
+		var noroi_audit := _audit_character_animations("noroi", player, p_spr, NOROI_REQUIRED_ANIMS, NOROI_GROUNDED_ANIMS, floor_top_y)
+		var keeper_audit := _audit_character_animations("keeper", keeper, k_spr, KEEPER_REQUIRED_ANIMS, KEEPER_GROUNDED_ANIMS, floor_top_y)
+
+		var noroi_idle_f0: Dictionary = noroi_audit["animations"].get("idle", {}).get("frames", [{}])[0] if noroi_audit["animations"].has("idle") and not noroi_audit["animations"]["idle"]["frames"].is_empty() else {}
+		var shilda_hi_f0: Dictionary = keeper_audit["animations"].get("human_idle", {}).get("frames", [{}])[0] if keeper_audit["animations"].has("human_idle") and not keeper_audit["animations"]["human_idle"]["frames"].is_empty() else {}
+		var n_foot := float(noroi_idle_f0.get("foot_world_y", floor_top_y))
+		var s_foot := float(shilda_hi_f0.get("foot_world_y", floor_top_y))
+		var n_h := float(noroi_idle_f0.get("rendered_h_px", 0.0))
+		var s_h := float(shilda_hi_f0.get("rendered_h_px", 0.0))
+
+		var audit_doc := {
+			"godot_version": Engine.get_version_info().get("string", ""),
+			"room_id": String(_room_id),
+			"floor_top_y": floor_top_y,
+			"noroi": noroi_audit,
+			"keeper": keeper_audit,
+			"pair_summary": {
+				"noroi_idle_f0_foot_world_y": snappedf(n_foot, 0.01),
+				"shilda_human_idle_f0_foot_world_y": snappedf(s_foot, 0.01),
+				"pair_foot_delta_px": snappedf(absf(n_foot - s_foot), 0.01),
+				"noroi_idle_f0_full_opaque_h_px": snappedf(n_h, 0.01),
+				"shilda_human_idle_f0_full_opaque_h_px": snappedf(s_h, 0.01),
+				"full_opaque_height_ratio": snappedf(s_h / n_h, 0.0001) if n_h > 0.0 else 0.0,
+				"all_animations_loaded": bool(noroi_audit["all_loaded"]) and bool(keeper_audit["all_loaded"]),
+			},
+		}
+		var af := FileAccess.open(_raw_dir.path_join("audit_%s.json" % _tag), FileAccess.WRITE)
+		af.store_string(JSON.stringify(audit_doc, "\t"))
+		af.close()
+		print("AUDIT_WRITTEN all_loaded=", audit_doc["pair_summary"]["all_animations_loaded"], " pair_foot_delta=", audit_doc["pair_summary"]["pair_foot_delta_px"])
+
+	# 2) Gerçek oyun odasında kompozisyon kurulumu (Core: 960x360)
+	# Kızıl tutulma altında temiz koyu ufuk bandı: kristal sol üçte (x=480), sunak/mumlar sağda (x>=700).
+	# Noroi x=580 ve İnsan Shilda x=650 (70 px final aralığı); sabit kadraj tüm yolu kapsar.
+	var shilda_x := 650.0
+	var noroi_idle_x := 580.0
+
+	keeper.visible = true
+	keeper.modulate = Color.WHITE
+	keeper.set("presence", "present")
+	keeper.set("home_position", Vector2(shilda_x, floor_top_y))
+	keeper.global_position = Vector2(shilda_x, floor_top_y)
+	keeper.z_index = 0
+	keeper.set_human_form(true)
+	var k_hint := keeper.get_node_or_null("HintLabel") as CanvasItem
+	if k_hint:
+		k_hint.visible = false
+		k_hint.modulate = Color(1, 1, 1, 0)
+	# Keeper üzerindeki etkileşim halesi varsa silueti bozmaması için yalnız çekim sırasında gizle:
+	for kc in keeper.get_children():
+		if kc is Node2D and kc.name.to_lower().contains("glow"):
+			(kc as Node2D).visible = false
+
+	player.visible = true
+	player.modulate = Color.WHITE
+	player.velocity = Vector2.ZERO
+	player.global_position = Vector2(noroi_idle_x, floor_top_y)
+	if player.has_method("face_direction"):
+		player.call("face_direction", 1.0)
+	mim.call("set_move_vector", Vector2.ZERO)
+
+	# Kamera: boşta çekimde iki karakteri tam ortaya oturtmak için gerçek FollowCamera.set_focus kullan.
+	var focus_marker := Marker2D.new()
+	focus_marker.name = "CaptureFocusMarker"
+	main_node.add_child(focus_marker)
+	focus_marker.global_position = Vector2(480.0, 180.0)
+	cam.call("set_focus", focus_marker)
+	cam.call("snap_to_target")
+	cam.global_position = Vector2(480.0, 180.0)
+	cam.offset = Vector2.ZERO
+
+	# Zemin teması ve olası iniş (land) klibinin bitip gerçek nötr idle'a dönmesini bekle:
+	for _w in 36:
+		await _wait_physics(1)
+		if player.is_on_floor() and p_spr.animation == &"idle":
+			break
+	_hide_all_hud_overlays(main_node)
+	p_spr.play(&"idle")
+	p_spr.frame = 0
+	p_spr.frame_progress = 0.0
+	k_spr.play(&"human_idle")
+	k_spr.frame = 0
+	k_spr.frame_progress = 0.0
+	if k_hint:
+		k_hint.visible = false
+	await _wait_process(1)
+
+	var frame_log: Array = []
+	var captured_images: Array[Image] = []
+	var seq_idx := 0
+	var actual_size := Vector2i.ZERO
+	var still_idle_path := _raw_dir.path_join("still_%s_idle.png" % _tag)
+	var still_walk_path := _raw_dir.path_join("still_%s_walk.png" % _tag)
+	var still_run_path := _raw_dir.path_join("still_%s_run.png" % _tag)
+
+	# Aynı mesafeyi iki yönde kat et. Dönüşten önce sürtünmeyle dur.
+	var route := [
+		["idle", 0.0, IDLE_FRAMES],
+		["walk_left", -0.5, WALK_SHOTS],
+		["run_left", -1.0, RUN_SHOTS],
+		["turn", 0.0, STOP_SHOTS],
+		["walk_right", 0.5, WALK_SHOTS],
+		["run_right", 1.0, RUN_SHOTS],
+		["settle", 0.0, STOP_SHOTS],
+	]
+	var still_run_idx := -1
+	var still_walk_idx := -1
+	for segment in route:
+		var phase := String(segment[0])
+		var axis := float(segment[1])
+		var is_scripted_walk := phase.begins_with("walk_")
+		if is_scripted_walk:
+			mim.call("set_move_vector", Vector2.ZERO)
+			player.velocity = Vector2.ZERO
+			player.set("_input_locked", true)
+			player.set("scripted_walk", true)
+			if player.has_method("face_direction"):
+				player.call("face_direction", signf(axis))
+		else:
+			if bool(player.get("scripted_walk")):
+				player.set("scripted_walk", false)
+			if bool(player.get("_input_locked")):
+				player.set("_input_locked", false)
+			mim.call("set_move_vector", Vector2(axis, 0.0))
+		for i in int(segment[2]):
+			if is_scripted_walk:
+				var dt := 1.0 / 60.0
+				for _p in PHYSICS_PER_SHOT:
+					player.global_position.x += axis * 175.0 * dt
+					await physics_frame
+			else:
+				await _wait_physics(PHYSICS_PER_SHOT)
+			if k_hint:
+				k_hint.visible = false
+			var img := await _grab_viewport_image()
+			if img == null:
+				quit(5)
+				return
+			if actual_size == Vector2i.ZERO:
+				actual_size = img.get_size()
+			captured_images.append(img)
+			if phase == "run_right" and p_spr.animation == &"run" and (still_run_idx < 0 or p_spr.frame in [0, 4]):
+				still_run_idx = seq_idx
+			if phase == "walk_right" and p_spr.animation == &"walk" and (still_walk_idx < 0 or p_spr.frame in [0, 4]):
+				still_walk_idx = seq_idx
+			var logged_vx := axis * 175.0 if is_scripted_walk else player.velocity.x
+			frame_log.append({
+				"idx": seq_idx,
+				"phase": phase,
+				"axis": axis,
+				"player_vel_x": snappedf(logged_vx, 0.01),
+				"player_pos": [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.y, 0.01)],
+				"player_on_floor": player.is_on_floor(),
+				"player_anim": String(p_spr.animation),
+				"player_frame": p_spr.frame,
+				"player_flip_h": p_spr.flip_h,
+				"keeper_pos": [snappedf(keeper.global_position.x, 0.01), snappedf(keeper.global_position.y, 0.01)],
+				"keeper_anim": String(k_spr.animation),
+				"keeper_frame": k_spr.frame,
+				"keeper_flip_h": k_spr.flip_h,
+				"cam_pos": [snappedf(cam.global_position.x, 0.01), snappedf(cam.global_position.y, 0.01)],
+				"cam_zoom": [snappedf(cam.zoom.x, 0.001), snappedf(cam.zoom.y, 0.001)],
+			})
+			seq_idx += 1
+	player.set("scripted_walk", false)
+	player.set("_input_locked", false)
+
+	# Bellekteki kareleri ve temiz referans still görsellerini diske yaz:
+	for idx in captured_images.size():
+		_write_png(captured_images[idx], seq_dir.path_join("f_%04d.png" % idx))
+	if not captured_images.is_empty():
+		_write_png(captured_images[0], still_idle_path)
+	if still_run_idx >= 0 and still_run_idx < captured_images.size():
+		_write_png(captured_images[still_run_idx], still_run_path)
+
+	if still_walk_idx >= 0 and still_walk_idx < captured_images.size():
+		_write_png(captured_images[still_walk_idx], still_walk_path)
+
+	# Özet doğrulamalar:
+	var all_on_floor := true
+	var max_player_y_dev := 0.0
+	var idle_p_frames := {}
+	var idle_k_frames := {}
+	var walk_p_list: Array[int] = []
+	var run_p_frames := {}
+	var run_k_frames := {}
+	var saw_walk_anim := false
+	var saw_run_anim := false
+	var saw_run_flip_left := false
+	var saw_run_flip_right := false
+	var saw_human_idle := false
+	for rec in frame_log:
+		var ph: String = rec["phase"]
+		if not bool(rec["player_on_floor"]):
+			all_on_floor = false
+		max_player_y_dev = maxf(max_player_y_dev, absf(float(rec["player_pos"][1]) - floor_top_y))
+		if ph == "idle":
+			idle_p_frames[int(rec["player_frame"])] = true
+			idle_k_frames[int(rec["keeper_frame"])] = true
+		elif ph.begins_with("walk_") and rec["player_anim"] == "walk":
+			saw_walk_anim = true
+			var f := int(rec["player_frame"])
+			if not walk_p_list.has(f):
+				walk_p_list.append(f)
+		elif ph.begins_with("run_"):
+			if String(rec["player_anim"]) == "run":
+				saw_run_anim = true
+				run_p_frames[int(rec["player_frame"])] = true
+				if ph == "run_left" and bool(rec["player_flip_h"]):
+					saw_run_flip_left = true
+				elif ph == "run_right" and not bool(rec["player_flip_h"]):
+					saw_run_flip_right = true
+			run_k_frames[int(rec["keeper_frame"])] = true
+		if String(rec["keeper_anim"]) == "human_idle":
+			saw_human_idle = true
+
+	var idle_p_list: Array[int] = []
+	for k in idle_p_frames.keys():
+		idle_p_list.append(int(k))
+	idle_p_list.sort()
+	var run_p_list: Array[int] = []
+	for k in run_p_frames.keys():
+		run_p_list.append(int(k))
+	run_p_list.sort()
+	var idle_k_list: Array[int] = []
+	for k in idle_k_frames.keys():
+		idle_k_list.append(int(k))
+	idle_k_list.sort()
+	var run_k_list: Array[int] = []
+	for k in run_k_frames.keys():
+		run_k_list.append(int(k))
+	run_k_list.sort()
+
+	walk_p_list.sort()
+	var cap_meta := {
+		"tag": _tag,
+		"room_id": String(_room_id),
+		"expected_size": [_expected_w, _expected_h],
+		"actual_size": [actual_size.x, actual_size.y],
+		"size_match": (actual_size.x == _expected_w and actual_size.y == _expected_h),
+		"logical_viewport_size": [root.get_visible_rect().size.x, root.get_visible_rect().size.y],
+		"floor_top_y": floor_top_y,
+		"hud_hidden": true,
+		"frame_count": seq_idx,
+		"idle_shot_count": IDLE_FRAMES,
+		"fps": 30,
+		"all_on_floor": all_on_floor,
+		"max_player_y_dev_px": snappedf(max_player_y_dev, 0.01),
+		"saw_noroi_walk_anim": saw_walk_anim,
+		"saw_noroi_run_anim": saw_run_anim,
+		"saw_run_flip_both": saw_run_flip_left and saw_run_flip_right,
+		"saw_shilda_human_idle": saw_human_idle,
+		"distinct_frames": {
+			"noroi_idle": idle_p_frames.size(),
+			"noroi_walk": walk_p_list.size(),
+			"noroi_run": run_p_frames.size(),
+			"shilda_human_idle_during_idle": idle_k_frames.size(),
+			"shilda_human_idle_during_run": run_k_frames.size(),
+		},
+		"captured_frame_indices": {
+			"noroi_idle": idle_p_list,
+			"noroi_walk": walk_p_list,
+			"noroi_run": run_p_list,
+			"shilda_human_idle_during_idle": idle_k_list,
+			"shilda_human_idle_during_run": run_k_list,
+		},
+		"still_idle": still_idle_path,
+		"still_walk": still_walk_path,
+		"still_walk_idx": still_walk_idx,
+		"still_run": still_run_path,
+		"still_run_idx": still_run_idx,
+		"frames": frame_log,
+	}
+	var mf := FileAccess.open(_raw_dir.path_join("capture_%s.json" % _tag), FileAccess.WRITE)
+	mf.store_string(JSON.stringify(cap_meta, "\t"))
+	mf.close()
+	print("CAPTURE_OK tag=%s size=%dx%d frames=%d on_floor=%s distinct_idle=%d distinct_walk=%d distinct_run=%d distinct_shilda=%d" % [
+		_tag, actual_size.x, actual_size.y, seq_idx, str(all_on_floor),
+		idle_p_frames.size(), walk_p_list.size(), run_p_frames.size(), idle_k_frames.size()
+	])
+	quit(0)

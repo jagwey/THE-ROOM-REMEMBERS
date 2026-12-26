@@ -362,7 +362,7 @@ func _test_p7() -> void:
 	journal._on_entry_selected(0)
 	check(not pm.is_journal_hint_fully_unlocked() and not pm.is_emergency_hint_unlocked(&"awakening_corpse_plate"),
 		"p7 pre-book locked before 3 stucks")
-	check(String(journal._entries[0].get("body", "")).contains("Henüz Kilitli") and btn != null and not btn.visible,
+	check(String(journal._entries[0].get("body", "")).contains("Sayfalar henüz boş") and btn != null and not btn.visible,
 		"p7 pre-book shows locked text and hides NextHintBtn", journal._entries[0].get("body", ""))
 	journal.close_journal()
 	## 3 kez takılma (2 ölüm + 1 hata) → tek acil ipucu, NextHintBtn hâlâ gizli.

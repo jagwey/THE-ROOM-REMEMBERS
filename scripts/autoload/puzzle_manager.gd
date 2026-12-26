@@ -331,13 +331,13 @@ const HINT_DEATH_UNLOCK: Dictionary = {
 const HINTS: Dictionary = {
 	&"awakening_corpse_plate": {
 		"goal": "Kapı, plakanın üstünde bir ağırlık istiyor.",
-		"orientation": "Kanlı dikene iki kez dokunursan bedenin plakanın üstünde kalır.",
-		"explicit": "Plakanın yanındaki dikene iki kez dokun; bedenin kapıyı açık tutar."
+		"orientation": "Kan dikenine iki kez dokunursan bedenin plakanın üstünde kalır.",
+		"explicit": "Plakanın yanındaki kan dikenine iki kez dokun; bedenin kapıyı açık tutar."
 	},
 	&"awakening_balcony_crossed": {
 		"goal": "Balkonun ortası çökmüş; kapı uçurumun öbür tarafında.",
 		"orientation": "Zıplayarak yetişilmiyor. Boşluğu kapatacak bir köprü gerek.",
-		"explicit": "Uçurumun başındaki dikene iki kez dokun; bedenin köprü olur."
+		"explicit": "Uçurumun başındaki kan dikenine iki kez dokun; bedenin köprü olur."
 	},
 	&"awakening_passage_rings": {
 		"goal": "Halkalara belirli bir sırayla dokunmak gerekiyor.",
@@ -347,7 +347,7 @@ const HINTS: Dictionary = {
 	&"passage_step_high": {
 		"goal": "Yüksek basamağa zıplayarak çıkılmıyor; çıkış onun ardında.",
 		"orientation": "Basamağın önündeki kan dikeni bedenini yüksek bir basamağa çevirir.",
-		"explicit": "Basamağın solundaki dikene iki kez dokun; cesedinin üstünden zıpla."
+		"explicit": "Basamağın solundaki kan dikenine iki kez dokun; cesedinin üstünden zıpla."
 	},
 	&"awakening_vigil_trace": {
 		"goal": "Nöbet odasında birden fazla gölge dolaşıyor.",
@@ -372,7 +372,7 @@ const HINTS: Dictionary = {
 	&"decay_weight_corpse": {
 		"goal": "Kapı iki ayrı ağırlık istiyor.",
 		"orientation": "Taş sürgüyü tutar. Dikenli plaka ise bir beden ister.",
-		"explicit": "Taşı plakaya it; dikene iki kez dokunup bedenini öteki plakada bırak."
+		"explicit": "Taşı plakaya it; kan dikenine iki kez dokunup bedenini öteki plakada bırak."
 	},
 	&"decay_greenhouse": {
 		"goal": "Sera mührü tek bir saksıya bağlı.",
@@ -461,8 +461,8 @@ const HINTS: Dictionary = {
 	},
 	&"core_threshold_crossed": {
 		"goal": "Kırmızı bulut canlıyı yakıyor; geçit bulutun ötesinde.",
-		"orientation": "Ölü beden laneti emer. Bulutun kenarındaki kırmızı kristal yol açar.",
-		"explicit": "Bulutun kenarındaki kristalde öl; bedenin sisin ortasını açar, geç."
+		"orientation": "Ölü beden laneti emer. Bulutun kenarındaki kan dikeni yol açar.",
+		"explicit": "Bulutun kenarındaki kan dikeninde öl; bedenin sisin ortasını açar, geç."
 	},
 	&"core_threshold": {
 		"goal": "Mühür Odası'na açılan sağ kapı hâlâ kilitli.",
@@ -527,7 +527,7 @@ const HINTS: Dictionary = {
 	&"mirrors_labyrinth_crossed": {
 		"goal": "Uçurumun karşısındaki yol tavandaki aynada görünüyor.",
 		"orientation": "Mavi yansıma sağlam taş, soluk kırmızı olanı sahte.",
-		"explicit": "Mavi taşlardan yürü; son boşlukta kristalde öl, bedenin köprü olur."
+		"explicit": "Mavi taşlardan yürü; son boşlukta kan dikeninde öl, bedenin köprü olur."
 	},
 	&"mirrors_shrine_trial": {
 		"goal": "Tapınağın sonundaki geçit kırmızı perdelerle kapalı.",
@@ -550,7 +550,7 @@ const HINTS: Dictionary = {
 		"explicit": "Plakada sekiz saniye bekle, sonra sağdaki Yankı Kolu'na koş."
 	},
 	&"experiment_quarantine_done": {
-		"goal": "Kırmızı sis yolu kapatıyor. Rapor sisin ötesindeki yüksek rafta.",
+		"goal": "Kırmızı sis yolu kapatıyor. Kayıt sisin ötesindeki yüksek rafta.",
 		"orientation": "Sise canlı girersen lanet seni ele geçirir; bulutun başındaki kan dikeninde bırakacağın ceset sisi emer.",
 		"explicit": "Bulutun başındaki kan dikenine iki kez dokun; cesedin sisi emer, yanından geçip rafa zıpla."
 	},
@@ -562,7 +562,7 @@ const HINTS: Dictionary = {
 	&"experiment_cell_a": {
 		"goal": "Hücre kapısı kilitli; içeride bir dosya var.",
 		"orientation": "Kapının önündeki plaka ancak bir beden ağırlığıyla iner.",
-		"explicit": "Dikene iki kez dokun; bedenin plakada kalınca hücre kapısı açılır."
+		"explicit": "Kan dikenine iki kez dokun; bedenin plakada kalınca hücre kapısı açılır."
 	},
 	&"experiment_cells_seen": {
 		"goal": "İçerideki dosyayı okumadan sağ kapı açılmaz.",

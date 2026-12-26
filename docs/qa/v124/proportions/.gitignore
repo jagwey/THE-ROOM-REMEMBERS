@@ -1,0 +1,9 @@
+# Üst dizindeki `docs/qa/v124/**/*.png` dışlamasına karşı yalnızca
+# karakter oranı rapor görselleri için dar kapsamlı istisnalar.
+!/noroi/noroi.png
+!/shilda/godot_640x360.png
+!/noroi/motion/*.png
+!/shilda/real/*.png
+!/production/noroi/noroi_prod_*.png
+!/production/shilda/shilda_*.png
+!/production/capture/still_1280x720_idle.png

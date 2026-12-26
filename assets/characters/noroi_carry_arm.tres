@@ -1,0 +1,28 @@
+[gd_resource type="SpriteFrames" load_steps=21 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/00.png" id="carry_arm_idle_00"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/01.png" id="carry_arm_idle_01"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/02.png" id="carry_arm_idle_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/03.png" id="carry_arm_idle_03"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/04.png" id="carry_arm_idle_04"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/05.png" id="carry_arm_idle_05"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/06.png" id="carry_arm_idle_06"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/idle/07.png" id="carry_arm_idle_07"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/00.png" id="carry_arm_run_00"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/01.png" id="carry_arm_run_01"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/02.png" id="carry_arm_run_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/03.png" id="carry_arm_run_03"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/04.png" id="carry_arm_run_04"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/05.png" id="carry_arm_run_05"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/06.png" id="carry_arm_run_06"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/run/07.png" id="carry_arm_run_07"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/dash/00.png" id="carry_arm_dash_00"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/dash/01.png" id="carry_arm_dash_01"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/dash/02.png" id="carry_arm_dash_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/noroi_carry_arm/air/00.png" id="carry_arm_air_00"]
+
+[resource]
+animations = [{"frames": [{"duration": 1.0, "texture": ExtResource("carry_arm_idle_00")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_01")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_02")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_03")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_04")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_05")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_06")}, {"duration": 1.0, "texture": ExtResource("carry_arm_idle_07")}], "loop": true, "name": &"idle", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("carry_arm_run_00")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_01")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_02")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_03")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_04")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_05")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_06")}, {"duration": 1.0, "texture": ExtResource("carry_arm_run_07")}], "loop": true, "name": &"run", "speed": 12.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("carry_arm_dash_00")}, {"duration": 1.0, "texture": ExtResource("carry_arm_dash_01")}, {"duration": 1.0, "texture": ExtResource("carry_arm_dash_02")}], "loop": false, "name": &"dash", "speed": 16.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("carry_arm_air_00")}], "loop": true, "name": &"air", "speed": 1.0}]

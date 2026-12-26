@@ -106,8 +106,11 @@ func _audit_dash(gs: Node) -> void:
 	gs.player_progress_knowledge["ability_shadow_dash"] = true
 	_hud.refresh_touch_controls()
 	var caption := _hud.btn_dash.get_node("DashCaption") as Label
-	_check(_hud.btn_dash.is_visible_in_tree() and _hud.btn_dash.modulate != before and caption.text == "Gölge Atılması",
+	var cap_rect: Rect2 = caption.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, caption.size)
+	_check(_hud.btn_dash.is_visible_in_tree() and _hud.btn_dash.modulate != before and caption.text == "Gölge Atıl",
 		"M1 shadow upgrade stands out")
+	_check(cap_rect.position.x >= 0.0 and cap_rect.end.x <= root.get_visible_rect().size.x,
+		"M1 dash caption stays within viewport bounds")
 
 
 func _audit_line(line: String, name: String, speaker: String = "Noroi") -> Vector2:

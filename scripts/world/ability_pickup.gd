@@ -12,6 +12,8 @@ extends Area2D
 @export var tint: Color = Color(0.8, 0.6, 1.0, 1.0)
 @export var lines: PackedStringArray = PackedStringArray()
 @export var tutorial: String = ""
+## Sunak kaidesinin üstünde duran nesne için ek yükseklik (px).
+@export var pedestal_lift: float = 0.0
 
 var _spr: Node2D
 
@@ -28,8 +30,8 @@ func _ready() -> void:
 	cs.position = Vector2(0, -16)
 	add_child(cs)
 	var is_seal_shard := texture_path == "res://assets/props/seal.png" or texture_path.contains("seal_shard_")
-	var is_pixel_native := is_seal_shard or anim_sheet_path != "" or texture_path == "res://assets/props/slash.png"
-	var bob_lift := 9.0 if is_seal_shard else 0.0
+	var is_pixel_native := is_seal_shard or anim_sheet_path != "" or texture_path == "res://assets/props/slash.png" or texture_path == "res://assets/props/shadow_ring.png"
+	var bob_lift := (9.0 if is_seal_shard else 0.0) + pedestal_lift
 	if anim_sheet_path != "" and anim_frames > 1:
 		var anim_spr := AnimatedSprite2D.new()
 		anim_spr.name = "PickupAnim"

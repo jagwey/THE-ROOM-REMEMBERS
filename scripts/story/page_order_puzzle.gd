@@ -37,6 +37,7 @@ func _build_ui() -> void:
 		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		UiTheme.apply_label(lab, 13)
+		UiTheme.track(lab, 13)
 		lab.add_theme_color_override("font_color", Palette.IVORY)
 		row.add_child(lab)
 		_labels.append(lab)

@@ -26,6 +26,7 @@ func _ready() -> void:
 	_label.size = Vector2(80, 32)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.apply_label(_label, 20, true)
+	UiTheme.track_world(_label, 20)
 	_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.6, 1))
 	_label.modulate.a = 0.0
 	add_child(_label)

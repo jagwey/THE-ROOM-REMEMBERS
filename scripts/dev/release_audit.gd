@@ -157,6 +157,15 @@ func run() -> void:
 	root.get_node("MobileInputManager").set_move_vector(Vector2.RIGHT)
 	await create_timer(0.3).timeout
 	check_it("Story freezes all movement", player.position.distance_to(before) < 0.01, player.position)
+	check_it("Intro wake pose held without pausing sprite", player.is_holding_pose() and player.sprite.can_process(), {"anim": player.sprite.animation, "frame": player.sprite.frame})
+	root.get_node("MobileInputManager").clear_held_inputs()
+	dm.clear()
+	await physics_frame
+	await process_frame
+	check_it("Intro wake pose released", not player.is_holding_pose() and player.sprite.animation == &"idle", player.sprite.animation)
+	dm.say("Noroi", "Sessizlik sürüyor.")
+	await physics_frame
+	await process_frame
 	check_it("Story animation still runs", player.sprite.is_playing() and player.sprite.can_process())
 	dm.clear()
 	await physics_frame

@@ -24,20 +24,49 @@
     ],
     "feet_row": 91,
     "floor_row": 92,
-    "animation_count": 14,
+    "animation_count": 21,
     "animations": {
       "idle": {
-        "frames": 12,
-        "fps": 10.0,
+        "frames": 8,
+        "fps": 8.0,
         "loop": true,
         "path": "res://assets/characters/noroi_motion/idle/"
+      },
+      "walk": {
+        "frames": 8,
+        "fps": 10.0,
+        "loop": true,
+        "path": "res://assets/characters/noroi_motion/walk/",
+        "stride_px": 3.56,
+        "boundaries": [
+          0.0,
+          3.0,
+          7.0,
+          10.5,
+          14.0,
+          17.5,
+          21.5,
+          25.0,
+          28.5
+        ]
       },
       "run": {
         "frames": 8,
         "fps": 14.0,
         "loop": true,
         "path": "res://assets/characters/noroi_motion/run/",
-        "stride_px": 11.2
+        "stride_px": 12.94,
+        "boundaries": [
+          0.0,
+          12.0,
+          27.5,
+          40.5,
+          53.5,
+          63.5,
+          77.5,
+          90.5,
+          103.5
+        ]
       },
       "jump": {
         "frames": 3,
@@ -68,6 +97,38 @@
           4
         ],
         "cancel_frame": 5
+      },
+      "attack2": {
+        "frames": 6,
+        "fps": 16.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/attack2/",
+        "active_frames": [
+          2,
+          4
+        ],
+        "cancel_frame": 5
+      },
+      "attack3": {
+        "frames": 8,
+        "fps": 16.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/attack3/",
+        "durations": [
+          1.0,
+          1.0,
+          0.5,
+          1.25,
+          1.25,
+          1.25,
+          0.625,
+          0.625
+        ],
+        "active_frames": [
+          3,
+          5
+        ],
+        "cancel_frame": 6
       },
       "dash": {
         "frames": 3,
@@ -101,11 +162,22 @@
         "path": "res://assets/characters/noroi_motion/interact/"
       },
       "push": {
-        "frames": 4,
+        "frames": 8,
         "fps": 8.0,
         "loop": true,
         "path": "res://assets/characters/noroi_motion/push/",
-        "stride_px": 11.0
+        "stride_px": 6.69,
+        "boundaries": [
+          0.0,
+          7.5,
+          13.5,
+          20.5,
+          26.0,
+          33.0,
+          40.0,
+          47.0,
+          53.5
+        ]
       },
       "carry_idle": {
         "frames": 8,
@@ -118,7 +190,42 @@
         "fps": 12.0,
         "loop": true,
         "path": "res://assets/characters/noroi_motion/carry_run/",
-        "stride_px": 14.0
+        "stride_px": 12.94,
+        "boundaries": [
+          0.0,
+          12.0,
+          27.5,
+          40.5,
+          53.5,
+          63.5,
+          77.5,
+          90.5,
+          103.5
+        ]
+      },
+      "carry_dash": {
+        "frames": 3,
+        "fps": 16.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/carry_dash/"
+      },
+      "carry_jump": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/carry_jump/"
+      },
+      "carry_fall": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/carry_fall/"
+      },
+      "carry_land": {
+        "frames": 3,
+        "fps": 12.0,
+        "loop": false,
+        "path": "res://assets/characters/noroi_motion/carry_land/"
       }
     }
   },

@@ -29,11 +29,11 @@ const _BY_ROOM: Dictionary = {
 	"experiment_intake": "Kabul kaydını oku; ağırlık taşını terazi plakasına it.",
 	"experiment_circuit": "Plakayı yankına bırak; sen sağdaki Yankı Kolu'nu çek.",
 	"experiment_authority": "Masadaki yetki dosyasını oku; yetki mührünü aç.",
-	"experiment_quarantine": "Kırmızı sisi bedeninle aş; raftaki raporu al.",
+	"experiment_quarantine": "Kırmızı sisi bedeninle aş; raftaki kaydı al.",
 	"mirrors_reverse": "Aynada yönler ters. Kırmızı şeritlere basmadan sağa ulaş.",
 	"mirrors_gallery": "Ortadaki mührü kes; taşı sağdaki plakaya it.",
 	"mirrors_unbroken": "Yansımanın yolundan git, sonra Shilda ile yüzleş.",
-	"mirrors_labyrinth": "Sağlam taşı sahtesinden ayır; son boşluğu bedeninle kapat.",
+	"mirrors_labyrinth": "Sağlam taşı bul; son boşluğu bedeninle kapat.",
 	"mirrors_shrine": "Sunaktaki gücü al, perdeleri geç; mühür parçası içeride.",
 	"mirrors_1927": "Silüetin peşinden yürü ve sondaki kaydı izle.",
 	"core_threshold": "Bulutu cesetlerinle aş; düşüşlerin seni korur.",
@@ -45,6 +45,8 @@ const _BY_ROOM: Dictionary = {
 
 ## Dinamik dal metinleri (§4.3).
 const AWAKENING_AFTER_DEATH := "Bedenin hâlâ yerde. Onu kapıyı açmak için kullan."
+const BALCONY_BRIDGE_READY := "Beden köprüsü yerinde. Üzerinden karşıya geç."
+const PASSAGE_AFTER_RINGS := "Halkalar açıldı. Yüksek basamağa ulaşmak için bir yol bul."
 const S_ROOM_COMPLETED := "Defter seni bekliyor. Bu kez son sayfayı da oku."
 const CORE_LAST_TOUCH := "Ruhlar arındı. Mührü kırmak için kristale son kez dokun."
 ## Savunma çözüldü, ruhlar hâlâ kristale akıyor (~2-3 sn): son dokunuş henüz açılmadı.
@@ -72,6 +74,14 @@ static func objective_for_room(room_id: String) -> String:
 				return ""
 			if int(GameState.player_progress_knowledge.get("deaths", 0)) >= 1:
 				return AWAKENING_AFTER_DEATH
+		"awakening_balcony":
+			if not PuzzleManager.is_solved(&"awakening_balcony_crossed") and _has_bridge_corpse("awakening_balcony"):
+				return BALCONY_BRIDGE_READY
+		"awakening_passage":
+			if PuzzleManager.is_solved(&"awakening_passage_rings") \
+					and not PuzzleManager.is_solved(&"passage_step_high") \
+					and not PuzzleManager.is_solved(&"awakening_memory_code"):
+				return PASSAGE_AFTER_RINGS
 		"awakening_vigil":
 			if bool(GameState.player_progress_knowledge.get("vigil_talk_done", false)) \
 					and not PuzzleManager.is_solved(&"awakening_vigil_trace"):
@@ -105,8 +115,19 @@ static func all_objective_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for k in _BY_ROOM:
 		out.append(String(_BY_ROOM[k]))
-	out.append_array([ROOM_DONE, REVERSE_DONE, VIGIL_AFTER_TALK, AWAKENING_AFTER_DEATH, S_ROOM_COMPLETED, CORE_SOULS_FLOWING, CORE_LAST_TOUCH, CORE_COMPLETED, FINISHED])
+	out.append_array([ROOM_DONE, REVERSE_DONE, VIGIL_AFTER_TALK, AWAKENING_AFTER_DEATH, BALCONY_BRIDGE_READY, PASSAGE_AFTER_RINGS, S_ROOM_COMPLETED, CORE_SOULS_FLOWING, CORE_LAST_TOUCH, CORE_COMPLETED, FINISHED])
 	return out
+
+
+static func _has_bridge_corpse(room_id: String) -> bool:
+	var corpses: Variant = GameState.world_memory_state.get("corpses", [])
+	if not (corpses is Array):
+		return false
+	for c in corpses:
+		if c is Dictionary and String((c as Dictionary).get("anchor_plate", "")) == "corpse_bridge" \
+				and String((c as Dictionary).get("room", "")) == room_id:
+			return true
+	return false
 
 
 static var _settle_watch: bool = false

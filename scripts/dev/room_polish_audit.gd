@@ -74,7 +74,9 @@ func _run() -> void:
 	## Galeri: sayaç + yüzler.
 	p = await _enter(rm, "mirrors_gallery")
 	check(p != null and p._label != null, "gallery: counter label present")
-	check(p._label.text.begins_with("Beden: "), "gallery: counter text (%s)" % p._label.text)
+	var bodies := (root.get_node("GameState").world_memory_state.get("corpses", []) as Array).size()
+	check(p._label.text == "%d beden" % bodies and p._label.visible == (bodies > 0),
+		"gallery: counter text (%s), hidden at zero" % p._label.text)
 
 	## 1927: saat durunca X silüeti kısa süre görünür, sonra söner; diyalog yok.
 	p = await _enter(rm, "mirrors_1927")

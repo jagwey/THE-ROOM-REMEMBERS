@@ -78,7 +78,7 @@ anchor_y = 288.0
 hold_corpse = true
 bridge_plank_width = 80.0
 puzzle_hint = &"awakening_balcony_crossed"
-body_line = "Bu boşluk atlanmaz. Ortaya düşersem bedenim köprü olur."
+body_line = "Boşluk geniş. Ortaya düşersem bedenim köprü olur."
 solved_line = "Diken durdu. Köprü yerinde kalıyor."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/BridgeThorn"]

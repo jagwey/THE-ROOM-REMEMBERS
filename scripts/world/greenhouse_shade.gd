@@ -78,8 +78,9 @@ func _physics_process(delta: float) -> void:
 			modulate.a = minf(1.0, _t / 0.6)
 			if _t >= 0.6:
 				state = State.WALK
-				_spr.play(&"run")
-				_spr.speed_scale = 0.6
+				var has_walk := _spr.sprite_frames != null and _spr.sprite_frames.has_animation(&"walk")
+				_spr.play(&"walk" if has_walk else &"run")
+				_spr.speed_scale = 1.0 if has_walk else 0.6
 		State.WALK:
 			## Hafif titreme: gölge olduğu belli olsun.
 			_spr.modulate.a = SHADE_TINT.a * (0.85 + 0.15 * sin(_t * 9.0))

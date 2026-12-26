@@ -37,7 +37,7 @@ func _ready() -> void:
 	_sprite.texture = load("res://assets/trr_refresh/decay/cracked_wall.png")
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.centered = false
-	_sprite.offset = Vector2(-24, -320)
+	_sprite.offset = Vector2(-48, -320)
 	sync_from_state()
 
 

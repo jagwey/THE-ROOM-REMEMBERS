@@ -31,6 +31,12 @@ const BLOOD_GROUP := &"thorn_blood"
 ## İkinci dokunuş öldürür; bu uyarı kısaltılmaz ve kayda bağlanmaz.
 const DEATH_WARNING := "Bir kez daha dokunursam ölürüm, bedenim burada kalır."
 
+## İniş izi, zemin çizgisine göre (x, y, en, boy).
+const STAIN_DARK: Array[Rect2] = [Rect2(-15, 1, 9, 1), Rect2(-11, 0, 24, 1), Rect2(-8, 1, 22, 2), Rect2(-4, 3, 13, 1), Rect2(-6, 4, 2, 2), Rect2(5, 4, 2, 4), Rect2(17, 1, 3, 1), Rect2(-20, 2, 2, 1)]
+const STAIN_LIGHT: Array[Rect2] = [Rect2(-5, 0, 13, 1), Rect2(-2, 1, 9, 1), Rect2(5, 4, 1, 2)]
+const TOOTH_HALF: Array[float] = [0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 2.0, 3.0, 4.0, 4.0, 3.0, 5.0, 5.0, 4.0, 6.0, 6.0, 5.0, 7.0, 7.0, 6.0]
+const DROP_STEPS: Array[float] = [13.0, 9.0, 17.0, 11.0, 21.0]
+
 var _armed: bool = false
 var _strike: Node2D
 var _strike_on: bool = false
@@ -39,7 +45,6 @@ var _victim: Node2D
 var _dying_walk: bool = false
 var _marker: Node2D
 var _marker_poll: float = 0.0
-var _ellipse := PackedVector2Array()
 var _plank: StaticBody2D
 
 
@@ -110,45 +115,56 @@ func _update_plank() -> void:
 		cs.set_deferred("disabled", not on)
 
 
-## Beden düşeceği yeri (anchor_x) zeminde soluk işaretle; diken uzaktaysa ince noktalı çizgi bağla.
+## Bedenin düşeceği yer (anchor_x): zeminde kurumuş kan izi, boşlukta ucu kanlı kırık taş diş.
+## Dikenden oraya seyrek damlalar gider; altında zemin olmayan damla çizilmez.
 func _build_marker() -> void:
-	for i in 16:
-		var a := TAU * float(i) / 16.0
-		_ellipse.append(Vector2(cos(a) * 20.0, sin(a) * 5.0))
 	_marker = Node2D.new()
 	_marker.name = "LandingMarker"
-	_marker.z_index = -1
+	_marker.z_index = 2
 	_marker.draw.connect(_draw_marker)
 	add_child(_marker)
-	var mt := _marker.create_tween().set_loops()
-	mt.tween_property(_marker, "modulate:a", 0.55, 1.2).set_trans(Tween.TRANS_SINE)
-	mt.tween_property(_marker, "modulate:a", 1.0, 1.2).set_trans(Tween.TRANS_SINE)
-	_marker.queue_redraw()
+	## Zemin sorgusu ilk fizik karesinden önce boş döner.
+	await get_tree().physics_frame
+	if is_inside_tree():
+		_marker.queue_redraw()
+
+
+func _has_floor(local_x: float, dy: float) -> bool:
+	var q := PhysicsPointQueryParameters2D.new()
+	q.position = global_position + Vector2(local_x, dy + 6.0)
+	q.collision_mask = 1
+	return not get_world_2d().direct_space_state.intersect_point(q, 1).is_empty()
 
 
 func _draw_marker() -> void:
-	var dx := anchor_x - global_position.x
-	var dy := (anchor_y - global_position.y) if anchor_y >= 0.0 else 0.0
-	var c := Vector2(dx, dy)
-	var poly := PackedVector2Array()
-	for p in _ellipse:
-		poly.append(p + c)
-	_marker.draw_colored_polygon(poly, Color(0.55, 0.05, 0.1, 0.34))
-	poly.append(poly[0])
-	_marker.draw_polyline(poly, Color(0.85, 0.14, 0.22, 0.65), 1.0)
-	_marker.draw_line(c + Vector2(-7, -2), c + Vector2(7, 2), Color(0.9, 0.18, 0.25, 0.7), 1.0)
-	_marker.draw_line(c + Vector2(-7, 2), c + Vector2(7, -2), Color(0.9, 0.18, 0.25, 0.7), 1.0)
-	if absf(dx) > 40.0:
-		var dir := signf(dx)
-		var x := 14.0 * dir
-		var end_x := dx - 24.0 * dir
-		var col := Color(0.85, 0.14, 0.22, 0.5)
-		while absf(x) < absf(end_x):
-			_marker.draw_line(Vector2(x, dy), Vector2(x + 3.0 * dir, dy), col, 1.0)
-			x += 9.0 * dir
+	var dx := roundf(anchor_x - global_position.x)
+	var floor_y := anchor_y if anchor_y >= 0.0 else surface_y
+	var dy := roundf(floor_y - global_position.y)
+	if _has_floor(dx, dy):
+		for r: Rect2 in STAIN_DARK:
+			_marker.draw_rect(Rect2(r.position + Vector2(dx, dy), r.size), Palette.DARK_RED)
+		for r: Rect2 in STAIN_LIGHT:
+			_marker.draw_rect(Rect2(r.position + Vector2(dx, dy), r.size), Palette.CRIMSON)
+	else:
+		for row in TOOTH_HALF.size():
+			var half: float = TOOTH_HALF[row]
+			var y := dy + 14.0 + row * 3.0
+			_marker.draw_rect(Rect2(dx - half, y, half * 2.0 + 1.0, 3.0), Palette.DEEP_STONE)
+			_marker.draw_rect(Rect2(dx - half, y, maxf(1.0, half), 3.0), Palette.STONE)
+			if row < 4:
+				_marker.draw_rect(Rect2(dx - minf(half, 1.0), y, 2.0, 3.0), Palette.CRIMSON)
+	if absf(dx) <= 40.0:
+		return
+	var dir := signf(dx)
+	var n := 0
+	var x := 16.0
+	while x < absf(dx) - 26.0:
+		if _has_floor(x * dir, dy):
+			_marker.draw_rect(Rect2(x * dir, dy + float(n % 3), 2.0 + float(n % 2), 1.0), Palette.CRIMSON if n % 3 == 0 else Palette.DARK_RED)
+		x += DROP_STEPS[n % DROP_STEPS.size()]
+		n += 1
 
 
-## Oyuncuyu yakalayan vuruş sürüyor mu (yalnız ölüm yürüyüşü sırasında)?
 func is_striking() -> bool:
 	return _strike_on and _dying_walk
 
@@ -289,7 +305,7 @@ func on_interact(by: Node) -> void:
 		else:
 			if not bool(GameState.player_progress_knowledge.get("blood_thorn_seen", false)):
 				GameState.player_progress_knowledge["blood_thorn_seen"] = true
-				DialogueManager.say("Noroi", "Kırmızı kristal. Dikenleri nabız gibi atıyor.")
+				DialogueManager.say("Noroi", "Kan dikeni. Uçları nabız gibi atıyor.")
 			DialogueManager.say("Noroi", done_line if done_flag != &"" and bool(GameState.get_world_flag(done_flag, false)) else body_line)
 			DialogueManager.say("Noroi", DEATH_WARNING)
 		await DialogueManager.dialogue_finished

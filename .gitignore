@@ -42,3 +42,7 @@ docs/specs/refs/staging/v123/
 docs/qa/v123/**/*.png
 docs/qa/v124/**/*.png
 docs/qa/v124/staging/
+
+# Python önbelleği ve yerel karakter yedekleri (Shilda v1.24.0, Noroi PixelLab)
+__pycache__/
+assets/_src/backups/

@@ -26,8 +26,11 @@ const CANON_SOUL_ROOMS := {
 	"experiment_authority": 2,
 }
 const NOROI_ANIMS: Array[StringName] = [
-	&"idle", &"run", &"jump", &"fall", &"land", &"attack", &"dash",
-	&"hurt", &"death", &"soul_cast", &"interact", &"push", &"carry_idle", &"carry_run",
+	&"idle", &"walk", &"run", &"jump", &"fall", &"land",
+	&"attack", &"attack2", &"attack3", &"dash",
+	&"hurt", &"death", &"soul_cast", &"interact", &"push",
+	&"carry_idle", &"carry_run", &"carry_dash",
+	&"carry_jump", &"carry_fall", &"carry_land",
 ]
 const KEEPER_ANIMS: Array[StringName] = [
 	&"observe", &"walk", &"attack", &"grieve", &"talk",
@@ -253,7 +256,7 @@ func _check_enemy_props() -> void:
 
 
 func _check_core_characters() -> void:
-	## Noroi (14 animations)
+	## Noroi (21 animations)
 	var noroi_path := "res://assets/characters/noroi.tres"
 	var noroi_frames := load(noroi_path) as SpriteFrames
 	check(noroi_frames != null, "noroi.tres loads as SpriteFrames")
@@ -264,7 +267,7 @@ func _check_core_characters() -> void:
 			if not noroi_frames.has_animation(a) or noroi_frames.get_frame_count(a) <= 0:
 				n_ok = false
 				missing_n.append(String(a))
-		check(n_ok, "noroi.tres has all 14 canonical animations (total=%d missing=%s)" % [noroi_frames.get_animation_names().size(), str(missing_n)])
+		check(n_ok, "noroi.tres has all 21 canonical animations (total=%d missing=%s)" % [noroi_frames.get_animation_names().size(), str(missing_n)])
 
 	## Shilda / Keeper (10 animations + pixel discipline)
 	var keeper_path := "res://assets/characters/keeper.tres"

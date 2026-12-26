@@ -3,15 +3,29 @@
 
 python3 scripts/dev/character_slop_linter.py --character all --json
 python3 scripts/dev/character_slop_linter.py --character shilda --input candidate.png
+python3 scripts/dev/character_slop_linter.py --character noroi --input assets/characters/noroi_motion
+
+Supports source PNG candidates/sheets and Godot 4 GST2 .ctex frames (decoded
+to their logical size with NEAREST sampling). Default Noroi audits read
+assets/characters/noroi.tres: 107 canonical native 96×96 PNG frames (21 clips).
 
 Exit 0 for pass, 1 for gate failures, 2 for invalid input. --strict also
 rejects warnings. K1 and staff separation are estimates for native-size art.
 K1 and loop jitter are checked on idle clips. Contact rows and standing
 height apply on the ground; jump/fall/disappear may lift above the floor.
+
+Per-character keys in character_palettes.json: "rules" overrides the shared
+limits ("rules_basis" records the evidence behind them), "flight_frames" lists
+airborne gait frames whose lowest boot row must sit inside "flight_feet_rows"
+(1-3 px off the floor), "free_height_clips" lists
+clips whose lunge or slash effect makes standing height meaningless, and an
+"iris" ramp anchors K1 on the eyes when hair and skin share colours.
 """
 import argparse
+import io
 import json
 import re
+import struct
 from collections import defaultdict
 from pathlib import Path
 
@@ -25,10 +39,22 @@ META = ROOT / "data/meta"
 CONFIG = json.loads((META / "character_palettes.json").read_text())
 RULES = CONFIG["rules"]
 MOTION = json.loads((META / "animations.json").read_text())
+
+
+def rules_for(who):
+    return {**RULES, **CONFIG[who].get("rules", {})}
+
+
 NEIGHBORS = np.ones((3, 3), dtype=bool)
 CROSS = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], dtype=bool)
-LOW_POSES = {"death", "dash", "crouch", "land", "grieve", "flower"}
-AIRBORNE_CLIPS = {"jump", "fall", "disappear"}
+LOW_POSES = {"death", "dash", "carry_dash", "crouch", "land", "carry_land", "grieve", "flower"}
+AIRBORNE_CLIPS = {"jump", "fall", "carry_jump", "carry_fall", "disappear"}
+NEAREST = getattr(Image, "Resampling", Image).NEAREST
+CTEX_MAGIC = b"GST2"
+CTEX_HEADER = struct.Struct("<IIIIi3I")
+CTEX_IMAGE = struct.Struct("<IHHII")
+CTEX_SIZE = struct.Struct("<I")
+CTEX_DATA_FORMATS = {1: "PNG", 2: "WEBP"}
 
 
 def keeper_regions():
@@ -44,51 +70,181 @@ def keeper_regions():
             yield name, index, regions[key]
 
 
+def resolve_res_path(res_path: str, tres_path: Path) -> Path:
+    if not res_path.startswith("res://"):
+        raise ValueError(f"{tres_path}: expected res:// texture path, got {res_path!r}")
+    rel = res_path.removeprefix("res://")
+    for base in (tres_path.parent, *tres_path.parents):
+        if (base / "project.godot").is_file():
+            return base / rel
+    return ROOT / rel
+
+
+def noroi_tres_entries(tres_path: Path, require_canonical: bool = False):
+    """Parse Noroi SpriteFrames .tres into (clip, index, resolved_path) tuples."""
+    text = tres_path.read_text(encoding="utf-8")
+    ext = {}
+    for body in re.findall(r'\[ext_resource\s+([^\]]+)\]', text):
+        attrs = dict(re.findall(r'(\w+)="([^"]+)"', body))
+        if "id" in attrs and "path" in attrs:
+            ext[attrs["id"]] = attrs
+    entries = []
+    seen_clips = {}
+    for frames_block, name in re.findall(
+        r'"frames":\s*\[(.*?)\].*?"name":\s*&"([^"]+)"', text, re.S
+    ):
+        if name in seen_clips:
+            raise ValueError(f"{tres_path}: duplicate animation {name!r}")
+        tokens = re.findall(r'"texture"\s*:\s*([^,}]+)', frames_block)
+        if not tokens:
+            raise ValueError(f"{tres_path}: animation {name!r} has no frames")
+        seen_clips[name] = len(tokens)
+        for index, raw_token in enumerate(tokens):
+            match = re.fullmatch(r'ExtResource\("([^"]+)"\)', raw_token.strip())
+            if not match:
+                raise ValueError(f"{tres_path}: invalid frame texture {raw_token.strip()!r} in {name!r}[{index:02}]")
+            key = match.group(1)
+            if key not in ext:
+                raise ValueError(f"{tres_path}: missing ExtResource {key!r} in {name!r}[{index:02}]")
+            path = resolve_res_path(ext[key]["path"], tres_path)
+            if not path.is_file():
+                raise ValueError(f"{path}: missing frame referenced by {tres_path.name} ({name}[{index:02}])")
+            entries.append((name, index, path))
+    if not entries:
+        raise ValueError(f"{tres_path}: no SpriteFrames animations found")
+    if require_canonical:
+        missing = sorted(set(MOTION["noroi"]["animations"]) - set(seen_clips))
+        if missing:
+            raise ValueError(f"{tres_path}: missing canonical Noroi clips: {', '.join(missing)}")
+    return entries
+
+
+def decode_ctex(path: Path) -> Image.Image:
+    """Decode a Godot 4 GST2 CompressedTexture2D (.ctex) to logical nearest RGBA."""
+    raw = path.read_bytes()
+    header_end = 4 + CTEX_HEADER.size + CTEX_IMAGE.size + CTEX_SIZE.size
+    if len(raw) < header_end or raw[:4] != CTEX_MAGIC:
+        raise ValueError(f"{path}: invalid or truncated GST2 .ctex header")
+    version, lw, lh, _flags, _limit, _r0, _r1, _r2 = CTEX_HEADER.unpack_from(raw, 4)
+    if version != 1:
+        raise ValueError(f"{path}: unsupported .ctex version {version}")
+    if lw <= 0 or lh <= 0:
+        raise ValueError(f"{path}: invalid .ctex logical size {lw}×{lh}")
+    data_format, pw, ph, mipmaps, _img_format = CTEX_IMAGE.unpack_from(raw, 4 + CTEX_HEADER.size)
+    expected_fmt = CTEX_DATA_FORMATS.get(data_format)
+    if expected_fmt is None:
+        raise ValueError(f"{path}: unsupported .ctex data format {data_format}")
+    if pw <= 0 or ph <= 0:
+        raise ValueError(f"{path}: invalid .ctex physical size {pw}×{ph}")
+    (payload_size,) = CTEX_SIZE.unpack_from(raw, 4 + CTEX_HEADER.size + CTEX_IMAGE.size)
+    payload_end = header_end + payload_size
+    if payload_size <= 0 or payload_end > len(raw):
+        raise ValueError(f"{path}: truncated .ctex payload")
+    if mipmaps == 0 and payload_end != len(raw):
+        raise ValueError(f"{path}: corrupt .ctex payload length ({len(raw) - header_end} != {payload_size})")
+    payload = raw[header_end:payload_end]
+    try:
+        with Image.open(io.BytesIO(payload)) as src:
+            if src.format != expected_fmt:
+                raise ValueError(f"{path}: expected {expected_fmt} payload inside .ctex, got {src.format}")
+            src.load()
+            if src.size != (pw, ph):
+                raise ValueError(f"{path}: .ctex image size {src.size} does not match header {(pw, ph)}")
+            rgba = src.convert("RGBA")
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(f"{path}: corrupt .ctex image payload ({exc})") from exc
+    if rgba.size != (lw, lh):
+        rgba = rgba.resize((lw, lh), NEAREST)
+    return rgba
+
+
+def load_png(path: Path) -> Image.Image:
+    with Image.open(path) as src:
+        if src.format != "PNG":
+            raise ValueError(f"{path}: expected PNG")
+        src.load()
+        return src.convert("RGBA")
+
+
+def load_texture(path: Path) -> Image.Image:
+    suffix = path.suffix.lower()
+    if suffix == ".ctex":
+        return decode_ctex(path)
+    if suffix == ".png":
+        return load_png(path)
+    raise ValueError(f"{path}: expected PNG or .ctex")
+
+
+def iter_dir_inputs(directory: Path):
+    """Yield .ctex frames when present in a clip dir (skipping gallery PNGs), else PNGs."""
+    by_parent = defaultdict(list)
+    for p in sorted(directory.rglob("*")):
+        if p.is_file() and p.suffix.lower() in (".ctex", ".png"):
+            by_parent[p.parent].append(p)
+    for parent in sorted(by_parent):
+        files = by_parent[parent]
+        ctex_files = [p for p in files if p.suffix.lower() == ".ctex"]
+        yield from (ctex_files if ctex_files else files)
+
+
 def inputs(args):
     if args.input is None:
         if args.character != "noroi":
             yield ASSETS / "keeper_sheet.png"
         if args.character != "shilda":
-            yield from sorted((ASSETS / "noroi_motion").glob("*/*.png"))
+            yield ASSETS / "noroi.tres"
     elif args.input.is_dir():
-        yield from sorted(args.input.rglob("*.png"))
+        yield from iter_dir_inputs(args.input)
     else:
         yield args.input
 
 
 def frames(path, character, sheets):
-    with Image.open(path) as src:
-        if src.format != "PNG":
-            raise ValueError(f"{path}: expected PNG")
-        if src.size == tuple(MOTION["keeper"]["sheet_size"]) and character != "noroi":
-            sheet = src.convert("RGBA")
-            # G2 counts the entire physical sheet, including unused cells.
-            rgba = np.asarray(sheet)
-            opaque = rgba[:, :, 3] == 255
-            sheets["shilda", path].update(np.unique(packed(rgba[opaque, :3])).tolist())
-            count = 0
-            for name, index, rect in keeper_regions():
-                yield "shilda", path, name, index, sheet.crop(rect)
-                count += 1
-            if count != sum(anim["frames"] for anim in MOTION["keeper"]["animations"].values()):
-                raise ValueError("Incomplete keeper.tres atlas mapping")
+    suffix = path.suffix.lower()
+    if suffix == ".tres":
+        if character == "shilda":
             return
-        for who, resource in (("shilda", "keeper"), ("noroi", "noroi")):
-            w, h = CONFIG[who]["cell"]
-            if character not in ("all", who) or src.height != h or src.width % w:
-                continue
-            # Recognise clips by longest name first (carry_idle vs idle).
-            names = [*MOTION[resource]["animations"], "crouch"]
-            clip = next((c for c in sorted(names, key=len, reverse=True)
-                         if c == path.parent.name or re.search(rf"(^|_){c}(_|$)", path.stem.lower())),
-                        CONFIG[who]["idle_clips"][0])
-            numbered = re.search(r"(?:^|_)(\d+)$", path.stem)
-            base = int(numbered[1]) if numbered else 0
-            group = path.parent if numbered and src.width == w else path
-            for i in range(src.width // w):
-                yield who, group, clip, base + i, src.crop((i*w, 0, (i+1)*w, h)).convert("RGBA")
-            return
-    raise ValueError(f"{path}: expected a native 96×96 or 104×128 cell/strip or keeper sheet")
+        require_canonical = path.resolve() == (ASSETS / "noroi.tres").resolve()
+        cell = tuple(CONFIG["noroi"]["cell"])
+        for clip, index, frame_path in noroi_tres_entries(path, require_canonical=require_canonical):
+            img = load_texture(frame_path)
+            if img.size != cell:
+                raise ValueError(f"{frame_path}: expected {cell[0]}×{cell[1]} logical Noroi frame, got {img.size[0]}×{img.size[1]}")
+            yield "noroi", frame_path.parent, clip, index, img, frame_path
+        return
+
+    src = load_texture(path)
+    if suffix == ".png" and src.size == tuple(MOTION["keeper"]["sheet_size"]) and character != "noroi":
+        # G2 counts the entire physical sheet, including unused cells.
+        rgba = np.asarray(src)
+        opaque = rgba[:, :, 3] == 255
+        sheets["shilda", path].update(np.unique(packed(rgba[opaque, :3])).tolist())
+        count = 0
+        for name, index, rect in keeper_regions():
+            yield "shilda", path, name, index, src.crop(rect), path
+            count += 1
+        if count != sum(anim["frames"] for anim in MOTION["keeper"]["animations"].values()):
+            raise ValueError("Incomplete keeper.tres atlas mapping")
+        return
+
+    for who, resource in (("shilda", "keeper"), ("noroi", "noroi")):
+        w, h = CONFIG[who]["cell"]
+        if character not in ("all", who) or src.height != h or src.width % w:
+            continue
+        # Recognise clips by longest name first (carry_idle vs idle).
+        names = [*MOTION[resource]["animations"], "crouch"]
+        clip = next((c for c in sorted(names, key=len, reverse=True)
+                     if c == path.parent.name or re.search(rf"(^|_){c}(_|$)", path.stem.lower())),
+                    CONFIG[who]["idle_clips"][0])
+        numbered = re.search(r"(?:^|_)(\d+)$", path.stem)
+        base = int(numbered[1]) if numbered else 0
+        group = path.parent if numbered and src.width == w else path
+        for i in range(src.width // w):
+            yield who, group, clip, base + i, src.crop((i*w, 0, (i+1)*w, h)), path
+        return
+    raise ValueError(f"{path}: expected a native 96×96 or 104×128 cell/strip, keeper sheet, or valid .ctex")
 
 
 def lab(rgb):
@@ -107,7 +263,7 @@ def packed(rgb):
     return rgb.astype(np.int32) @ [65536, 256, 1]
 
 
-def color_metrics(rgb, opaque, ramp):
+def color_metrics(rgb, opaque, ramp, limits=RULES):
     pixels = rgb[opaque]
     colors, counts = np.unique(packed(pixels), return_counts=True)
     outside = ~np.isin(colors, ramp)
@@ -118,8 +274,8 @@ def color_metrics(rgb, opaque, ramp):
         diff = lab(unpack(colors[outside]))[:, None] - lab(unpack(ramp))
         delta = float(np.linalg.norm(diff, axis=2).min(axis=1).max())
     value = pixels.max(axis=1)
-    neon = ((value - pixels.min(axis=1) > RULES["neon_saturation"] * value)
-            & (value > RULES["neon_value"] * 255))
+    neon = ((value - pixels.min(axis=1) > limits["neon_saturation"] * value)
+            & (value > limits["neon_value"] * 255))
     return colors, int(counts[outside].sum()), round(delta, 5), int(neon.sum())
 
 
@@ -135,6 +291,19 @@ def silhouette(opaque, rgb):
         if dx or dy:
             isolated &= codes != np.roll(codes, (dy, dx), (0, 1))
     return body, max(0, n - 1), int((sizes == 1).sum()), int(isolated.sum())
+
+
+def iris_chin(sub_rgb, head, cfg):
+    """K1 from the eyes: first dark row below them, within one pixel of the face axis, is the chin shadow."""
+    iris = [int(c[1:], 16) for c in cfg["ramps"].get("iris", [])]
+    ys, xs = np.nonzero(head & np.isin(packed(sub_rgb), iris))
+    if not ys.size:
+        return 0
+    axis = int(round((xs.min() + xs.max()) / 2))
+    for y in range(int(ys.max()) + 2, len(head)):
+        if sub_rgb[y, axis - 1:axis + 2].max(axis=1).min() < 120:
+            return y
+    return 0
 
 
 def geometry(body, opaque, rgb, cfg):
@@ -230,7 +399,10 @@ def geometry(body, opaque, rgb, cfg):
             if best:
                 chosen = patches == best
                 break
-        if chosen is not None:
+        eye_chin = iris_chin(sub_rgb, head, cfg)
+        if eye_chin:
+            k1 = eye_chin
+        elif chosen is not None:
             chin_rel = int(np.nonzero(chosen)[0].max())
             k1 = chin_rel + 1
             if chin_rel + 1 < head.shape[0]:
@@ -255,7 +427,7 @@ def measure(frame, cfg):
     rgb, alpha = data[:, :, :3], data[:, :, 3]
     opaque = alpha == 255
     ramp = np.array([int(c[1:], 16) for colors in cfg["ramps"].values() for c in colors])
-    colors, outside, delta, neon = color_metrics(rgb, opaque, ramp)
+    colors, outside, delta, neon = color_metrics(rgb, opaque, ramp, {**RULES, **cfg.get("rules", {})})
     body, detached, dots, specks = silhouette(opaque, rgb)
     total = int(opaque.sum())
     metrics = dict(opaque_pixels=total, semi_transparent_pixels=int(((alpha > 0) & ~opaque).sum()),
@@ -267,8 +439,12 @@ def measure(frame, cfg):
     return metrics, colors
 
 
-def gates(who, clip, m, args):
+def gates(who, clip, m, args, index=0):
     cfg = CONFIG[who]
+    limits = rules_for(who)
+    flight = index in cfg.get("flight_frames", {}).get(clip, [])
+    airborne = clip in AIRBORNE_CLIPS or flight
+    free_height = clip in LOW_POSES or airborne or clip in cfg.get("free_height_clips", [])
     idle = clip in cfg["idle_clips"]
     def within(key, bounds):
         low, high = cfg[bounds]
@@ -277,23 +453,24 @@ def gates(who, clip, m, args):
     def result(ok, waive=False):
         return "PASS" if ok else "WARN" if waive and not args.strict else "FAIL"
 
-    waive = args.allow_detach and clip in ("attack", "disappear")
+    waive = args.allow_detach and clip in ("attack", "attack2", "attack3", "disappear")
     return {
         "G1-ALPHA": result(not m["semi_transparent_pixels"]),
-        "G2-COLORS": result(m["unique_opaque_colors"] <= RULES["max_frame_colors"]
-                            and m["sheet_colors"] <= RULES["max_sheet_colors"]),
+        "G2-COLORS": result(m["unique_opaque_colors"] <= limits["max_frame_colors"]
+                            and m["sheet_colors"] <= limits["max_sheet_colors"]),
         "G3-DELTAE": result(not m["out_of_palette_px"], args.allow_palette_mismatch),
-        "G4-NEON": result(m["neon_pixel_ratio"] <= RULES["max_neon_ratio"]),
+        "G4-NEON": result(m["neon_pixel_ratio"] <= limits["max_neon_ratio"]),
         "G5-STRAY": result(not m["detached_components"], waive),
         "G6-ORPHAN": result(not m["exterior_orphans"]
-                            and m["internal_speckle_ratio"] <= RULES["max_speckle_ratio"]),
-        "G7-FEET": result(0 < m["feet_row"] <= cfg["feet_row"] if clip in AIRBORNE_CLIPS
+                            and m["internal_speckle_ratio"] <= limits["max_speckle_ratio"]),
+        "G7-FEET": result(within("feet_row", "flight_feet_rows") if flight
+                          else 0 < m["feet_row"] <= cfg["feet_row"] if airborne
                           else m["feet_row"] == cfg["feet_row"]),
         "G8-SCALE": result(0 < m["width"] <= cfg["max_width"]
-                           and (clip in LOW_POSES or clip in AIRBORNE_CLIPS or within("height", "height_range"))
+                           and (free_height or within("height", "height_range"))
                            and (not idle or within("head_k1", "head_k1_range"))
                            and (m["staff_top_y"] < 0 or m["staff_top_y"] >= cfg.get("min_staff_top_y", 0))),
-        "G9-CANON": result(not idle or (m["torso_jitter"] <= RULES["max_idle_jitter"]
+        "G9-CANON": result(not idle or (m["torso_jitter"] <= limits["max_idle_jitter"]
                                         and (who != "shilda" or not m["non_staff_above_crown"]))),
     }
 
@@ -302,21 +479,26 @@ def audit(args):
     groups = defaultdict(list)
     sheets = defaultdict(set)
     for path in inputs(args):
-        for who, sheet, clip, index, image in frames(path, args.character, sheets):
+        for who, sheet, clip, index, image, frame_path in frames(path, args.character, sheets):
             m, colors = measure(image, CONFIG[who])
             sheets[who, sheet].update(colors.tolist())
-            groups[who, sheet, clip].append(dict(path=str(path), character=who, clip=clip,
+            groups[who, sheet, clip].append(dict(path=str(frame_path), character=who, clip=clip,
                                                  frame=index, metrics=m))
     if not groups:
-        raise ValueError("No PNG frames found")
+        raise ValueError("No character frames found")
     report = []
     for (who, sheet, clip), rows in groups.items():
         rows.sort(key=lambda r: r["frame"])
+        indices = [r["frame"] for r in rows]
+        if len(set(indices)) != len(indices):
+            raise ValueError(f"{who}/{clip}: duplicate frame index in {sheet}")
+        if (args.input is None or args.input.is_dir()) and sheet.is_dir() and indices != list(range(len(rows))):
+            raise ValueError(f"{who}/{clip}: missing or non-contiguous frames in {sheet} ({indices})")
         for i, row in enumerate(rows):
             m = row["metrics"]
             m["sheet_colors"] = len(sheets[who, sheet])
             m["torso_jitter"] = abs(m["torso_median_x"] - rows[i-1]["metrics"]["torso_median_x"])
-            row["gates"] = gates(who, clip, m, args)
+            row["gates"] = gates(who, clip, m, args, row["frame"])
             report.append(row)
     return report
 
@@ -324,7 +506,7 @@ def audit(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--character", choices=["all", "shilda", "noroi"], default="all")
-    parser.add_argument("--input", type=Path, help="PNG, animation directory or character tree")
+    parser.add_argument("--input", type=Path, help="PNG, .ctex, SpriteFrames .tres, animation directory or character tree")
     parser.add_argument("--json", action="store_true", help="emit machine-readable results on stdout")
     parser.add_argument("--strict", action="store_true", help="treat even waived violations as failures")
     parser.add_argument("--allow-palette-mismatch", action="store_true", help="warn on G3")

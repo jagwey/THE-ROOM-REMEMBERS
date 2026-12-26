@@ -198,7 +198,7 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	var lw := page_w - 24.0
 	var shard1 := bool(flags.get("seal_shard_1", false))
 	var shard2 := bool(flags.get("seal_shard_2", false))
-	var hs := 13
+	var hs := UiTheme.scaled(UiTheme.HINT)
 	var diary_count := GameState.get_s_diary_count()
 	var row1_text := "Parça %d/2 · Keşif %d/%d" % [int(shard1) + int(shard2), visited_count, total_rooms]
 	var row2_text := "S.'nin Günlüğü %d/%d" % [diary_count, GameState.S_DIARY_TOTAL]
@@ -208,6 +208,9 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	var s2 := hs
 	while s2 > 10 and _text_w(row2_text, s2) > lw:
 		s2 -= 1
+	## İki satır aynı boyda kalsın; dar olan belirler.
+	s1 = mini(s1, s2)
+	s2 = s1
 	var title_text := "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Harita & Mühürler"
 	var title_size := 17
 	while title_size > 11 and _text_w(title_text, title_size, true) > lw:
@@ -222,31 +225,33 @@ func _draw_header(flags: Dictionary, visited_count: int, total_rooms: int, page_
 	_text(Vector2(0, row_y + lh + (lh - _text_h(s2)) * 0.5), row2_text, s2, GOLD, false, "hdr")
 	var lx := right_x + 6.0
 	var th := _text_h(hs)
-	for i in 3:
-		var cyy := lh * (float(i) + 0.5)
-		var label: String = ["Oda", "Ceset", "Mühür"][i]
-		if i == 0:
-			draw_circle(Vector2(lx + 6, cyy), 6.0, INK)
-			_dbg("mark", "hdr", Rect2(lx, cyy - 6.0, 12, 12))
-			_text(Vector2(lx + 16, cyy - th * 0.5), label, hs, INK, false, "hdr")
-			var yc := Vector2(lx + 36.0 + _text_w(label, hs), cyy)
-			_side_node_mark(yc, 3.6, 5.0, true, 0)
-			_dbg("mark", "hdr", Rect2(yc - Vector2(5.0, 5.0), Vector2(10.0, 10.0)))
-			_text(yc + Vector2(10, -th * 0.5), "Yan", hs, INK, false, "hdr")
-		elif i == 1:
-			draw_circle(Vector2(lx + 6, cyy), 6.0, Palette.CRIMSON)
-			_dbg("mark", "hdr", Rect2(lx, cyy - 6.0, 12, 12))
-			_text(Vector2(lx + 16, cyy - th * 0.5), label, hs, INK, false, "hdr")
-		else:
-			_diamond(Vector2(lx + 6, cyy), 5.5, true, Palette.CRIMSON, "hdr")
-			_text(Vector2(lx + 16, cyy - th * 0.5), label, hs, INK, false, "hdr")
+	## Sabit iki sütun: Oda | Yan, altında Ceset | Mühür. Yazılar aynı hizada başlar.
+	var col_w := floorf((size.x - lx) * 0.5)
+	for i in 4:
+		var label: String = ["Oda", "Yan", "Ceset", "Mühür"][i]
+		var c := Vector2(lx + 6.0 + col_w * float(i % 2), lh * (floorf(i * 0.5) + 0.5))
+		match i:
+			0, 2:
+				draw_circle(c, 6.0, INK if i == 0 else Palette.CRIMSON)
+				_dbg("mark", "hdr", Rect2(c - Vector2(6.0, 6.0), Vector2(12.0, 12.0)))
+			1:
+				_side_node_mark(c, 3.6, 5.0, true, 0)
+				_dbg("mark", "hdr", Rect2(c - Vector2(5.0, 5.0), Vector2(10.0, 10.0)))
+			3:
+				_diamond(c, 5.5, true, Palette.CRIMSON, "hdr")
+		_text(c + Vector2(10.0, -th * 0.5), label, hs, INK, false, "hdr")
 	var tip := "Hızlı gitmek için odaya dokun"
 	if not _pending.is_empty():
 		tip = _notice if not _notice.is_empty() else "Gitmek için tekrar dokun"
-	var ty := lh * 3.0 + 1.0
-	for line in _wrap_words(tip, 11, size.x - lx):
-		_text(Vector2(lx, ty), line, 11, GOLD, false, "hdr")
-		ty += _text_h(11)
+	var ty := lh * 2.0 + 1.0
+	## İpucu büyük yazıda sığmazsa küçülür; üç bölge kartına en az MIN_CARD_H kalmalı.
+	var room := size.y - 4.0 - 12.0 - 3.0 * MIN_CARD_H - ty
+	var tip_size := hs
+	while tip_size > UiTheme.HINT and _wrap_words(tip, tip_size, size.x - lx).size() * _text_h(tip_size) > room:
+		tip_size -= 1
+	for line in _wrap_words(tip, tip_size, size.x - lx):
+		_text(Vector2(lx, ty), line, tip_size, GOLD, false, "hdr")
+		ty += _text_h(tip_size)
 	return maxf(ty, row_y + lh * 2.0)
 
 

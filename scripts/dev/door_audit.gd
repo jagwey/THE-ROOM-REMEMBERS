@@ -62,8 +62,10 @@ func _run() -> void:
 	if ps and ps.sprite_frames:
 		var tex := ps.sprite_frames.get_frame_texture(&"idle", 0)
 		if tex:
-			## Hücre değil, karakterin görünen piksel boyu.
-			player_h = float(tex.get_image().get_used_rect().size.y) * absf(ps.scale.y)
+			## Hücre değil, karakterin Texture2D mantıksal boyutuna göre görünen boyu.
+			var img := tex.get_image()
+			if img and img.get_height() > 0:
+				player_h = float(img.get_used_rect().size.y) * (float(tex.get_height()) / float(img.get_height())) * absf(ps.scale.y)
 
 	## 1) Görsel: katmanlar + boy oranı.
 	var door := _door_in(rm, &"awakening", &"awakening_balcony")
@@ -74,7 +76,8 @@ func _run() -> void:
 	var frame := door.get_node_or_null("DoorFrame") as Sprite2D
 	check(door.get_node_or_null("DoorBack") != null and frame != null and door.get_node_or_null("DoorInnerLight") != null, "door layers back/light/frame exist")
 	var ratio := float(frame.texture.get_height()) / player_h if frame else 0.0
-	check(ratio >= 1.5 and ratio <= 2.5, "door height %.2fx player (%.0f px)" % [ratio, player_h])
+	## master_v2_b tutam dahil 79 px (saçsız kafatası 77 px → 1.51x; tutam dahil 116/79 = 1.47x).
+	check(ratio >= 1.45 and ratio <= 2.5, "door height %.2fx player (%.0f px)" % [ratio, player_h])
 	check(door.get_node("DoorBack").z_index == 0 and door.get_node("DoorFrame").z_index == 0, "door drawn behind the player (z_index == 0)")
 	check(not door.is_locked() and not (door.get_node("DoorSeal") as Sprite2D).visible, "open door has no seal")
 	check(door.get_glow_kind() == &"normal", "open door glow = normal")
@@ -95,7 +98,7 @@ func _run() -> void:
 	check(door.is_transitioning(), "transition started")
 	check(gate.blocks_movement(), "input blocked during transition")
 	await create_timer(0.12).timeout
-	check(player.scripted_walk and ps.animation == &"run", "walk-in plays run anim (no foot sliding) [%s]" % ps.animation)
+	check(player.scripted_walk and ps.animation == &"walk", "walk-in plays walk anim [%s]" % ps.animation)
 	var waited := await _wait_transition(door)
 	check(not door.is_transitioning(), "transition finished (%.2fs)" % waited)
 	check(rm.get_active_room_id() == &"awakening_balcony", "arrived in target room (%s)" % rm.get_active_room_id())

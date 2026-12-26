@@ -7,6 +7,22 @@ const TILE := preload("res://assets/tiles/tile_00.png")
 const DOOR_SCRIPT := preload("res://scripts/world/room_transition.gd")
 const DRESS := preload("res://scripts/world/platform_dress.gd")
 const MirrorGlass := preload("res://scripts/world/mirror_glass.gd")
+## ODA 02 balkonunun kırık, köklü taş uçları; tüm çukurların iki kenarında kullanılır.
+const PIT_RUIN := preload("res://assets/props/balcony_gap_ruin.png")
+const PIT_RUIN_W := 54.0
+const PIT_RUIN_OVERLAP := 10.0
+## Kenardan içeri koyulaşan taş yüz (dıştan içe).
+const PIT_FACE_TONES: Array[Color] = [Color8(24, 19, 30), Color8(37, 30, 45), Color8(52, 43, 60)]
+const PIT_FACE_REACH: Array[float] = [28.0, 19.0, 10.0]
+const PIT_RUIN_Y := 268.0
+const PIT_RUIN_TINT := Color(1.7, 1.6, 1.65, 1.0)
+## Zemin taşlarının boşluğa taşan kırık uçları: (doku satırı, yükseklik, taşma). Yürünen üst taş taşmaz.
+const PIT_STUBS: Array[Vector3] = [Vector3(5, 5, 4), Vector3(10, 4, 2), Vector3(14, 6, 9), Vector3(20, 4, 6), Vector3(24, 3, 3), Vector3(27, 5, 6)]
+const PIT_STUB_TINT := Color(0.86, 0.84, 0.9, 1.0)
+## Labirentte taş yansımalarının altındaki kırık ayna dilimi.
+const GLASS := preload("res://assets/trr_refresh/mirrors/fractured_glass_cluster.png")
+const GLASS_SLAB := Rect2(11, 60, 65, 35)
+const GLASS_TINT := Color(0.84, 0.82, 0.94, 1.0)
 
 @export var room_width: float = 960.0
 @export var bg_region: String = "awakening"
@@ -149,11 +165,77 @@ func _build_floor() -> void:
 		pit.body_entered.connect(func(b): if b.is_in_group("player") and not DeathManager.is_dying: DeathManager.request_death.call_deferred(&"hazard"))
 		add_child(pit)
 		if not has_node("RoomArchitecture"):
-			var abyss := Polygon2D.new()
-			abyss.polygon = PackedVector2Array([Vector2(g.x, 300), Vector2(g.y, 300), Vector2(g.y, 360), Vector2(g.x, 360)])
-			abyss.color = Color(0.05, 0.03, 0.07, 1)
-			abyss.z_index = 1
-			add_child(abyss)
+			_draw_pit(g)
+
+
+## Yalnız görüntü: karanlık boşluk, içeri koyulaşan taş yüz ve kırık kenar. Ölüm alanı `Pit%d` düğümünde.
+func _draw_pit(g: Vector2) -> void:
+	var art := Node2D.new()
+	art.name = "PitArt%d" % int(g.x)
+	art.z_index = 1
+	add_child(art)
+	var abyss := Polygon2D.new()
+	abyss.name = "Abyss"
+	abyss.polygon = PackedVector2Array([Vector2(g.x, 288), Vector2(g.y, 288), Vector2(g.y, 360), Vector2(g.x, 360)])
+	abyss.color = Color(0.05, 0.03, 0.07, 1)
+	art.add_child(abyss)
+	for t in PIT_FACE_TONES.size():
+		var reach := minf(PIT_FACE_REACH[t], (g.y - g.x) * 0.3)
+		for side in [1.0, -1.0]:
+			var face := Polygon2D.new()
+			face.name = "Face%s%d" % ["L" if side > 0.0 else "R", t]
+			face.polygon = _pit_face(g.x if side > 0.0 else g.y, side, reach, t)
+			face.color = PIT_FACE_TONES[t]
+			art.add_child(face)
+	var piece_w := minf(PIT_RUIN_W, floorf((g.y - g.x) * 0.5) + PIT_RUIN_OVERLAP)
+	var tex_size := PIT_RUIN.get_size()
+	var left := _pit_ruin(Rect2(0, 0, piece_w, tex_size.y), Vector2(g.x - PIT_RUIN_OVERLAP, PIT_RUIN_Y))
+	left.name = "EdgeL"
+	art.add_child(left)
+	var right := _pit_ruin(Rect2(tex_size.x - piece_w, 0, piece_w, tex_size.y), Vector2(g.y + PIT_RUIN_OVERLAP - piece_w, PIT_RUIN_Y))
+	right.name = "EdgeR"
+	art.add_child(right)
+	for n in PIT_STUBS.size():
+		_pit_stub(art, "StubL%d" % n, g.x, PIT_STUBS[n], false, PIT_STUBS[n])
+		_pit_stub(art, "StubR%d" % n, g.y, PIT_STUBS[(n + 2) % PIT_STUBS.size()], true, PIT_STUBS[n])
+
+
+func _pit_stub(art: Node2D, node_name: String, edge_x: float, shape: Vector3, right: bool, row: Vector3) -> void:
+	var s := Sprite2D.new()
+	s.name = node_name
+	s.texture = TILE
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.region_enabled = true
+	s.region_rect = Rect2(2, row.x, shape.z, row.y)
+	s.position = Vector2(edge_x - shape.z if right else edge_x, 288.0 + row.x)
+	s.modulate = PIT_STUB_TINT
+	art.add_child(s)
+
+
+## Taş sıralarına (8 birim) göre girintili çıkıntılı yüz; aşağı indikçe daralır.
+func _pit_face(edge_x: float, side: float, reach: float, tone: int) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(edge_x, 288)])
+	var steps := [0.0, 4.0, 1.0, 5.0, 2.0, 6.0, 3.0, 7.0, 4.0]
+	for row in steps.size():
+		var bite: float = steps[(row + tone * 2) % steps.size()]
+		var x := edge_x + side * maxf(2.0, roundf((reach - bite) * (1.0 - row * 0.08)))
+		pts.append(Vector2(x, 288 + row * 8))
+		pts.append(Vector2(x, 288 + (row + 1) * 8))
+	pts.append(Vector2(edge_x, 360))
+	return pts
+
+
+func _pit_ruin(region: Rect2, at: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = PIT_RUIN
+	s.modulate = PIT_RUIN_TINT
+	s.centered = false
+	s.position = at
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.region_enabled = true
+	s.region_rect = region
+	return s
 
 
 func _tile_strip(at: Vector2, w: float) -> Sprite2D:
@@ -194,17 +276,6 @@ func _build_platforms() -> void:
 func _build_invisible_platforms() -> void:
 	if invisible_platforms.is_empty() and false_reflections.is_empty():
 		return
-	var band := Polygon2D.new()
-	band.polygon = PackedVector2Array([Vector2(0, 20), Vector2(room_width, 20), Vector2(room_width, mirror_line - 6), Vector2(0, mirror_line - 6)])
-	band.color = Color(0.55, 0.7, 0.85, 0.16)
-	band.z_index = 1
-	add_child(band)
-	var edge := Line2D.new()
-	edge.points = PackedVector2Array([Vector2(0, mirror_line - 6), Vector2(room_width, mirror_line - 6)])
-	edge.width = 2.0
-	edge.default_color = Color(0.8, 0.9, 1.0, 0.5)
-	edge.z_index = 1
-	add_child(edge)
 	var i := 0
 	for p in invisible_platforms:
 		var body := StaticBody2D.new()
@@ -218,7 +289,8 @@ func _build_invisible_platforms() -> void:
 		cs.one_way_collision = true
 		body.add_child(cs)
 		add_child(body)
-		## Yansıma: aynanın içinde, ters yönde.
+		## Yansıma: tavandan asılı kırık aynanın içinde, ters yönde.
+		_add_glass("MirrorGlass%d" % i, p.x, 2.0 * mirror_line - p.y - 14.0, p.z)
 		var refl := _tile_strip(Vector2(p.x, 2.0 * mirror_line - p.y - 14.0), p.z)
 		refl.region_rect = Rect2(0, 0, p.z, 14)
 		refl.flip_v = true
@@ -229,6 +301,7 @@ func _build_invisible_platforms() -> void:
 		i += 1
 	var f := 0
 	for p in false_reflections:
+		_add_glass("LieGlass%d" % f, p.x, 2.0 * mirror_line - p.y - 14.0, p.z)
 		var lie := _tile_strip(Vector2(p.x, 2.0 * mirror_line - p.y - 14.0), p.z)
 		lie.name = "FalseReflection%d" % f
 		lie.region_rect = Rect2(0, 0, p.z, 14)
@@ -239,6 +312,30 @@ func _build_invisible_platforms() -> void:
 		add_child(lie)
 		_add_dress("LieDress%d" % f, p.x, 2.0 * mirror_line - p.y - 14.0, p.z, true, true)
 		f += 1
+
+
+## Yansıyan taşın arkasındaki kırık ayna dilimleri. Doğru ve yalan basamakta aynı çizim:
+## ayrımı eskisi gibi yalnız taşın mavi/kırmızı rengi verir.
+func _add_glass(node_name: String, x: float, y: float, w: float) -> void:
+	var holder := Node2D.new()
+	holder.name = node_name
+	holder.position = Vector2(x, y)
+	holder.z_index = 1
+	add_child(holder)
+	var count := maxi(1, int(ceil((w - 8.0) / GLASS_SLAB.size.x)))
+	var step := 0.0 if count == 1 else (w - GLASS_SLAB.size.x) / float(count - 1)
+	for n in count:
+		var s := Sprite2D.new()
+		s.texture = GLASS
+		s.centered = false
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.region_enabled = true
+		s.region_rect = GLASS_SLAB
+		s.flip_h = n % 2 == 1
+		s.modulate = GLASS_TINT
+		var px := (w - GLASS_SLAB.size.x) * 0.5 if count == 1 else step * n
+		s.position = Vector2(roundf(px), -11)
+		holder.add_child(s)
 
 
 func _add_dress(node_name: String, x: float, y: float, w: float, as_reflection: bool, is_lie: bool) -> void:

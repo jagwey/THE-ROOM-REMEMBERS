@@ -100,6 +100,7 @@ func _ready() -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		UiTheme.apply_outlined(lbl, UiTheme.HINT, false, Palette.IVORY)
+		UiTheme.track_world(lbl, UiTheme.HINT)
 		var scrim := StyleBoxFlat.new()
 		scrim.bg_color = Color("#19141F", 0.82)
 		scrim.border_width_left = 1

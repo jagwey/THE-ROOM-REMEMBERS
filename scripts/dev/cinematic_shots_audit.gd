@@ -156,6 +156,13 @@ func _test_play_through(id: String) -> void:
 	check(ok_wait, "%s her satır dokunuş bekledi" % id)
 	check(ok_text, "%s yazılar sırayla" % id)
 	check(ok_marker, "%s devam işareti" % id)
+	if id in Overlay.HANDOVER_AT_BLACK:
+		## Siyahta devreden sahnede bekleme resim üstünde geçer: yazı kalkar, dokunuş payı kısaltmaz.
+		check(o._phase == Overlay.Phase.LINGER and o._subtitle_label.text == "" and gate.is_cutscene(), "%s son sözden sonra resim kalıyor" % id)
+		_run_time(o, Overlay.LINGER_SEC * 0.5)
+		_tap()
+		check(o._phase == Overlay.Phase.LINGER and not o._closing, "%s pay dokunuşla kesilmez" % id)
+		_run_time(o, Overlay.LINGER_SEC)
 	check(await _await_closed(o), "%s son dokunuşla kapandı" % id)
 	check(_seen(id) != clip, "%s bayrak %s" % [id, "yazılmaz" if clip else "yazıldı"])
 	check(not gate.is_cutscene(), "%s kilit bırakıldı" % id)

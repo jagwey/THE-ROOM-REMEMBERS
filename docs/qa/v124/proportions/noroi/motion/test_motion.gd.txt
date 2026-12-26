@@ -1,0 +1,395 @@
+extends SceneTree
+
+# Noroi N2 final2 — 7 head (+11.5%) full motion test (idle 16 + run 8)
+# Standalone Godot 4.7.2 SceneTree test; run inside an isolated /tmp/trr_* project.
+# Does not modify source PNGs or game files.
+# Usage:
+#   godot --audio-driver Dummy --script test_motion.gd -- <n2_final2_dir> <out_dir> [audit_dir]
+
+const SCALE_7H: float = 145.0 / 130.0 # +11.538% (7 head candidate)
+
+# Per-frame neck pivot & complementary mask table:
+# [px, py, x_min, y_left, y_right, x_slope_start, slope]
+const IDLE_PARAMS: Array = [
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 00
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 01
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 02
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 03
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 04
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 05
+	[115.0, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 06
+	[115.5, 75.0, 95.0, 73.5, 75.5, 111.0, 0.25], # 07
+	[116.0, 74.5, 95.0, 73.5, 75.5, 111.0, 0.22], # 08
+	[116.0, 74.5, 95.0, 73.5, 75.5, 111.0, 0.22], # 09
+	[116.0, 74.5, 95.0, 73.5, 75.5, 112.0, 0.22], # 10
+	[116.0, 74.5, 95.0, 72.5, 75.5, 111.0, 0.28], # 11
+	[116.0, 74.5, 95.0, 72.5, 75.5, 111.0, 0.28], # 12
+	[116.0, 74.5, 95.0, 72.5, 75.5, 111.0, 0.28], # 13
+	[115.5, 74.5, 95.0, 72.5, 75.5, 111.0, 0.28], # 14
+	[115.5, 75.0, 95.0, 72.5, 75.5, 111.0, 0.30], # 15
+]
+
+const RUN_PARAMS: Array = [
+	[128.0, 77.0, 109.0, 73.5, 79.0, 117.0, 0.34], # 00
+	[129.0, 79.0, 109.0, 74.5, 81.0, 118.0, 0.38], # 01
+	[130.0, 76.0, 109.0, 72.5, 78.0, 118.0, 0.35], # 02
+	[130.0, 72.5, 109.0, 68.5, 74.0, 117.0, 0.35], # 03
+	[130.0, 76.5, 109.0, 71.5, 78.5, 117.0, 0.40], # 04
+	[130.0, 76.0, 109.0, 71.5, 78.0, 117.0, 0.38], # 05
+	[131.0, 73.5, 109.0, 69.5, 75.5, 121.0, 0.45], # 06
+	[131.0, 72.5, 109.0, 68.5, 74.0, 124.0, 0.55], # 07
+]
+
+# Static frame-00 mask/pivot reference (from single-frame proportion test)
+const FIXED_IDLE_00: Array = [115.0, 75.0, 0.0, 74.0, 76.0, 111.0, 0.22]
+const FIXED_RUN_00: Array  = [128.0, 77.0, 109.0, 74.0, 79.0, 117.0, 0.31]
+
+const SHADER_CODE := """shader_type canvas_item;
+uniform float canvas_sz = 229.0;
+uniform float x_min = 0.0;
+uniform float y_left = 74.0;
+uniform float y_right = 76.0;
+uniform float x_slope = 111.0;
+uniform float slope = 0.22;
+uniform bool top = false;
+void fragment() {
+	vec2 q = UV * canvas_sz;
+	float edge = clamp(y_left + (q.x - x_slope) * slope, y_left, y_right);
+	bool h = (q.y < edge) && (q.x >= x_min);
+	if (top != h) discard;
+}
+"""
+
+var args: PackedStringArray = OS.get_cmdline_user_args()
+var split_shader: Shader
+var tex_cache: Dictionary = {}
+
+func _initialize() -> void:
+	split_shader = Shader.new()
+	split_shader.code = SHADER_CODE
+	call_deferred("_run")
+
+func _load_tex(path: String) -> ImageTexture:
+	if not tex_cache.has(path):
+		tex_cache[path] = ImageTexture.create_from_image(Image.load_from_file(path))
+	return tex_cache[path]
+
+func _add_rect(parent: Node, x: float, y: float, w: float, h: float, hex: String) -> void:
+	var r := ColorRect.new()
+	r.position = Vector2(x, y)
+	r.size = Vector2(w, h)
+	r.color = Color(hex)
+	parent.add_child(r)
+
+func _add_label(parent: Node, x: float, y: float, txt: String, sz: int = 15, hex: String = "e2d6da") -> void:
+	var l := Label.new()
+	l.position = Vector2(x, y)
+	l.text = txt
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", Color(hex))
+	parent.add_child(l)
+
+func _draw_pose(parent: Node, tex: ImageTexture, pos: Vector2, k: float, head_scale: float, params: Array) -> void:
+	var size0: float = float(tex.get_width())
+	var f: float = (96.0 / size0) * k
+	var origin: Vector2 = pos - Vector2(48.0, 92.0) * k
+	var p := Vector2(params[0], params[1])
+	var split: bool = abs(head_scale - 1.0) > 0.0001
+	var passes: Array = [false, true] if split else [false]
+	for is_head in passes:
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.scale = Vector2.ONE * f * (head_scale if is_head else 1.0)
+		sp.position = origin + (p * f * (1.0 - head_scale) if is_head else Vector2.ZERO)
+		if split:
+			var mat := ShaderMaterial.new()
+			mat.shader = split_shader
+			mat.set_shader_parameter("canvas_sz", size0)
+			mat.set_shader_parameter("x_min", float(params[2]))
+			mat.set_shader_parameter("y_left", float(params[3]))
+			mat.set_shader_parameter("y_right", float(params[4]))
+			mat.set_shader_parameter("x_slope", float(params[5]))
+			mat.set_shader_parameter("slope", float(params[6]))
+			mat.set_shader_parameter("top", is_head)
+			sp.material = mat
+		parent.add_child(sp)
+
+func _draw_detail(parent: Node, tex: ImageTexture, box_pos: Vector2, box_sz: Vector2, head_scale: float, params: Array, zoom_src: float = 2.55, pivot_y_frac: float = 0.84) -> void:
+	var box := Control.new()
+	box.position = box_pos
+	box.size = box_sz
+	box.clip_contents = true
+	parent.add_child(box)
+	var size0: float = float(tex.get_width())
+	var base_ratio: float = 96.0 / size0
+	var k: float = zoom_src / base_ratio
+	var anchor := Vector2(params[0], params[1])
+	var target := Vector2(box_sz.x * 0.5, box_sz.y * pivot_y_frac)
+	var foot_pos: Vector2 = target + (Vector2(48.0, 92.0) - anchor * base_ratio) * k
+	_draw_pose(box, tex, foot_pos, k, head_scale, params)
+
+func _make_viewport(w: int, h: int, transparent: bool = false) -> SubViewport:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(w, h)
+	vp.transparent_bg = transparent
+	vp.snap_2d_transforms_to_pixel = true
+	vp.snap_2d_vertices_to_pixel = true
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	root.add_child(vp)
+	return vp
+
+func _build_idle_sheet(src_dir: String) -> SubViewport:
+	var W := 1240
+	var H := 1168
+	var vp := _make_viewport(W, H, false)
+	var canvas := Node2D.new()
+	vp.add_child(canvas)
+
+	_add_rect(canvas, 0, 0, W, H, "15141f")
+	_add_label(canvas, 24, 14, "NOROI   /   7 baş (+%11,5)   •   Idle 16 kare", 24)
+	_add_label(canvas, 770, 20, "N2 final2   •   Godot 4.7.2   •   kareye uyarlı pivot + maske", 15, "d9ac9a")
+
+	var left_x := 116.0
+	var col_w := 138.0
+	var gap := 4.0
+
+	for grp in 2:
+		var gy := 56.0 + grp * 542.0
+		_add_rect(canvas, 16, gy, W - 32, 530, "1e1c2b")
+		var start_f := grp * 8
+		for c in 8:
+			var fidx := start_f + c
+			var cx := left_x + c * col_w
+			var x_center := cx + (col_w - gap) * 0.5
+			var bg := "262433" if fidx < 11 else "2c2638"
+			_add_rect(canvas, cx, gy + 6, col_w - gap, 518, bg)
+			var p: Array = IDLE_PARAMS[fidx]
+			_add_label(canvas, cx + 10, gy + 10, "idle %02d" % fidx, 16, "f0e5eb")
+			_add_label(canvas, cx + 76, gy + 13, "y%.1f" % p[3], 12, "b99fb0")
+
+			var tex := _load_tex("%s/idle/%02d.png" % [src_dir, fidx])
+
+			var y1 := gy + 126.0
+			_add_rect(canvas, cx + 8, y1, col_w - gap - 16, 1, "584559")
+			_draw_pose(canvas, tex, Vector2(x_center, y1), 1.0, 1.0, p)
+
+			var y2 := gy + 226.0
+			_add_rect(canvas, cx + 8, y2, col_w - gap - 16, 1, "584559")
+			_draw_pose(canvas, tex, Vector2(x_center, y2), 1.0, SCALE_7H, p)
+
+			var y3 := gy + 318.0
+			_add_rect(canvas, cx + 8, y3, col_w - gap - 16, 1, "584559")
+			_draw_pose(canvas, tex, Vector2(x_center, y3), 0.9, 1.0, p)
+
+			var y4 := gy + 408.0
+			_add_rect(canvas, cx + 8, y4, col_w - gap - 16, 1, "584559")
+			_draw_pose(canvas, tex, Vector2(x_center, y4), 0.9, SCALE_7H, p)
+
+			_add_rect(canvas, cx + 4, gy + 416, col_w - gap - 8, 104, "1b1926")
+			_draw_detail(canvas, tex, Vector2(cx + 4, gy + 416), Vector2(col_w - gap - 8, 104), SCALE_7H, p, 2.25, 0.84)
+
+		_add_label(canvas, 24, gy + 72, "1× Özgün", 14, "cab8c6")
+		_add_label(canvas, 24, gy + 172, "1× 7 baş", 14, "ff8ea3")
+		_add_label(canvas, 24, gy + 190, "+%11,5", 12, "d9ac9a")
+		_add_label(canvas, 24, gy + 266, "0,9× Özgün", 14, "cab8c6")
+		_add_label(canvas, 24, gy + 356, "0,9× 7 baş", 14, "ff8ea3")
+		_add_label(canvas, 24, gy + 374, "+%11,5", 12, "d9ac9a")
+		_add_label(canvas, 24, gy + 452, "Detay", 14, "e2d6da")
+		_add_label(canvas, 24, gy + 470, "boyun/göz", 12, "b99fb0")
+
+	_add_label(canvas, 24, H - 26, "1× 640×360 normal  /  0,9× geniş salon  •  Kare 11–15 arka kapüşon 1 px yükseldiği için sol kesim y=72,5'e çekildi  •  %100 ölçekte incele", 13, "cab8c6")
+	return vp
+
+func _build_run_sheet(src_dir: String) -> SubViewport:
+	var W := 1240
+	var H := 784
+	var vp := _make_viewport(W, H, false)
+	var canvas := Node2D.new()
+	vp.add_child(canvas)
+
+	_add_rect(canvas, 0, 0, W, H, "15141f")
+	_add_label(canvas, 24, 14, "NOROI   /   7 baş (+%11,5)   •   Koşu 8 kare", 24)
+	_add_label(canvas, 738, 20, "N2 final2   •   Godot 4.7.2   •   kareye uyarlı vs sabit kare-00", 15, "d9ac9a")
+
+	var left_x := 120.0
+	var col_w := 138.0
+	var gap := 4.0
+	var gy := 56.0
+	_add_rect(canvas, 16, gy, W - 32, 694, "1e1c2b")
+
+	for c in 8:
+		var cx := left_x + c * col_w
+		var x_center := cx + (col_w - gap) * 0.5
+		var p: Array = RUN_PARAMS[c]
+		var bob_frames := [1, 3, 6, 7]
+		var bg := "2f2638" if bob_frames.has(c) else "262433"
+		_add_rect(canvas, cx, gy + 6, col_w - gap, 682, bg)
+		_add_label(canvas, cx + 10, gy + 10, "run %02d" % c, 16, "f0e5eb")
+		_add_label(canvas, cx + 70, gy + 13, "p%.0f,%.1f" % [p[0], p[1]], 11, "b99fb0")
+
+		var tex := _load_tex("%s/run/%02d.png" % [src_dir, c])
+
+		var y1 := gy + 130.0
+		_add_rect(canvas, cx + 8, y1, col_w - gap - 16, 1, "584559")
+		_draw_pose(canvas, tex, Vector2(x_center, y1), 1.0, 1.0, p)
+
+		var y2 := gy + 232.0
+		_add_rect(canvas, cx + 8, y2, col_w - gap - 16, 1, "584559")
+		_draw_pose(canvas, tex, Vector2(x_center, y2), 1.0, SCALE_7H, p)
+
+		var y3 := gy + 324.0
+		_add_rect(canvas, cx + 8, y3, col_w - gap - 16, 1, "584559")
+		_draw_pose(canvas, tex, Vector2(x_center, y3), 0.9, 1.0, p)
+
+		var y4 := gy + 416.0
+		_add_rect(canvas, cx + 8, y4, col_w - gap - 16, 1, "584559")
+		_draw_pose(canvas, tex, Vector2(x_center, y4), 0.9, SCALE_7H, p)
+
+		_add_rect(canvas, cx + 4, gy + 428, col_w - gap - 8, 120, "1b1926")
+		_draw_detail(canvas, tex, Vector2(cx + 4, gy + 428), Vector2(col_w - gap - 8, 120), SCALE_7H, p, 2.55, 0.84)
+
+		_add_rect(canvas, cx + 4, gy + 558, col_w - gap - 8, 120, "241924")
+		_draw_detail(canvas, tex, Vector2(cx + 4, gy + 558), Vector2(col_w - gap - 8, 120), SCALE_7H, FIXED_RUN_00, 2.55, 0.84)
+
+	_add_label(canvas, 22, gy + 74, "1× Özgün", 14, "cab8c6")
+	_add_label(canvas, 22, gy + 176, "1× 7 baş", 14, "ff8ea3")
+	_add_label(canvas, 22, gy + 194, "kare uyarlı", 12, "d9ac9a")
+	_add_label(canvas, 22, gy + 272, "0,9× Özgün", 14, "cab8c6")
+	_add_label(canvas, 22, gy + 364, "0,9× 7 baş", 14, "ff8ea3")
+	_add_label(canvas, 22, gy + 382, "kare uyarlı", 12, "d9ac9a")
+	_add_label(canvas, 22, gy + 468, "Detay", 14, "a8e6cf")
+	_add_label(canvas, 22, gy + 486, "kare uyarlı", 12, "a8e6cf")
+	_add_label(canvas, 22, gy + 598, "Detay", 14, "ff8b94")
+	_add_label(canvas, 22, gy + 616, "sabit k.00", 12, "ff8b94")
+
+	_add_label(canvas, 24, H - 26, "Koşuda baş dikey salınımı 7 px (k.01 +2 px, k.03/07 -4/-5 px)  •  Alt sıra sabit kare-00 maskesinin çene/yaka hatasını gösterir  •  %100 incele", 13, "cab8c6")
+	return vp
+
+func _build_audit_strip(src_dir: String, seq: String, count: int, k: float, head_scale: float, use_fixed: bool) -> SubViewport:
+	var cell := 120
+	var vp := _make_viewport(cell * count, cell, true)
+	var canvas := Node2D.new()
+	vp.add_child(canvas)
+	var p_table: Array = IDLE_PARAMS if seq == "idle" else RUN_PARAMS
+	var p_fixed: Array = FIXED_IDLE_00 if seq == "idle" else FIXED_RUN_00
+	for i in count:
+		var tex := _load_tex("%s/%s/%02d.png" % [src_dir, seq, i])
+		var params: Array = p_fixed if use_fixed else p_table[i]
+		_draw_pose(canvas, tex, Vector2(i * cell + 60.0, 108.0), k, head_scale, params)
+	return vp
+
+func _build_1x_pixel_inspect_sheet(strips: Dictionary) -> SubViewport:
+	# Magnifies ACTUAL 1x and 0.9x Godot-rendered pixels (5x nearest) to expose real red-eye flicker & 1x snap neck seam
+	var W := 1240
+	var H := 680
+	var vp := _make_viewport(W, H, false)
+	var canvas := Node2D.new()
+	vp.add_child(canvas)
+
+	_add_rect(canvas, 0, 0, W, H, "15141f")
+	_add_label(canvas, 24, 14, "NOROI   /   Gerçek 1× ve 0,9× piksel çıktısı (5× büyütme)", 23)
+	_add_label(canvas, 780, 20, "kırmızı göz tutarlılığı  •  1× snap boyun dikişi", 15, "d9ac9a")
+
+	var left_x := 124.0
+	var col_w := 136.0
+	var cell := 120
+	var z := 5.0
+
+	# Top block: RUN 00..07 at actual 1x (orig vs 7h)
+	var rows_spec := [
+		["run_1x_orig", "1× Özgün", "run", [0,1,2,3,4,5,6,7], Rect2(50, 29, 26, 26), 68.0, "cab8c6"],
+		["run_1x_7h_pf", "1× 7 baş", "run", [0,1,2,3,4,5,6,7], Rect2(50, 29, 26, 26), 210.0, "ff8ea3"],
+		["run_09x_7h_pf", "0,9× 7 baş", "run", [0,1,2,3,4,5,6,7], Rect2(50, 37, 26, 26), 352.0, "a8e6cf"],
+		["idle_1x_7h_pf", "Idle 1× 7b", "idle", [0,2,4,6,8,10,12,14], Rect2(47, 29, 26, 26), 506.0, "d9ac9a"],
+	]
+
+	for spec in rows_spec:
+		var key: String = spec[0]
+		var lbl: String = spec[1]
+		var seq_lbl: String = spec[2]
+		var indices: Array = spec[3]
+		var crop: Rect2 = spec[4]
+		var ry: float = spec[5]
+		var col_hex: String = spec[6]
+
+		var im: Image = strips[key].get_texture().get_image()
+		var tex := ImageTexture.create_from_image(im)
+		_add_label(canvas, 22, ry + 54, lbl, 14, col_hex)
+		if key == "run_1x_7h_pf":
+			_add_label(canvas, 22, ry + 72, "k.07 dikiş!", 12, "ff8b94")
+		elif key == "idle_1x_7h_pf":
+			_add_label(canvas, 22, ry + 72, "çift kareler", 12, "b99fb0")
+
+		for c in indices.size():
+			var idx: int = indices[c]
+			var cx := left_x + c * col_w
+			var bg := "2b2131" if (key == "run_1x_7h_pf" and idx == 7) else "22202e"
+			_add_rect(canvas, cx, ry, 130, 134, bg)
+			var sp := Sprite2D.new()
+			sp.texture = tex
+			sp.centered = false
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sp.region_enabled = true
+			sp.region_rect = Rect2(idx * cell + crop.position.x, crop.position.y, crop.size.x, crop.size.y)
+			sp.position = Vector2(cx, ry + 4)
+			sp.scale = Vector2(z, z)
+			canvas.add_child(sp)
+			_add_label(canvas, cx + 6, ry + 2, "%s %02d" % [seq_lbl, idx], 12, "f0e5eb")
+
+	_add_label(canvas, 24, H - 24, "Her kutu Godot'nun gerçek 1× veya 0,9× tamponundan 26×26 pikselin 5× nearest büyütmesidir  •  run 07 1×'te snap kaynaklı 1 px boyun çentiği görünür", 13, "cab8c6")
+	return vp
+
+func _run() -> void:
+	if args.size() < 2:
+		push_error("Usage: -- <n2_final2_dir> <out_dir> [audit_dir]")
+		quit(1)
+		return
+	var src_dir: String = args[0]
+	var out_dir: String = args[1]
+	var audit_dir: String = args[2] if args.size() >= 3 else ""
+
+	var vp_idle := _build_idle_sheet(src_dir)
+	var vp_run := _build_run_sheet(src_dir)
+
+	var audit_vps: Dictionary = {}
+	for seq in ["idle", "run"]:
+		var cnt: int = 16 if seq == "idle" else 8
+		for k_info in [["1x", 1.0], ["09x", 0.9]]:
+			var k_lbl: String = k_info[0]
+			var k_val: float = k_info[1]
+			audit_vps["%s_%s_orig" % [seq, k_lbl]] = _build_audit_strip(src_dir, seq, cnt, k_val, 1.0, false)
+			audit_vps["%s_%s_7h_pf" % [seq, k_lbl]] = _build_audit_strip(src_dir, seq, cnt, k_val, SCALE_7H, false)
+			if audit_dir != "":
+				audit_vps["%s_%s_7h_fix" % [seq, k_lbl]] = _build_audit_strip(src_dir, seq, cnt, k_val, SCALE_7H, true)
+
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+	# Build 5x pixel inspection sheet from the already-rendered 1x / 0.9x SubViewports
+	var vp_pix := _build_1x_pixel_inspect_sheet(audit_vps)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+	var im_idle := vp_idle.get_texture().get_image()
+	print("idle sheet: ", im_idle.get_size(), " err=", im_idle.save_png(out_dir + "/noroi_idle_motion_7h.png"))
+
+	var im_run := vp_run.get_texture().get_image()
+	print("run sheet:  ", im_run.get_size(), " err=", im_run.save_png(out_dir + "/noroi_run_motion_7h.png"))
+
+	var im_pix := vp_pix.get_texture().get_image()
+	print("1x inspect: ", im_pix.get_size(), " err=", im_pix.save_png(out_dir + "/noroi_1x_eye_seam_zoom.png"))
+
+	if audit_dir != "":
+		for key in audit_vps.keys():
+			var im: Image = audit_vps[key].get_texture().get_image()
+			im.save_png(audit_dir + "/" + key + ".png")
+		print("saved ", audit_vps.size(), " audit strips to ", audit_dir)
+
+	quit(0)

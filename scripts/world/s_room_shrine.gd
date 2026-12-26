@@ -17,7 +17,7 @@ const PAGES := [
 	"Bahar 1923. Seradaki çürüme benim notlarımda başladı. Sera kapatıldı; çiçeği ben buldum.",
 	"1924–1925. Yasak rafın anahtarını aldım. Koparılan sayfaları kütüphaneye sakladım.",
 	"1926. Kabul defterindeki sayı hücrelerdekiyle tutmadı. Kurucu defteri kilit altına aldı.",
-	"Haziran 1927. Galerideki yansımam benden geç kaldı. Bu satırı bitiremeden saat durdu.",
+	"Haziran 1927. Galerideki yansımam bu kez hiç gelmedi. Bu satırı bitiremeden saat durdu.",
 ]
 
 const REPEAT_LINE := "Defter Haziran 1927'de yarım kalıyor. Son satırın mürekkebi dağılmış."
@@ -57,11 +57,9 @@ func _ready() -> void:
 		cs.position = Vector2(0, -20)
 		add_child(cs)
 	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/props/ledger.png")
+	spr.texture = load("res://assets/props/diary_small.png")
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.scale = Vector2(0.55, 0.55)
-	spr.position = Vector2(0, -18)
-	spr.modulate = Color(0.95, 0.85, 0.7, 1.0)
+	spr.position = Vector2(0, -14)
 	add_child(spr)
 
 

@@ -1,6 +1,7 @@
 extends Node2D
 
 const EyeOpenIntro := preload("res://scripts/ui/eye_open_intro.gd")
+const WakeRise := preload("res://scripts/story/wake_rise.gd")
 ## Ana sahne — RoomManager ile çok odalı dünya.
 
 @onready var world: Node2D = $World
@@ -251,6 +252,11 @@ func _resume_audio_after_title() -> void:
 func _play_intro() -> void:
 	## Göz kapakları aralanır (beyaz flaş yok); replikler gözler açıldıktan sonra.
 	var fast := DisplayServer.get_name() == "headless" or OS.get_environment("TORIMON_SMOKE") == "1" or OS.get_environment("TORIMON_TEST") == "1"
+	var wake: WakeRise = null
+	if not _continued:
+		wake = WakeRise.new()
+		add_child(wake)
+		wake.lie(player, fast)
 	var eyes := EyeOpenIntro.new()
 	add_child(eyes)
 	await eyes.play(0.05 if fast else (0.9 if _continued else 2.2), not _continued)
@@ -258,17 +264,21 @@ func _play_intro() -> void:
 		return
 	if not _continued:
 		DialogueManager.say("", "Gözlerin aralanıyor. Taş zemin soğuk, duvardaki saat durmuş.")
-		DialogueManager.say("", "Duvardaki çizikler eski; yatak da uzun süredir kullanılıyor.")
+		DialogueManager.say("", "Duvardaki çizikler eski; mumlar ise hâlâ yanıyor.")
 		DialogueManager.say("Noroi", "Başım… Burası neresi? Ne oldu bana?")
-		await DialogueManager.dialogue_finished
+		var completed: bool = await DialogueManager.dialogue_finished
 		if not is_inside_tree():
 			return
 		GameState.set_story_flag(&"intro_completed")
 		GameState.player_progress_knowledge["awakening_mystery_seen"] = true
+		if is_instance_valid(wake):
+			await wake.rise(completed)
+		if is_instance_valid(wake):
+			wake.queue_free()
 		return
 	elif RoomManager.get_active_room_id() == &"awakening":
-		DialogueManager.say("", "Yine bu yatak. Saat hâlâ aynı yerde duruyor.")
-		DialogueManager.say("Noroi", "Aynı oda. Az önce burada değildim sanki.")
+		DialogueManager.say("", "Yine bu oda. Saat hâlâ aynı yerde duruyor.")
+		DialogueManager.say("Noroi", "Az önce burada değildim sanki.")
 	else:
 		DialogueManager.say("Noroi", "Bir an dalmışım. Nerede kalmıştım?")
 

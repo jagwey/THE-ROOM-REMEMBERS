@@ -1,5 +1,6 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/props/blood_stain.png" id="art_blood_stain"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore"]
 [ext_resource type="Script" path="res://scripts/world/curse_cloud.gd" id="cloud"]
@@ -33,9 +34,18 @@ z_index = -1
 
 [node name="QuarantineClipboard" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(180, 270)
-scale = Vector2(0.6, 0.6)
+position = Vector2(196, 214)
 texture = ExtResource("w3d_0")
+
+[node name="ClipboardNail" type="Polygon2D" parent="Decor"]
+position = Vector2(196, 181)
+color = Color(0.286, 0.247, 0.318, 1)
+polygon = PackedVector2Array(-2, -2, 2, -2, 2, 2, -2, 2)
+
+[node name="ClipboardNailLight" type="Polygon2D" parent="Decor"]
+position = Vector2(196, 181)
+color = Color(0.671, 0.596, 0.663, 1)
+polygon = PackedVector2Array(-2, -2, 1, -2, 1, -1, -2, -1)
 
 [node name="SealedTank" type="Sprite2D" parent="Decor"]
 texture_filter = 0
@@ -64,7 +74,7 @@ script = ExtResource("lore")
 lore_id = &"quarantine_sign"
 texture_path = "res://assets/props/curse.png"
 sprite_scale = 0.5
-lines = PackedStringArray("Noroi|“KARANTİNA. Lanet yoğunluğu ölümcül.”", "Noroi|Kırmızı sis yolu kesiyor. Kaset ötede, yüksek rafta.", "Shilda|O sis canlı eti yer. Ölü beden ise yerinde kalır, sisi içine çeker.", "Noroi|Sisin hemen önünde bir kan dikeni var.")
+lines = PackedStringArray("Noroi|«KARANTİNA. Lanet yoğunluğu ölümcül.»", "Noroi|Kırmızı sis yolu kesiyor. Kaset ötede, yüksek rafta.", "Shilda|O sis canlı eti yer. Ölü beden ise yerinde kalır, sisi içine çeker.", "Noroi|Sisin hemen önünde bir kan dikeni var.")
 repeat_line = "Shilda|Dikeni gördün mü? Bedenin orada kalırsa sisi çeker."
 evidence_title = "Karantina Tabelası"
 evidence_body = "Kırmızı sis canlı eti tüketir, ölü beden sisi emer. Hemen önünde bir kan dikeni var."
@@ -90,10 +100,12 @@ script = ExtResource("cloud")
 size = Vector2(360, 150)
 safe_radius = 185.0
 
-[node name="BodyMark" type="Polygon2D" parent="."]
+[node name="BodyMark" type="Sprite2D" parent="."]
 z_index = 3
-color = Color(0.62, 0.08, 0.12, 0.45)
-polygon = PackedVector2Array(630, 286, 660, 278, 690, 286, 660, 294)
+texture_filter = 1
+position = Vector2(627, 287)
+texture = ExtResource("art_blood_stain")
+centered = false
 
 [node name="Cassette" type="Area2D" parent="Interactive"]
 position = Vector2(1060.0, 248.0)

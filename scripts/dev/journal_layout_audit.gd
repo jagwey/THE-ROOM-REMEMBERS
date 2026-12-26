@@ -35,11 +35,13 @@ func _run() -> void:
 		for large in [false, true]:
 			root.size = sz
 			GS.font_large = large
+			root.get_node("UiTheme").rescale(root) ## ekrandaki etiketler de yeni boyutu alsın
 			var tag := "%dx%d%s" % [sz.x, sz.y, " large" if large else ""]
 			var before := failures
 			await _audit_all(tag)
 			print("JL ", "PASS " if failures == before else "FAIL ", tag, " (map rects=", journal.map_view.debug_rects.size(), ")")
 	GS.font_large = false
+	root.get_node("UiTheme").rescale(root) ## ekrandaki etiketler de yeni boyutu alsın
 	print("JL DONE failures=", failures, " checks=", _checks)
 	quit(1 if failures > 0 else 0)
 

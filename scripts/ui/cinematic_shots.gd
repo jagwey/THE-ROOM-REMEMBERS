@@ -53,7 +53,7 @@ const TABLE := {
 		{
 			"lines": ["Adını söylemedi."],
 			"blink": true,
-			"from": Vector3(0.50, 0.48, 1.10), "to": Vector3(0.50, 0.44, 1.20),
+			"from": Vector3(0.50, 0.44, 1.07), "to": Vector3(0.50, 0.36, 1.13),
 			"dust": 0.7,
 			"sfx": [{"id": &"breath", "db": -6.0, "line": 0}],
 		},
@@ -142,7 +142,7 @@ const TABLE := {
 	],
 	"cs05_memory_book": [
 		{
-			"lines": ["Kızıl cildin üstünde kendi adın yazıyor.", "Sayfalar eski ölümlerinle dolu."],
+			"lines": ["Kızıl ciltli kitap kendi adınla açılıyor.", "Sayfalar eski ölümlerinle dolu."],
 			"from": Vector3(0.46, 0.46, 1.08), "to": Vector3(0.54, 0.52, 1.18),
 			"dust": 0.4, "embers": 0.9,
 			"pages": {"count": 7, "at": Vector2(0.58, 0.70), "clear_left": 0.50},
@@ -158,7 +158,6 @@ const TABLE := {
 			"lines": ["Her düşüşte unuttuğun ne varsa burada.", "Unutulanların Kitabı hepsini senin için saklamış."],
 			"from": Vector3(0.50, 0.50, 1.07), "to": Vector3(0.57, 0.42, 1.22),
 			"dust": 0.3, "embers": 1.3,
-			"pages": {"count": 9, "at": Vector2(0.60, 0.36), "clear_left": 0.32},
 			"lights": [{"at": Vector2(0.60, 0.34), "r": 0.30, "color": RED, "power": 0.40, "mode": "pulse"}],
 			"sfx": [{"id": &"book_pages", "db": -5.0, "line": 0}],
 		},
@@ -177,7 +176,7 @@ const TABLE := {
 			"from": Vector3(0.48, 0.56, 1.22), "to": Vector3(0.48, 0.46, 1.10),
 			"dust": 0.3,
 			"fog": {"power": 0.36, "color": RED_MIST, "top": 0.50},
-			"lights": [{"at": Vector2(0.488, 0.539), "r": 0.50, "color": RED, "power": 0.30, "mode": "pulse"}],
+			"lights": [{"at": Vector2(0.52, 0.28), "r": 0.50, "color": RED, "power": 0.30, "mode": "pulse"}],
 		},
 	],
 	"cs06_new_horizon_apart": [
@@ -194,7 +193,7 @@ const TABLE := {
 			"from": Vector3(0.48, 0.56, 1.22), "to": Vector3(0.48, 0.46, 1.10),
 			"dust": 0.3,
 			"fog": {"power": 0.36, "color": RED_MIST, "top": 0.50},
-			"lights": [{"at": Vector2(0.488, 0.539), "r": 0.50, "color": RED, "power": 0.30, "mode": "pulse"}],
+			"lights": [{"at": Vector2(0.52, 0.28), "r": 0.50, "color": RED, "power": 0.30, "mode": "pulse"}],
 		},
 	],
 	"fin02b_shard_pull": [

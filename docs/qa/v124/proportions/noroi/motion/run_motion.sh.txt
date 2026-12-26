@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Noroi N2 final2 — 7 baş (+%11,5) tam bekleme (16) + koşu (8) Godot 4.7.2 testi
+# İzole /tmp/trr_* dizininde çalışır; kaynak görselleri ve oyun dosyalarını değiştirmez.
+#
+# Kullanım:
+#   bash docs/qa/v124/proportions/noroi/motion/run_motion.sh.txt [N2_FINAL2_DIR] [OUT_DIR]
+set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="${1:-/tmp/claude-1000/-home-jagwey-Projects-THE-ROOM-REMEMBERS/4acee9f5-9b62-4a26-badd-18d2f20578ad/scratchpad/n2/final2}"
+OUT_DIR="${2:-$SCRIPT_DIR}"
+
+if [[ ! -f "$SRC_DIR/idle/00.png" || ! -f "$SRC_DIR/run/00.png" ]]; then
+  echo "HATA: N2 final2 kareleri bulunamadı: $SRC_DIR" >&2
+  exit 1
+fi
+
+TMP_PROJ="$(mktemp -d /tmp/trr_noroi_motion_XXXXXX)"
+trap 'rm -rf "$TMP_PROJ"' EXIT
+
+cat << 'EOF' > "$TMP_PROJ/project.godot"
+config_version=5
+[display]
+window/size/viewport_width=1240
+window/size/viewport_height=1168
+window/size/window_width_override=620
+window/size/window_height_override=584
+window/stretch/mode="viewport"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true
+EOF
+
+cp "$SCRIPT_DIR/test_motion.gd.txt" "$TMP_PROJ/test_motion.gd"
+mkdir -p "$OUT_DIR"
+
+cd "$TMP_PROJ"
+godot --audio-driver Dummy --script test_motion.gd -- "$SRC_DIR" "$OUT_DIR"

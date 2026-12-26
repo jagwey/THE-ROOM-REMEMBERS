@@ -84,19 +84,19 @@ func _run() -> void:
 
 	# Tiny positive epsilon
 	curse.curse = 0.00001
-	check(seal.get_interact_label() == "Laneti Mühürle (0%)", "Positive sub-half epsilon rounds to 0%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%0)", "Positive sub-half epsilon rounds to 0%", seal.get_interact_label())
 	curse.curse = 0.4999
-	check(seal.get_interact_label() == "Laneti Mühürle (0%)", "0.4999 rounds to 0%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%0)", "0.4999 rounds to 0%", seal.get_interact_label())
 	curse.curse = 0.5001
-	check(seal.get_interact_label() == "Laneti Mühürle (1%)", "0.5001 rounds to 1%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%1)", "0.5001 rounds to 1%", seal.get_interact_label())
 
 	# High bounds
 	curse.curse = 99.49
-	check(seal.get_interact_label() == "Laneti Mühürle (99%)", "99.49 rounds to 99%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%99)", "99.49 rounds to 99%", seal.get_interact_label())
 	curse.curse = 99.51
-	check(seal.get_interact_label() == "Laneti Mühürle (100%)", "99.51 rounds to 100%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%100)", "99.51 rounds to 100%", seal.get_interact_label())
 	curse.curse = 100.0
-	check(seal.get_interact_label() == "Laneti Mühürle (100%)", "100.0 rounds to 100%", seal.get_interact_label())
+	check(seal.get_interact_label() == "Laneti Mühürle (%100)", "100.0 rounds to 100%", seal.get_interact_label())
 
 	print("\n==================================================")
 	print("ADVERSARIAL SUITE 2: ZERO CURSE REPETITIVE COMMITS (FA2-015)")

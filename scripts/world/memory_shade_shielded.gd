@@ -109,8 +109,9 @@ func _physics_process(delta: float) -> void:
 					_turn_wait = 0.0
 				if sprite:
 					sprite.flip_h = _facing < 0.0
-					if sprite.sprite_frames and sprite.sprite_frames.has_animation("run") and sprite.animation != "run":
-						sprite.play("run")
+					var walk_anim := _locomotion_anim()
+					if walk_anim != &"" and sprite.animation != walk_anim:
+						sprite.play(walk_anim)
 				if shield_sprite and _shield_active:
 					shield_sprite.position.x = _facing * 12.0
 				velocity.x = _facing * SPEED
@@ -129,6 +130,29 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 200.0 * delta)
 
 	move_and_slide()
+	_match_stride()
+
+
+func _locomotion_anim() -> StringName:
+	if sprite == null or sprite.sprite_frames == null:
+		return &""
+	if sprite.sprite_frames.has_animation(&"walk"):
+		return &"walk"
+	if sprite.sprite_frames.has_animation(&"run"):
+		return &"run"
+	return &""
+
+
+## Yürüyüş/koşu karesi hızı gerçek yürüyüşe uyar; ayaklar yerde kaymaz.
+func _match_stride() -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var stride := 6.0625 if sprite.animation == &"walk" else (11.9375 if sprite.animation == &"run" else 0.0)
+	if stride <= 0.0:
+		sprite.speed_scale = 1.0
+		return
+	var fps := maxf(sprite.sprite_frames.get_animation_speed(sprite.animation), 1.0)
+	sprite.speed_scale = clampf(absf(velocity.x) / (stride * fps), 0.0, 2.0)
 
 
 ## Çukurun kenarında durur. Labirentteki boşluğa yürümez.

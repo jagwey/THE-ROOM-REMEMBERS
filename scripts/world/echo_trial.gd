@@ -121,6 +121,7 @@ func _ready() -> void:
 		UiTheme.call("apply_outlined", _label, 14)
 	else:
 		UiTheme.apply_label(_label, 14)
+	UiTheme.track_world(_label, UiTheme.HINT)
 	var um := CanvasItemMaterial.new()
 	um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_label.material = um

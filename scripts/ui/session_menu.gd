@@ -105,6 +105,9 @@ func _build_book_menu() -> void:
 	_menu_help = _settings_list(right, _help_scroll)
 	_ink_label(_menu_help, "Nasıl oynanır?", UiTheme.SPEAKER)
 	_ink_label(_menu_help, how_to_play_text(), UiTheme.HINT)
+	## Sütun boyu, sarma genişliği ya da yazı boyutu değişince görünen alan yeniden tam satıra oturur.
+	right.resized.connect(_fit_help_lines)
+	_menu_help.resized.connect(_fit_help_lines)
 
 
 ## Tek ayar ağacı: başlık modalı veya duraklatma kitabı aynı kontrolleri taşır.
@@ -192,6 +195,7 @@ func _book_button(parent: Control, title: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = title
 	GothicModalPanel.style_button(b, UiTheme.HINT)
+	UiTheme.track(b, UiTheme.HINT, UiTheme.BODY) ## sayfa sütunu 18 pikseli taşımıyor
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(action)
 	parent.add_child(b)
@@ -203,6 +207,8 @@ func _ink_label(parent: Control, content: String, font_size: int) -> Label:
 	label.text = content
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_label(label, font_size, font_size >= UiTheme.BODY)
+	## Başlıklar zaten büyük ve tek satıra ancak sığıyor; büyük yazı yalnız gövdeyi büyütür.
+	UiTheme.track(label, font_size, font_size if font_size >= UiTheme.BODY else 0)
 	label.add_theme_color_override("font_color", Palette.DARK_RED)
 	parent.add_child(label)
 	return label
@@ -223,10 +229,27 @@ func _settings_list(parent: Control, scroll: TouchSettingsScroll) -> VBoxContain
 	return list
 
 
+## "Nasıl oynanır?" alanını tam satırda bitirir; altta yarım satır görünmez.
+func _fit_help_lines() -> void:
+	## Sütunun kendi boyu içeriğiyle büyüyebilir; gerçek pay çapalardan ölçülür.
+	var column := _help_scroll.get_parent() as Control
+	var avail := column.get_parent_area_size().y * (column.anchor_bottom - column.anchor_top)
+	var title := _menu_help.get_child(0) as Label
+	var text := _menu_help.get_child(1) as Label
+	var gap := float(text.get_theme_constant("line_spacing"))
+	var top := title.get_combined_minimum_size().y + float(_menu_help.get_theme_constant("separation"))
+	var line := (text.get_combined_minimum_size().y + gap) / maxf(1.0, float(text.get_line_count()))
+	var fit := avail
+	if line > 0.0 and _menu_help.get_combined_minimum_size().y > avail:
+		fit = floorf(top + maxf(1.0, floorf((avail - top + gap) / line)) * line - gap)
+	_help_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_help_scroll.custom_minimum_size.y = fit
+
+
 ## Başlık ayarlarında gösterilen ayrıntılı kontrol özeti.
 func how_to_play_text() -> String:
 	var mi := MobileInputManager
-	var text := "A/D ile yürü, %s ile zıpla. %s etkileşim (yankı sunağı dahil), %s saldırı, %s atılma, %s ruh gücü. %s kitabı, Esc menüyü açar." % [
+	var text := "A/D ile yürü, %s ile zıpla. %s etkileşim (yankı sunağı dahil), %s saldırı, %s atılma, %s Ruh Kesimi. %s kitabı, Esc menüyü açar." % [
 		mi.control_name(&"jump"), mi.control_name(&"interact"), mi.control_name(&"attack"),
 		mi.control_name(&"dash"), mi.control_name(&"skill"), mi.control_name(&"journal")]
 	if mi.is_touch_ui():
@@ -328,6 +351,7 @@ func _build_touch_picker() -> void:
 	_picker_jump = Button.new()
 	_picker_jump.toggle_mode = true
 	GothicModalPanel.style_button(_picker_jump, UiTheme.BODY)
+	UiTheme.track(_picker_jump, UiTheme.BODY)
 	_picker_jump.toggled.connect(func(_on: bool) -> void: _refresh_picker_jump_text())
 	_touch_picker.body.add_child(_picker_jump)
 	_refresh_picker_jump_text()
@@ -559,6 +583,7 @@ func _add_stepper(parent: Control, on_step: Callable) -> Label:
 	parent.add_child(row)
 	var minus := _book_button(row, "-", on_step.bind(-1))
 	var label := _ink_label(row, "", 13)
+	UiTheme.track(label, 13, UiTheme.BODY)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -625,6 +650,7 @@ func button_scale_text() -> String:
 
 
 func _apply_font_setting() -> void:
+	UiTheme.rescale(get_tree().root)
 	if _journal:
 		_journal.apply_text_size_setting()
 	for hud in get_tree().get_nodes_in_group("hud"):

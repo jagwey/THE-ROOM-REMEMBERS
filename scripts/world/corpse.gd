@@ -1,6 +1,6 @@
 extends AnimatableBody2D
 ## Fiziksel ceset — Echo + taşıma/ağırlık bulmacası (mobil: Etkileş).
-## Yankıdan sonra Etkileş bedeni sırtlar; tekrar Etkileş yere bırakır (boşluklardan atlayarak taşınır).
+## Yankıdan sonra Etkileş bedeni kucaklar; tekrar Etkileş yere bırakır (boşluklardan atlayarak taşınır).
 
 @export var corpse_id: String = ""
 @export var echo_id: StringName = &""
@@ -19,7 +19,20 @@ var _pushing: bool = false
 var _carrier: Node2D = null
 ## Taşıyan son kez sağlam zemindeyken bedenin bırakılacağı yer (ölüm/oda değişiminde buraya düşer).
 var _last_safe: Vector2 = Vector2.ZERO
-const CARRY_OFFSET := Vector2(6, -28)
+const CARRY_OFFSET := Vector2(10, -24)
+## Atılırken beden pelerinin içine gömülmesin: biraz daha önde ve alçakta.
+const CARRY_DASH_OFFSET := Vector2(14, -14)
+## Taşınan beden fildişi pelerinden ayrışsın diye hafif soğuk/koyu ton; bırakınca WHITE.
+const CARRY_TINT := Color(0.86, 0.84, 0.90, 1.0)
+## body_echo dokusunun zemine oturan ofseti; taşırken koşu adımıyla ±1 px salınır (yalnız görsel).
+const SPRITE_OFFSET := Vector2(0, -15)
+## carry_run kolları gövdeyle birlikte hücrede geriye alındı (kol merkezi x: carry_idle 48.6 → carry_run 42.6);
+## beden aynı kavramada kalsın diye çizimi yüz yönünün tersine 6 px kayar. Çarpışma ve bırakma noktası aynıdır.
+const CARRY_RUN_GRIP_X := -6.0
+const BODY_ECHO_PATH := "res://assets/props/body_echo.png"
+const BODY_CARRIED_PATH := "res://assets/props/body_carried.png"
+static var _body_echo_tex: Texture2D = null
+static var _body_carried_tex: Texture2D = null
 var is_anchored: bool = false
 var _stepped: bool = false
 var _land_fx_ms: int = -4000
@@ -65,10 +78,10 @@ func setup_from_data(data: Dictionary) -> void:
 	var seen: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 	_echo_done = seen.has(String(echo_id))
 	if sprite:
-		sprite.texture = load("res://assets/props/body_echo.png")
+		_apply_body_texture(false)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		## Ayak hizası: body_echo dokusu zemine oturur (−20 havada asılı duruyordu).
-		sprite.offset = Vector2(0, -15)
+		sprite.offset = SPRITE_OFFSET
 		## Noroi hangi yöne bakarken düştüyse beden de o yöne yatar.
 		sprite.flip_h = float(data.get("facing", 1.0)) < 0.0
 		sprite.visible = not _is_bridge_plank_held()
@@ -89,22 +102,25 @@ func setup_from_data(data: Dictionary) -> void:
 func _hold_until_collapse_ends() -> void:
 	if sprite == null:
 		return
-	var dm := get_node_or_null("/root/DeathManager")
-	if dm == null or int(dm.get("phase")) != int(dm.Phase.DYING):
+	if DeathManager == null or int(DeathManager.phase) != int(DeathManager.Phase.DYING):
 		return
 	if int(_data.get("life_index", -1)) != int(GameState.player_progress_knowledge.get("deaths", -2)):
 		return
 	sprite.visible = false
-	if not dm.phase_changed.is_connected(_on_collapse_phase_changed):
-		dm.phase_changed.connect(_on_collapse_phase_changed)
+	if not DeathManager.phase_changed.is_connected(_on_collapse_phase_changed):
+		DeathManager.phase_changed.connect(_on_collapse_phase_changed)
 
 
 func _on_collapse_phase_changed(p: int) -> void:
-	var dm := get_node_or_null("/root/DeathManager")
-	if dm == null or p == int(dm.Phase.DYING):
+	## Oda değişince ceset ağaçtan çıkmış olabilir; sinyal yine de gelirse yalnız bağı kopar.
+	if not is_inside_tree():
+		if DeathManager.phase_changed.is_connected(_on_collapse_phase_changed):
+			DeathManager.phase_changed.disconnect(_on_collapse_phase_changed)
 		return
-	if dm.phase_changed.is_connected(_on_collapse_phase_changed):
-		dm.phase_changed.disconnect(_on_collapse_phase_changed)
+	if p == int(DeathManager.Phase.DYING):
+		return
+	if DeathManager.phase_changed.is_connected(_on_collapse_phase_changed):
+		DeathManager.phase_changed.disconnect(_on_collapse_phase_changed)
 	if sprite:
 		sprite.visible = not _is_bridge_plank_held()
 
@@ -142,13 +158,13 @@ func on_interact(by: Node) -> void:
 		var seen_now: Array = GameState.player_progress_knowledge.get("echoes_seen", [])
 		if not seen_now.has(String(echo_id)):
 			seen_now.append(String(echo_id))
-		DialogueManager.say("Noroi", "Kendi ağırlığım… yine de sırtlayabilirim.")
+		DialogueManager.say("Noroi", "Kendi ağırlığım… yine de taşıyabilirim.")
 		return
 	# Taşınıyorsa: bırak.
 	if is_carried():
 		drop()
 		return
-	# Oyuncu: sırtla (atlayarak boşluklardan geçirilebilir).
+	# Oyuncu: kucakla (atlayarak boşluklardan geçirilebilir).
 	if by and by.has_method("set_carrying"):
 		pick_up(by as Node2D)
 		return
@@ -181,7 +197,9 @@ func pick_up(by: Node2D) -> void:
 	_fall_v = 0.0
 	collision_layer = 0
 	z_index = 3
+	_apply_body_texture(true)
 	by.set_carrying(self)
+	sync_carried_pose()
 	_recompute_plates()
 	_spawn_dust(1.0)
 	var am := get_node_or_null("/root/AudioManager")
@@ -189,7 +207,7 @@ func pick_up(by: Node2D) -> void:
 		am.play_sfx(&"corpse_drag")
 	if not bool(GameState.player_progress_knowledge.get("carry_hint_seen", false)):
 		GameState.player_progress_knowledge["carry_hint_seen"] = true
-		DialogueManager.whisper("Noroi", "Bedeni sırtladım. Zıplayabilirim; Etkileş ile bırakırım.")
+		DialogueManager.whisper("Noroi", "Bedeni kucakladım. Zıplayabilirim; Etkileş ile bırakırım.")
 
 
 ## Taşıyanın önündeki zemine bırakır; boşluk varsa ayak altına, o da yoksa son sağlam noktaya.
@@ -243,7 +261,10 @@ func _release(at: Vector2) -> void:
 	if by and is_instance_valid(by) and by.has_method("get_facing"):
 		_data["facing"] = float(by.get_facing())
 	if sprite:
+		_apply_body_texture(false)
 		sprite.flip_h = float(_data.get("facing", 1.0)) < 0.0
+		sprite.offset = SPRITE_OFFSET
+		sprite.self_modulate = Color.WHITE
 	collision_layer = 1
 	z_index = 0
 	if by and is_instance_valid(by) and by.has_method("set_carrying"):
@@ -279,17 +300,58 @@ func _physics_process(delta: float) -> void:
 		_carrier = null
 		_release(_last_safe)
 		return
+	## Yedek: oyuncu kendi move_and_slide'ından sonra zaten eşitler; başka taşıyıcı için burası yeter.
+	sync_carried_pose()
+
+
+## Taşınan bedeni taşıyana kilitler (konum, yön, salınım, ton). Oyuncu bunu kendi hareketinden SONRA
+## çağırır; beden bir fizik karesi geriden gelmez. Aynı karede tekrar çağrılması zararsızdır.
+func sync_carried_pose() -> void:
+	if not is_carried():
+		return
 	var facing := 1.0
 	if _carrier.has_method("get_facing"):
 		facing = float(_carrier.get_facing())
-	global_position = _carrier.global_position + Vector2(CARRY_OFFSET.x * facing, CARRY_OFFSET.y)
+	var dashing: bool = _carrier.has_method("is_dashing") and bool(_carrier.is_dashing())
+	var off := CARRY_DASH_OFFSET if dashing else CARRY_OFFSET
+	global_position = _carrier.global_position + Vector2(off.x * facing, off.y)
 	if sprite:
+		_apply_body_texture(true)
+		sprite.self_modulate = CARRY_TINT
 		sprite.flip_h = facing < 0.0
+		sprite.offset = SPRITE_OFFSET + Vector2(_carry_grip_x(facing), _carry_bob())
 	if _carrier is CharacterBody2D and (_carrier as CharacterBody2D).is_on_floor():
 		var fy = _floor_y_at(_carrier.global_position.x, _carrier.global_position.y)
 		if fy != null:
 			_last_safe = Vector2(_carrier.global_position.x, float(fy))
 			_store_position(_last_safe)
+
+
+## Taşınan bedenin yatay çizim kayması: carry_run kavraması + taşıyanın dönüş yumuşatması (sprite.offset.x).
+func _carry_grip_x(facing: float) -> float:
+	if not is_instance_valid(_carrier) or not "sprite" in _carrier:
+		return 0.0
+	var body := _carrier.get("sprite") as AnimatedSprite2D
+	if body == null or body.animation != &"carry_run":
+		return 0.0
+	return CARRY_RUN_GRIP_X * facing + body.offset.x
+
+
+## Taşıyanın carry_run headY eğrisine (Noroi V3: f0/f4 dip=17/16, f2/f6 tepe=13) 1-kare ağırlık gecikmeli görsel salınım:
+## (f1, f5) +1 px, (f3, f7) −1 px; _release() içinde SPRITE_OFFSET (0, -15) değerine sıfırlanır.
+## Konum, çarpışma ve bırakma noktası etkilenmez; sprite'ı olmayan taşıyıcıda 0.
+func _carry_bob() -> float:
+	if not is_instance_valid(_carrier) or not "sprite" in _carrier:
+		return 0.0
+	var body := _carrier.get("sprite") as AnimatedSprite2D
+	if body == null or body.animation != &"carry_run":
+		return 0.0
+	match body.frame:
+		1, 5:
+			return 1.0
+		3, 7:
+			return -1.0
+	return 0.0
 
 
 ## --- Yer çekimi + hareketli zemin ---
@@ -460,12 +522,34 @@ func _on_room_changed(_from: StringName, _to: StringName) -> void:
 	if _carrier != null:
 		var by := _carrier
 		_carrier = null
+		if sprite:
+			_apply_body_texture(false)
+			sprite.offset = SPRITE_OFFSET
+			sprite.self_modulate = Color.WHITE
 		_store_position(_last_safe)
 		if is_instance_valid(by) and by.has_method("set_carrying"):
 			by.set_carrying(null)
 
 
+func _apply_body_texture(carried: bool) -> void:
+	if sprite == null:
+		return
+	var tex: Texture2D = null
+	if carried and ResourceLoader.exists(BODY_CARRIED_PATH):
+		if _body_carried_tex == null:
+			_body_carried_tex = load(BODY_CARRIED_PATH) as Texture2D
+		tex = _body_carried_tex
+	if tex == null:
+		if _body_echo_tex == null and ResourceLoader.exists(BODY_ECHO_PATH):
+			_body_echo_tex = load(BODY_ECHO_PATH) as Texture2D
+		tex = _body_echo_tex
+	if tex != null and sprite.texture != tex:
+		sprite.texture = tex
+
+
 func _exit_tree() -> void:
+	if DeathManager != null and DeathManager.phase_changed.is_connected(_on_collapse_phase_changed):
+		DeathManager.phase_changed.disconnect(_on_collapse_phase_changed)
 	if _carrier != null and is_instance_valid(_carrier) and _carrier.has_method("set_carrying"):
 		if _carrier.get("_carried") == self:
 			_carrier.set_carrying(null)

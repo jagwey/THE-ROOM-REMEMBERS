@@ -145,7 +145,7 @@ func _build_glass() -> void:
 			face.modulate.a = 0.22
 	_label = Label.new()
 	_label.position = anchor + Vector2(-48, -86)
-	_label.add_theme_font_size_override("font_size", UiTheme.HINT)
+	UiTheme.track(_label, UiTheme.HINT)
 	_label.add_theme_color_override("font_color", Color("d9e6ff"))
 	_label.add_theme_color_override("font_outline_color", Palette.VOID)
 	_label.add_theme_constant_override("outline_size", 3)
@@ -169,7 +169,8 @@ func _refresh_count() -> void:
 	var wm: Dictionary = GameState.world_memory_state
 	if wm.has("corpses"):
 		n = (wm["corpses"] as Array).size()
-	_label.text = "Beden: %d" % n
+	_label.text = "%d beden" % n
+	_label.visible = n > 0
 
 
 # --- greenhouse_trail ------------------------------------------------------

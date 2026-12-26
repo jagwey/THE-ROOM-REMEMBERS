@@ -1,5 +1,9 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=24 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/props/gate_leaf_closed.png" id="art_gate_leaf_closed"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_base.png" id="art_gate_wall_base"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_cap.png" id="art_gate_wall_cap"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_shaft.png" id="art_gate_wall_shaft"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/mid.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/experiment/front.png" id="3"]
@@ -32,7 +36,7 @@ size = Vector2(40, 48)
 size = Vector2(40, 16)
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
-size = Vector2(32, 88)
+size = Vector2(32, 312)
 
 [node name="ExperimentCells" type="Node2D"]
 script = ExtResource("4")
@@ -101,7 +105,7 @@ centered = false
 
 [node name="Tank" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(480, 227)
+position = Vector2(246, 227)
 texture = ExtResource("7")
 centered = true
 
@@ -162,6 +166,30 @@ solve_on_death = PackedStringArray("experiment_cell_a")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellThorn"]
 shape = SubResource("PlateShape")
 
+[node name="CellGateWall" type="Node2D" parent="Interactive"]
+position = Vector2(448, 0)
+
+[node name="Shaft" type="Sprite2D" parent="Interactive/CellGateWall"]
+texture_filter = 1
+position = Vector2(8, 28)
+texture = ExtResource("art_gate_wall_shaft")
+centered = false
+texture_repeat = 2
+region_enabled = true
+region_rect = Rect2(0, 0, 48, 142)
+
+[node name="Cap" type="Sprite2D" parent="Interactive/CellGateWall"]
+texture_filter = 1
+position = Vector2(0, 0)
+texture = ExtResource("art_gate_wall_cap")
+centered = false
+
+[node name="Base" type="Sprite2D" parent="Interactive/CellGateWall"]
+texture_filter = 1
+position = Vector2(0, 168)
+texture = ExtResource("art_gate_wall_base")
+centered = false
+
 [node name="CellGate" type="StaticBody2D" parent="Interactive"]
 position = Vector2(480, 268)
 collision_layer = 1
@@ -175,14 +203,14 @@ ignore_world_flag = true
 latch_on_live = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/CellGate"]
+position = Vector2(0, -112)
 shape = SubResource("GateShape")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/CellGate"]
-texture_filter = 0
+texture_filter = 1
 position = Vector2(0, -28)
-texture = ExtResource("gate_art")
+texture = ExtResource("art_gate_leaf_closed")
 centered = true
-modulate = Color(0.48, 0.42, 0.46, 1)
 
 [node name="Subject14Record" type="Area2D" parent="Interactive"]
 position = Vector2(680, 287)

@@ -285,6 +285,8 @@ func _run_door_travel(door: Node, player: Node2D, fade: CanvasLayer, rect: Color
 	var deaths_before := int(GameState.player_progress_knowledge.get("deaths", 0))
 	if _travel_tween != null:
 		if is_instance_valid(fade) and fade != _travel_fade:
+			if fade.get_parent() != null:
+				fade.get_parent().remove_child(fade)
 			fade.queue_free()
 		return
 	## room_transition._travel kapıyı devretmeden önce legacy kilidini kendisi açar.
@@ -426,6 +428,8 @@ func _finish_travel(reset: bool = false) -> void:
 		_travel_tween.kill()
 	_travel_tween = null
 	if is_instance_valid(_travel_fade):
+		if _travel_fade.get_parent() != null:
+			_travel_fade.get_parent().remove_child(_travel_fade)
 		_travel_fade.queue_free()
 	_travel_fade = null
 	if is_instance_valid(_travel_door) and _travel_door.has_method("finish_travel_flags"):

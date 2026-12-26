@@ -336,7 +336,7 @@ func _run() -> void:
 
 		# 1. Verify get_interact_label formatting
 		var expected_pct := int(round(float(val)))
-		var expected_label := "Laneti Mühürle (%d%%)" % expected_pct
+		var expected_label := "Laneti Mühürle (%%%d)" % expected_pct
 		var actual_label: String = a_seal.get_interact_label()
 		check(actual_label == expected_label, "CHALLENGE_3", "Label for edge value %s is '%s'" % [val, expected_label], actual_label)
 
@@ -363,7 +363,7 @@ func _run() -> void:
 		if banners.size() > 0:
 			var labels := banners[0].find_children("*", "Label", true, false)
 			if labels.size() > 1:
-				var expected_sub := "Lanet etkisi temizlendi (%d%%) ve mühre kazındı." % expected_pct
+				var expected_sub := "Lanet etkisi temizlendi (%%%d) ve mühre kazındı." % expected_pct
 				check((labels[1] as Label).text == expected_sub, "CHALLENGE_3", "Banner subtitle matches expected percentage %d%% for %s" % [expected_pct, val], (labels[1] as Label).text)
 		_clean_banners()
 		dm.clear()

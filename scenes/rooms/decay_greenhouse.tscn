@@ -33,6 +33,50 @@ texture_filter = 1
 texture = ExtResource("gatehouse")
 centered = false
 
+[node name="EdgeWallWest" type="Sprite2D" parent="RoomArchitecture"]
+texture_filter = 1
+position = Vector2(180, 106)
+texture = ExtResource("gatehouse")
+centered = false
+region_enabled = true
+region_rect = Rect2(174, 106, 5, 145)
+
+[node name="EdgeSlabEast" type="Sprite2D" parent="RoomArchitecture"]
+texture_filter = 1
+position = Vector2(951, 80)
+texture = ExtResource("gatehouse")
+centered = false
+flip_h = true
+region_enabled = true
+region_rect = Rect2(923, 80, 6, 8)
+
+[node name="EdgeCapitalEast" type="Sprite2D" parent="RoomArchitecture"]
+modulate = Color(0.86, 0.84, 0.88, 1)
+texture_filter = 1
+position = Vector2(951, 88)
+texture = ExtResource("gatehouse")
+centered = false
+region_enabled = true
+region_rect = Rect2(204, 88, 6, 18)
+
+[node name="EdgeBaseEast" type="Sprite2D" parent="RoomArchitecture"]
+texture_filter = 1
+position = Vector2(951, 250)
+texture = ExtResource("gatehouse")
+centered = false
+flip_h = true
+region_enabled = true
+region_rect = Rect2(1116, 250, 5, 38)
+
+[node name="EdgeBaseGate" type="Sprite2D" parent="RoomArchitecture"]
+texture_filter = 1
+position = Vector2(1147, 250)
+texture = ExtResource("gatehouse")
+centered = false
+flip_h = true
+region_enabled = true
+region_rect = Rect2(1116, 250, 5, 38)
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="keeper_observe" type="Marker2D" parent="Spawns"]
@@ -47,7 +91,7 @@ script = ExtResource("pots")
 position = Vector2(260, 288)
 script = ExtResource("lore")
 lore_id = &"greenhouse_shared"
-texture_path = "res://assets/props/seal.png"
+texture_path = "res://assets/props/seal_stele_1923.png"
 sprite_scale = 1.0
 dialogue_room = &"decay_greenhouse"
 dialogue_set = &"shared_seal"

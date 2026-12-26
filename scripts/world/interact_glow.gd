@@ -10,6 +10,7 @@ const NODE_NAME := "InteractGlow"
 const LABEL_NAME := "InteractNameLabel"
 const HINT_LABEL_GAP := 4.0
 const BOTTOM_HUD_MARGIN := 56.0
+const TOUCH_AVOID_PAD := 6.0
 const OPTIONAL_SCALE_MULT := 0.42
 const OPTIONAL_MAX_ALPHA := 0.35
 const COLORS := {
@@ -47,7 +48,7 @@ const LABEL_BY_SCRIPT := {
 	"echo_point.gd": "Ses İzi", "echo_interactable.gd": "Ses İzi", "awakening_seal_echo_recall.gd": "Ses İzi",
 	"echo_altar.gd": "Yankı Sunağı", "echo_switch.gd": "Yankı Kolu", "code_seal_base.gd": "Mühür",
 	"blood_thorn.gd": "Kan Dikeni", "core_crystal.gd": "Çekirdek Kristali",
-	"reset_lever.gd": "Taşı Sıfırla",
+	"reset_lever.gd": "Taşı yerine çek",
 	"vine_puzzle_lever.gd": "Kol", "vine_interact.gd": "Sarmaşık",
 	"story_beat.gd": "Anı", "keeper_controller.gd": "Shilda", "cracked_mirror.gd": "Çatlak Ayna",
 	"shilda_garden_trust.gd": "Shilda", "evidence_card.gd": "Kayıt", "ability_pickup.gd": "Sunak",
@@ -176,6 +177,17 @@ static func is_mandatory_puzzle(n: Node) -> bool:
 	return f in ["ordered_relic.gd", "lore_point.gd"] # Yukarıda isteğe bağlı olanlar elendi.
 
 
+## Shilda hücum/müdahale (COMBAT/INTERVENE) sırasında bastırılacak savaş-dışı kayıt/not hedefleri.
+static func is_combat_suppressed_target(n: Node) -> bool:
+	if n == null:
+		return false
+	## Bulmacayı ilerleten kayıt savaşta da açılır; elenirse oda kilitlenebilir.
+	var solve: Variant = n.get("solve_puzzle")
+	if solve is StringName and solve != &"":
+		return false
+	return is_optional_lore(n) or _script_file(n) in ["lore_point.gd", "nook_record.gd", "evidence_card.gd", "story_beat.gd"]
+
+
 ## Kısa isim etiketi ("Eski Günlük", "Kırmızı Çiçek", "Anı İzi", "Mühürlü Kapı"...).
 static func label_for(n: Node) -> String:
 	if n == null:
@@ -216,7 +228,7 @@ static func _friendly_label(node_name: String) -> String:
 	if "stone" in n:
 		return "Ağırlığı it"
 	if "reset" in n:
-		return "Taşı Sıfırla"
+		return "Taşı yerine çek"
 	if "lever" in n:
 		return "Kolu çek"
 	if "plate" in n:
@@ -319,6 +331,7 @@ func _ready() -> void:
 		_label.clip_text = true
 		_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UiTheme.apply_outlined(_label, UiTheme.HINT, false, Palette.IVORY)
+		UiTheme.track(_label, UiTheme.HINT)
 		_label_style = StyleBoxFlat.new()
 		_label_style.bg_color = LABEL_SCRIM_BG
 		_label_style.border_width_left = 1
@@ -406,7 +419,10 @@ func _process(delta: float) -> void:
 		if pid is StringName and pid != &"" and PuzzleManager.is_solved(pid):
 			spent = true
 	var dlg_open := DialogueManager.is_open
-	if dlg_open:
+	var keeper := get_tree().get_first_node_in_group("keeper")
+	var keeper_combat := keeper != null and "mode" in keeper and int(keeper.mode) in [keeper.Mode.COMBAT, keeper.Mode.INTERVENE]
+	var suppress_combat_lore := keeper_combat and (_optional_lore or _script_file(p) in ["lore_point.gd", "nook_record.gd", "evidence_card.gd", "story_beat.gd"])
+	if dlg_open or suppress_combat_lore:
 		_is_target = false
 		_in_range = false
 		_boost = 0.0
@@ -480,7 +496,8 @@ func _fit_name_label() -> void:
 	var font: Font = _label.get_theme_font("font")
 	if font == null:
 		font = ThemeDB.fallback_font
-	var tw := ceilf(font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.HINT).x) + 18.0
+	var fsize := _label.get_theme_font_size("font_size")
+	var tw := ceilf(font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x) + 18.0
 	var parent := get_parent() as Node2D
 	var view := _camera_view().intersection(RoomManager.get_active_room_bounds())
 	if not view.has_area():
@@ -489,7 +506,8 @@ func _fit_name_label() -> void:
 	var area := view.grow(-6.0)
 	area.end.y = view.end.y - BOTTOM_HUD_MARGIN
 	var w := minf(clampf(tw, 40.0, 268.0), area.size.x)
-	_label.size = Vector2(w, 22.0)
+	var h := maxf(22.0, ceilf(font.get_height(fsize)) + 8.0)
+	_label.size = Vector2(w, h)
 	var size_world := _label.get_global_rect().size
 	var desired := parent.to_global(Vector2(_label_local.x - w * 0.5, _label_local.y))
 	if is_instance_valid(_hint_label) and _hint_label.is_visible_in_tree():
@@ -502,7 +520,8 @@ func _fit_name_label() -> void:
 		var upper := Rect2(player.global_position + Vector2(-24, -92), Vector2(48, 80)).grow(4.0)
 		if Rect2(desired, size_world).intersects(upper):
 			var above := upper.position.y - size_world.y
-			if above >= area.position.y:
+			## Üstünde yansıma gibi örtülmemesi gereken bir şey olan nesnede etiket yana kayar.
+			if above >= area.position.y and not parent.has_meta(&"label_beside"):
 				desired.y = above
 			else:
 				var left := upper.position.x - size_world.x
@@ -514,7 +533,59 @@ func _fit_name_label() -> void:
 					desired.x = right
 				else:
 					desired.y = minf(upper.end.y, limit.y)
+	desired = _avoid_touch_buttons(desired, size_world, area, view)
 	_label.global_position = desired
+
+
+func _avoid_touch_buttons(desired: Vector2, size_world: Vector2, area: Rect2, view: Rect2) -> Vector2:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud == null or not hud.has_method("get_touch_button_screen_rects"):
+		return desired
+	var rects: Array = hud.get_touch_button_screen_rects()
+	if rects.is_empty():
+		return desired
+	var vp := get_viewport()
+	if vp == null:
+		return desired
+	var inv := vp.get_canvas_transform().affine_inverse()
+	var world_rects: Array[Rect2] = []
+	for r in rects:
+		world_rects.append(inv * (r as Rect2).grow(TOUCH_AVOID_PAD))
+	var limit := (area.end - size_world).max(area.position)
+	var pos := desired
+	for _i in 4:
+		var lr := Rect2(pos, size_world)
+		var hit_top := INF
+		for wr in world_rects:
+			if lr.intersects(wr):
+				hit_top = minf(hit_top, wr.position.y)
+		if hit_top == INF:
+			return pos.clamp(area.position, limit)
+		var next_y := hit_top - size_world.y
+		if next_y < area.position.y:
+			break
+		pos.y = next_y
+	pos = desired
+	var push_right := pos.x + size_world.x * 0.5 < view.get_center().x
+	for _i in 4:
+		var lr2 := Rect2(pos, size_world)
+		if push_right:
+			var hit_right := -INF
+			for wr in world_rects:
+				if lr2.intersects(wr):
+					hit_right = maxf(hit_right, wr.end.x)
+			if hit_right == -INF:
+				break
+			pos.x = hit_right
+		else:
+			var hit_left := INF
+			for wr in world_rects:
+				if lr2.intersects(wr):
+					hit_left = minf(hit_left, wr.position.x)
+			if hit_left == INF:
+				break
+			pos.x = hit_left - size_world.x
+	return pos.clamp(area.position, limit)
 
 
 func _camera_view() -> Rect2:

@@ -5,13 +5,14 @@ extends CanvasLayer
 ## Bayrak yazmayan sahne: `await CinematicOverlay.play_clip(get_tree(), "fin02b_shard_pull")`
 ##
 ## Hiçbir şey kendiliğinden ilerlemez: ilk dokunuş yazıyı tamamlar, sonraki dokunuş geçer.
-## Akış: BREATH (konuşma sonrası nefes payı) -> BLACKOUT (kararma) -> PLAYING. Girdi kilidi en baştan tutulur.
+## Akış: BREATH (konuşma sonrası nefes payı) -> BLACKOUT (kararma) -> PLAYING.
+## Siyahta devreden sahnelerde ek adım: LINGER (son sözden sonra resim yazısız kalır). Girdi kilidi en baştan tutulur.
 
 signal finished
 ## Perde açılmaya başladı, ilk resim görünüyor.
 signal scene_shown
 
-enum Phase { BREATH, BLACKOUT, PLAYING }
+enum Phase { BREATH, BLACKOUT, PLAYING, LINGER }
 
 const Shots := preload("res://scripts/ui/cinematic_shots.gd")
 const ShotView := preload("res://scripts/ui/cinematic_shot_view.gd")
@@ -24,16 +25,17 @@ const GATE_SOURCE := &"cinematic_overlay"  ## Önek; her örnek kendi `cinematic
 const DIALOGUE_BREATH_SEC := 1.2
 
 const COLOR_LETTERBOX := Color("#09060a")
-const COLOR_SUBTITLE := Color("#EAE2E4")
+const COLOR_SUBTITLE := Color("#EFE7E9")
 const COLOR_OUTLINE := Color("#09060a")
+const COLOR_TEXT_OUTLINE := Color(0.035, 0.024, 0.039, 0.84)
 const COLOR_MARKER := Color("#D95B6E")
 ## Alt gölge resmi karartmasın: %70'ten yukarı çıkmaz, en altta bile yarı saydamdır.
 const VEIL_TOP := 0.70
 const VEIL_ALPHA := 0.64
-## Yazının kendi koyu konturu ve yumuşak gölgesi; siyah bant yerine bunlar okutur.
-const TEXT_OUTLINE := 5
-const TEXT_HALO := 14
-const TEXT_HALO_ALPHA := 0.55
+## Doğal sinema altyazısı: pikselli kalın kenar yerine zarif koyu kontur + yumuşak drop-shadow.
+const TEXT_OUTLINE := 4
+const TEXT_HALO := 10
+const TEXT_HALO_ALPHA := 0.54
 const COLOR_BTN_BG := Color(0.086, 0.063, 0.106, 0.80)
 const COLOR_BTN_BG_HOVER := Color(0.165, 0.098, 0.145, 0.92)
 const COLOR_BTN_BORDER := Color(0.620, 0.498, 0.471, 0.55)
@@ -44,6 +46,8 @@ const FADE_IN_SEC := 0.50
 const CROSSFADE_SEC := 0.70
 const FADE_OUT_SEC := 0.22
 const SKIP_FADE_OUT_SEC := 0.12
+## Siyahta devreden sahnede son sözden sonra resmin yazısız kaldığı süre; bekleme boş siyahta geçmez.
+const LINGER_SEC := 1.0
 ## Sahne kapandıktan sonra odanın siyahtan açılma süresi; girdi kilidi açılış bitince bırakılır.
 const REVEAL_SEC := 0.45
 ## Oda göründükten sonra çağırana dönmeden önceki boşluk: sıradaki konuşma hemen üstüne binmesin.
@@ -62,13 +66,15 @@ const HEADLESS_SETTLE_SEC := 0.01
 const MAX_STEP_SEC := 0.1
 const MAX_STACKED_VIEWS := 3
 
-const FONT_REG_PATH := "res://assets/fonts/PixeloidSans.ttf"
-const SUBTITLE_BASE_SIZE := 16
+const FONT_REG_PATH := "res://assets/fonts/Spectral-Medium.ttf"
+const FONT_BOLD_PATH := "res://assets/fonts/Spectral-SemiBold.ttf"
+const FONT_FALLBACK_PATH := "res://assets/fonts/PixeloidSans.ttf"
+const SUBTITLE_BASE_SIZE := 17
 const SPEAKER_BASE_SIZE := 15
 const SKIP_BTN_BASE_SIZE := 14
 const TEXT_MAX_WIDTH := 580.0
 const TEXT_SIDE_PAD := 24.0
-const HINT_SIZE := 14
+const HINT_SIZE := 13
 
 ## Bitince arkasından başka bir tam ekran sahne gelenler: oda hiç görünmez, çağıran siyahta devralır.
 const HANDOVER_AT_BLACK: Array[String] = ["cs06_new_horizon", "cs06_new_horizon_apart"]
@@ -94,6 +100,7 @@ var _line_complete: bool = false
 var _phase: Phase = Phase.BLACKOUT
 var _phase_time: float = 0.0
 var _breath_left: float = 0.0
+var _linger_left: float = 0.0
 var _elapsed: float = 0.0  ## Resim göründüğünden beri geçen süre.
 var _scene_shown_ms: int = -1
 var _typed: float = 0.0
@@ -554,6 +561,12 @@ func _process(delta: float) -> void:
 			_step_text(step)
 			if _skip_armed_left > 0.0:
 				_arm_skip(_skip_armed_left - step)
+		Phase.LINGER:
+			_step_crossfade(step)
+			_step_sfx(step)
+			_linger_left -= step
+			if _linger_left <= 0.0:
+				_finish(false)
 
 
 func _open_stage() -> void:
@@ -667,7 +680,22 @@ func _advance() -> void:
 		_show_shot(_shot_index + 1)
 	else:
 		_play_sfx(&"page_turn", -6.0)
-		_finish(false)
+		if _cutscene_id in HANDOVER_AT_BLACK and not _replay_mode:
+			_linger()
+		else:
+			_finish(false)
+
+
+## Son söz bitti: yazı ve düğme kalkar, resim kısa bir süre tek başına kalır.
+func _linger() -> void:
+	_phase = Phase.LINGER
+	_linger_left = LINGER_SEC
+	_subtitle_label.text = ""
+	_speaker_label.visible = false
+	_marker.visible = false
+	_hint_label.visible = false
+	if _skip_button != null:
+		_skip_button.visible = false
 
 
 func _place_marker(shift: float) -> void:
@@ -938,23 +966,26 @@ func _build_skip_button() -> void:
 
 
 func _style_label(lbl: Label, base_size: int, bold: bool, color: Color) -> void:
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var ut := _get_autoload(get_tree(), "UiTheme")
-	if ut != null and ut.has_method("apply_outlined"):
-		var sz := base_size
-		if ut.has_method("scaled"):
-			sz = clampi(int(ut.call("scaled", base_size)), 14, 19)
+	var sz := base_size
+	if ut != null and ut.has_method("scaled"):
+		sz = clampi(int(ut.call("scaled", base_size)), 14, 20)
+	if ut != null and ut.has_method("apply_cinematic_outlined"):
+		ut.call("apply_cinematic_outlined", lbl, sz, bold, color)
+	elif ut != null and ut.has_method("apply_outlined"):
 		ut.call("apply_outlined", lbl, sz, bold, color)
 	else:
-		var font := _load_fallback_font()
+		var font := _load_fallback_font(bold)
 		if font != null:
 			lbl.add_theme_font_override("font", font)
-		lbl.add_theme_font_size_override("font_size", base_size)
+		lbl.add_theme_font_size_override("font_size", sz)
 		lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_outline_color", COLOR_OUTLINE)
+	lbl.add_theme_color_override("font_outline_color", COLOR_TEXT_OUTLINE)
 	lbl.add_theme_constant_override("outline_size", TEXT_OUTLINE)
 	lbl.add_theme_color_override("font_shadow_color", Color(COLOR_OUTLINE, TEXT_HALO_ALPHA))
 	lbl.add_theme_constant_override("shadow_offset_x", 0)
-	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 2)
 	lbl.add_theme_constant_override("shadow_outline_size", TEXT_HALO)
 
 
@@ -973,6 +1004,7 @@ func _style_skip_button(btn: Button) -> void:
 	hover.bg_color = COLOR_BTN_BG_HOVER
 	hover.border_color = COLOR_BTN_BORDER_HOVER
 
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", hover)
@@ -982,18 +1014,29 @@ func _style_skip_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 
 	var ut := _get_autoload(get_tree(), "UiTheme")
-	if ut != null and ut.has_method("apply_label"):
+	if ut != null and ut.has_method("apply_cinematic_label"):
+		ut.call("apply_cinematic_label", btn, SKIP_BTN_BASE_SIZE, false)
+	elif ut != null and ut.has_method("apply_label"):
 		ut.call("apply_label", btn, SKIP_BTN_BASE_SIZE, false)
 	else:
-		var font := _load_fallback_font()
+		var font := _load_fallback_font(false)
 		if font != null:
 			btn.add_theme_font_override("font", font)
 		btn.add_theme_font_size_override("font_size", SKIP_BTN_BASE_SIZE)
 
 
-func _load_fallback_font() -> Font:
-	if ResourceLoader.exists(FONT_REG_PATH):
-		return load(FONT_REG_PATH) as Font
+func _load_fallback_font(bold: bool = false) -> Font:
+	var primary := FONT_BOLD_PATH if bold else FONT_REG_PATH
+	for path: String in [primary, FONT_REG_PATH, FONT_FALLBACK_PATH]:
+		if ResourceLoader.exists(path):
+			var f := load(path) as Font
+			if f is FontFile and path != FONT_FALLBACK_PATH:
+				var ff := f as FontFile
+				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+				ff.hinting = TextServer.HINTING_LIGHT
+			if f != null:
+				return f
 	return null
 
 

@@ -43,11 +43,11 @@ func _ready() -> void:
 	add_child(_vis)
 	_vines = Sprite2D.new()
 	_vines.name = "SealVines"
-	_vines.texture = load("res://assets/layers/vines.png")
+	## Tavandan inen zincir, boyunduruk ve zemin bağları; alt kenar zemine oturur.
+	_vines.texture = load("res://assets/props/seal_bond.png")
 	_vines.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_vines.position = Vector2(0, -height * 0.5)
-	_vines.scale = Vector2(0.5, height / 128.0)
-	_vines.modulate = Color(0.7, 0.45, 1.0, 1.0)
+	_vines.centered = false
+	_vines.position = Vector2(-32, -320)
 	_vis.add_child(_vines)
 	_sigil = Sprite2D.new()
 	_sigil.name = "SealSigil"
@@ -56,7 +56,7 @@ func _ready() -> void:
 	_sigil.vframes = 1
 	_sigil.frame = 0
 	_sigil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sigil.position = Vector2(0, -height * 0.55)
+	_sigil.position = Vector2(0, -roundf(height * 0.55))
 	_sigil.scale = Vector2.ONE
 	_sigil.modulate = Color.WHITE
 	_vis.add_child(_sigil)

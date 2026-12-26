@@ -1,11 +1,12 @@
 [
   {
-    "file": "assets/characters/noroi/frame_00.png",
+    "file": "assets/characters/noroi_motion/idle/00.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 0,
     "pivot": [
       48,
@@ -14,12 +15,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_01.png",
+    "file": "assets/characters/noroi_motion/idle/01.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 1,
     "pivot": [
       48,
@@ -28,12 +30,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_02.png",
+    "file": "assets/characters/noroi_motion/idle/02.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 2,
     "pivot": [
       48,
@@ -42,12 +45,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_03.png",
+    "file": "assets/characters/noroi_motion/idle/03.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 3,
     "pivot": [
       48,
@@ -56,12 +60,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_04.png",
+    "file": "assets/characters/noroi_motion/idle/04.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 4,
     "pivot": [
       48,
@@ -70,12 +75,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_05.png",
+    "file": "assets/characters/noroi_motion/idle/05.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 5,
     "pivot": [
       48,
@@ -84,12 +90,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_06.png",
+    "file": "assets/characters/noroi_motion/idle/06.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 6,
     "pivot": [
       48,
@@ -98,12 +105,13 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_07.png",
+    "file": "assets/characters/noroi_motion/idle/07.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
+    "clip": "idle",
     "frame": 7,
     "pivot": [
       48,
@@ -112,13 +120,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_08.png",
+    "file": "assets/characters/noroi_motion/walk/00.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 8,
+    "clip": "walk",
+    "frame": 0,
     "pivot": [
       48,
       92
@@ -126,13 +135,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_09.png",
+    "file": "assets/characters/noroi_motion/walk/01.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 9,
+    "clip": "walk",
+    "frame": 1,
     "pivot": [
       48,
       92
@@ -140,13 +150,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_10.png",
+    "file": "assets/characters/noroi_motion/walk/02.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 10,
+    "clip": "walk",
+    "frame": 2,
     "pivot": [
       48,
       92
@@ -154,13 +165,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_11.png",
+    "file": "assets/characters/noroi_motion/walk/03.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 11,
+    "clip": "walk",
+    "frame": 3,
     "pivot": [
       48,
       92
@@ -168,13 +180,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_12.png",
+    "file": "assets/characters/noroi_motion/walk/04.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 12,
+    "clip": "walk",
+    "frame": 4,
     "pivot": [
       48,
       92
@@ -182,13 +195,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_13.png",
+    "file": "assets/characters/noroi_motion/walk/05.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 13,
+    "clip": "walk",
+    "frame": 5,
     "pivot": [
       48,
       92
@@ -196,13 +210,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_14.png",
+    "file": "assets/characters/noroi_motion/walk/06.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 14,
+    "clip": "walk",
+    "frame": 6,
     "pivot": [
       48,
       92
@@ -210,13 +225,14 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi/frame_15.png",
+    "file": "assets/characters/noroi_motion/walk/07.png",
     "width": 96,
     "height": 96,
     "mode": "RGBA",
     "transparent": true,
     "role": "animation_frame",
-    "frame": 15,
+    "clip": "walk",
+    "frame": 7,
     "pivot": [
       48,
       92
@@ -224,24 +240,1369 @@
     "layer": "character"
   },
   {
-    "file": "assets/characters/noroi_sheet.png",
-    "width": 384,
-    "height": 384,
+    "file": "assets/characters/noroi_motion/run/00.png",
+    "width": 96,
+    "height": 96,
     "mode": "RGBA",
     "transparent": true,
-    "role": "spritesheet",
-    "grid": [
-      4,
-      4
-    ],
-    "cell": [
-      96,
-      96
-    ],
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 0,
     "pivot": [
       48,
       92
-    ]
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/06.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 6,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/run/07.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "run",
+    "frame": 7,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/jump/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "jump",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/jump/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "jump",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/jump/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "jump",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/fall/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "fall",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/fall/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "fall",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/fall/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "fall",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/land/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "land",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/land/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "land",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/land/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "land",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack2/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack2",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/06.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 6,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/attack3/07.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "attack3",
+    "frame": 7,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/dash/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "dash",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/dash/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "dash",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/dash/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "dash",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/hurt/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "hurt",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/hurt/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "hurt",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/death/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "death",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/death/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "death",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/death/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "death",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/death/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "death",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/death/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "death",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/soul_cast/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "soul_cast",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/soul_cast/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "soul_cast",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/soul_cast/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "soul_cast",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/soul_cast/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "soul_cast",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/interact/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "interact",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/interact/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "interact",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/interact/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "interact",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/interact/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "interact",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/06.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 6,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/push/07.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "push",
+    "frame": 7,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/06.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 6,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_idle/07.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_idle",
+    "frame": 7,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/03.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 3,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/04.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 4,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/05.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 5,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/06.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 6,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_run/07.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_run",
+    "frame": 7,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_dash/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_dash",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_dash/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_dash",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_dash/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_dash",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_jump/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_jump",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_jump/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_jump",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_jump/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_jump",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_fall/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_fall",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_fall/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_fall",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_fall/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_fall",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_land/00.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_land",
+    "frame": 0,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_land/01.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_land",
+    "frame": 1,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
+  },
+  {
+    "file": "assets/characters/noroi_motion/carry_land/02.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "animation_frame",
+    "clip": "carry_land",
+    "frame": 2,
+    "pivot": [
+      48,
+      92
+    ],
+    "layer": "character"
   },
   {
     "file": "assets/characters/keeper/frame_00.png",
@@ -869,6 +2230,15 @@
     "transparent": true,
     "role": "props",
     "source_cell": 14,
+    "layer": "props"
+  },
+  {
+    "file": "assets/props/body_carried.png",
+    "width": 96,
+    "height": 64,
+    "mode": "RGBA",
+    "transparent": true,
+    "role": "props",
     "layer": "props"
   },
   {

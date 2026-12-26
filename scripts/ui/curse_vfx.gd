@@ -75,6 +75,7 @@ func _ready() -> void:
 	whisper_label.add_theme_color_override("font_outline_color", Palette.VOID)
 	whisper_label.add_theme_constant_override("outline_size", 3)
 	UiTheme.apply_label(whisper_label, UiTheme.BODY, false)
+	UiTheme.track(whisper_label, UiTheme.BODY)
 	seal.texture = load("res://assets/hud/diamond_selected.png")
 	seal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	seal.set_anchors_preset(Control.PRESET_TOP_RIGHT)

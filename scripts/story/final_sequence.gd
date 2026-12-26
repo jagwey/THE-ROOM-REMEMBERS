@@ -35,6 +35,7 @@ var fast: bool = false
 var _tree: SceneTree
 var _scene: Node
 var _player: Node2D
+var _listener: SkipListener
 var _keeper: Node2D
 var _crystal: Node2D
 var _x: Node2D
@@ -285,12 +286,20 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 		## sahneden çıkar; Noroi ayrılığı kendi seçtiğini bilir. Mutlak "geri dönemezsin" yok.
 		await _shilda_departs()
 		if _stop(): return
+		await _say([["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, her şey aklımda."]])
+		if _stop(): return
+		_noroi_kneel(true)
+		await _wait(0.5)
+		if _stop(): return
 		await _say([
-			["Noroi", "Kitaba bakmama gerek yok. Bu kez gerçekten unutmadım, her şey aklımda."],
 			["Noroi", "Göğsümdeki sıcaklık gitti. Bir daha düşersem kalkamayabilirim."],
 			["Noroi", "Ayrı yürümeyi ben seçtim; Shilda açık kapıdan çıkıp gitti."],
-			["Noroi", "Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."],
 		])
+		if _stop(): return
+		_noroi_kneel(false)
+		await _wait(0.35)
+		if _stop(): return
+		await _say([["Noroi", "Kalkıyorum. Diğer kapıların ardındakini tek başıma da olsa bulacağım."]])
 		if _stop(): return
 	await _escape_through_gate(together)
 	if _stop(): return
@@ -313,6 +322,10 @@ func play(tree: SceneTree, fast_mode: bool = false) -> void:
 	_finish()
 
 
+## Birlikte kaçışta Shilda önde koşar; Noroi bu kadar geride kalır ki çizimler üst üste binmesin.
+const ESCAPE_GAP := 64.0
+
+
 ## Kaçış aşaması: Noroi (birlikte dalda insan formundaki Shilda ile, ayrı dalda tek başına)
 ## parlayan çıkış kapısına yürür/koşar; kapı ışığı ve sıcak şafak parıltısı sahneyi doldurur.
 func _escape_through_gate(together: bool) -> void:
@@ -327,6 +340,7 @@ func _escape_through_gate(together: bool) -> void:
 	_camera_trauma(0.45)
 	_sfx(&"seal_open", -1.0, 1.05)
 	var d := 1.45 if not fast else 0.05
+	var player_to := exit_x - (ESCAPE_GAP if together else 0.0)
 	if _escape_tw != null and _escape_tw.is_valid():
 		_escape_tw.kill()
 	_escape_tw = _scene.create_tween().set_parallel(true)
@@ -336,7 +350,7 @@ func _escape_through_gate(together: bool) -> void:
 			pspr.flip_h = exit_x < _player.global_position.x
 			if pspr.sprite_frames != null and pspr.sprite_frames.has_animation(&"run"):
 				pspr.play(&"run")
-		_escape_tw.tween_property(_player, "global_position:x", exit_x, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_escape_tw.tween_property(_player, "global_position:x", player_to, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_escape_tw.tween_property(_player, "modulate:a", 0.0, d * 0.35).set_delay(d * 0.65)
 	if together and _keeper != null and is_instance_valid(_keeper):
 		if "_facing_locked" in _keeper:
@@ -345,7 +359,7 @@ func _escape_through_gate(together: bool) -> void:
 		if kspr != null:
 			kspr.flip_h = exit_x < _keeper.global_position.x
 		_step_bob(_escape_tw, kspr, d)
-		_escape_tw.tween_property(_keeper, "global_position:x", exit_x - 24.0, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_escape_tw.tween_property(_keeper, "global_position:x", exit_x, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_escape_tw.tween_property(_keeper, "modulate:a", 0.0, d * 0.35).set_delay(d * 0.65)
 	if _exit_light != null and is_instance_valid(_exit_light):
 		_escape_tw.tween_property(_exit_light, "scale", Vector2(3.8, 3.2), d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -393,13 +407,49 @@ func _shilda_departs() -> void:
 	_walk_tw.tween_property(_keeper, "global_position:x", exit_x, d)
 	_step_bob(_walk_tw.parallel(), spr, d)
 	_walk_tw.parallel().tween_property(_keeper, "modulate:a", 0.0, d * 0.45).set_delay(d * 0.55)
+	_noroi_follows(exit_x, d)
 	await _wait(d + 0.1)
 	if _stop(): return
 	if _walk_tw != null and _walk_tw.is_valid():
 		_walk_tw.kill()
 	_walk_tw = null
+	_noroi_anim(&"idle")
 	_keeper.visible = false
 	last_run["shilda_departed"] = true
+
+
+## Shilda uzaklaşırken Noroi ona döner, arkasından birkaç adım atar ve sunağın önünde durur.
+const FOLLOW_PX := 22.0
+
+
+func _noroi_follows(exit_x: float, d: float) -> void:
+	if _player == null or not is_instance_valid(_player) or _walk_tw == null:
+		return
+	var dir := signf(exit_x - _player.global_position.x)
+	var spr := _player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if spr != null:
+		spr.flip_h = dir < 0.0
+	_walk_tw.parallel().tween_callback(_noroi_anim.bind(&"walk")).set_delay(d * 0.3)
+	_walk_tw.parallel().tween_property(_player, "global_position:x", _player.global_position.x + dir * FOLLOW_PX, d * 0.2).set_delay(d * 0.3)
+	_walk_tw.parallel().tween_callback(_noroi_anim.bind(&"idle")).set_delay(d * 0.5)
+
+
+func _noroi_anim(anim: StringName) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	var spr := _player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if spr != null and spr.sprite_frames != null and spr.sprite_frames.has_animation(anim):
+		spr.play(anim)
+
+
+## Diz çökme (land f1) / ayağa kalkma.
+func _noroi_kneel(down: bool) -> void:
+	if _player == null or not is_instance_valid(_player) or not _player.has_method("hold_pose"):
+		return
+	if down:
+		_player.hold_pose(&"land", 1)
+	else:
+		_player.release_held_pose()
 
 
 ## Parçalanmış Ruhlar hükmü (isteğe bağlı yan iş): suçlama yok; toplananlar özgür, kalanlar için kapı aralık.
@@ -425,16 +475,20 @@ func _flag(id: StringName) -> void:
 	(last_run["flag_order"] as Array).append(String(id))
 
 
+const NOROI_LEFT_OF_ALTAR := 84.0
+const SHILDA_RIGHT_OF_ALTAR := 64.0
+
+
 func _place_actors() -> void:
 	if _player == null or _keeper == null:
 		return
 	_keeper.visible = true
 	if _keeper.has_method("set_mode"):
 		_keeper.set_mode(_keeper.Mode.OBSERVE)
-	## Sahne yeri sabit: Noroi mihrabın solunda dursun, mumlar başının arkasına düşmesin.
+	## Sahne yeri sabit: sunak ikisinin arasında kalır, kimse kimsenin üstüne binmez.
 	if _crystal != null:
-		_player.global_position.x = _crystal.global_position.x - 50.0
-	_keeper.global_position = Vector2(_player.global_position.x + 70.0, _player.global_position.y)
+		_player.global_position.x = _crystal.global_position.x - NOROI_LEFT_OF_ALTAR
+	_keeper.global_position = Vector2(_player.global_position.x + NOROI_LEFT_OF_ALTAR + SHILDA_RIGHT_OF_ALTAR, _player.global_position.y)
 
 
 func _seal_break() -> void:
@@ -1042,10 +1096,11 @@ func _portal_leave() -> void:
 func _title_card() -> void:
 	if _stop(): return
 	_stage(&"title_card")
-	var d := 2.0 if not fast else 0.05
+	## Ara sahne siyahta devrettiyse ekran zaten karanlık; ikinci kez karartıp boş siyahta bekletme.
+	var d := 0.05 if fast or _fade.color.a >= 0.99 else 2.0
 	var tw := _fade.create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, d)
-	await _wait(d + 0.2)
+	await _wait(d + 0.15)
 	if _stop(): return
 	var box := VBoxContainer.new()
 	box.name = "PartOneCard"
@@ -1058,13 +1113,13 @@ func _title_card() -> void:
 	t1.name = "TitleLabel"
 	t1.text = "THE ROOM REMEMBERS"
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(t1, 30, true, Palette.IVORY)
+	UiTheme.apply_cinematic_outlined(t1, 30, true, Palette.IVORY, true)
 	box.add_child(t1)
 	var t2 := Label.new()
 	t2.name = "PartLabel"
 	t2.text = "BÖLÜM I SONU"
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(t2, 20, true, Palette.CRIMSON.lightened(0.35))
+	UiTheme.apply_cinematic_outlined(t2, 20, true, Palette.CRIMSON.lightened(0.35), true)
 	box.add_child(t2)
 	last_run["end_label"] = true
 	last_run["part_label"] = true
@@ -1096,13 +1151,13 @@ func _part_two_teaser() -> void:
 	hook.name = "TeaserHook"
 	hook.text = "Diğer kapılar hâlâ kilitli."
 	hook.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(hook, 16, false, Palette.PALE_LILAC)
+	UiTheme.apply_cinematic_outlined(hook, 16, false, Palette.PALE_LILAC, false, true)
 	box.add_child(hook)
 	var t2 := Label.new()
 	t2.name = "TeaserTitle"
 	t2.text = "BÖLÜM II · Yakında"
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_outlined(t2, 18, true, Palette.IVORY)
+	UiTheme.apply_cinematic_outlined(t2, 18, true, Palette.IVORY, true)
 	box.add_child(t2)
 	last_run["part_two_teaser"] = true
 	box.modulate.a = 0.0
@@ -1115,6 +1170,10 @@ func _part_two_teaser() -> void:
 	await _wait(0.9 if not fast else 0.05)
 	if _stop(): return
 	box.queue_free()
+
+
+## Basılı tutunca jenerik bu kadar hızlanır; bırakınca normale döner. İlk izlemede tamamen atlanamaz.
+const CREDITS_FAST := 5.0
 
 
 func _credits() -> void:
@@ -1140,6 +1199,7 @@ func _credits() -> void:
 	while not done[0]:
 		if _skip_requested():
 			break
+		scroll.set_speed(CREDITS_FAST if _listener != null and _listener.is_held() else 1.0)
 		await _tree.process_frame
 		if _stop(): return
 	scroll.stop()
@@ -1185,6 +1245,7 @@ func _commit_final() -> bool:
 	var menu := _tree.get_first_node_in_group("session_menu")
 	if menu != null and menu.has_method("return_to_title"):
 		last_run["title_requested"] = true
+		_cover_reload()
 		menu.return_to_title()
 		return true
 	## Başlık yolu yoksa siyah örtü tek başına kalmasın: örtüyü kaldır, sahneyi baştan yükle.
@@ -1193,6 +1254,26 @@ func _commit_final() -> bool:
 		_overlay.queue_free()
 	_tree.reload_current_scene()
 	return true
+
+
+## Sahne yeniden kurulurken boş kare görünmesin: siyah örtü köke asılır, başlık gelince açılır.
+func _cover_reload() -> void:
+	var cover := CanvasLayer.new()
+	cover.name = "FinalReloadCover"
+	cover.layer = 120
+	var rect := ColorRect.new()
+	rect.color = Color.BLACK
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(rect)
+	_tree.root.add_child(cover)
+	var tw := cover.create_tween()
+	tw.tween_interval(RELOAD_COVER_SEC)
+	tw.tween_property(rect, "color:a", 0.0, 0.4)
+	tw.tween_callback(cover.queue_free)
+
+
+const RELOAD_COVER_SEC := 0.35
 
 
 ## Yalnız kayıt + başlık adımını yeniden çalıştırır (sahneler/bayraklar tekrar oynamaz).
@@ -1233,9 +1314,9 @@ func _build_overlay() -> void:
 	_overlay.layer = 95
 	_overlay.name = "FinalOverlay"
 	_spawn(_overlay)
-	var listener := SkipListener.new()
-	listener.on_skip = func() -> void: _skip_pressed = true
-	_overlay.add_child(listener)
+	_listener = SkipListener.new()
+	_listener.on_skip = func() -> void: _skip_pressed = true
+	_overlay.add_child(_listener)
 	_flash = ColorRect.new()
 	_flash.color = Color(1, 1, 1, 0)
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1303,8 +1384,35 @@ func _skip_requested() -> bool:
 ## ui_cancel basışını olay olarak yakalar; polling'in kare arasında kaçırdığı basışları da görür.
 class SkipListener extends Node:
 	var on_skip: Callable
+	var _held := {}
+
+	func is_held() -> bool:
+		return not _held.is_empty()
+
+	func _notification(what: int) -> void:
+		## Odak gidince bırakma olayı gelmeyebilir; basılı kalmış sayma.
+		if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			_held.clear()
+
+	func _track_hold(event: InputEvent) -> void:
+		var id := ""
+		if event is InputEventScreenTouch:
+			id = "t%d" % event.index
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			id = "m"
+		elif event is InputEventKey:
+			id = "k%d" % event.physical_keycode
+		elif event is InputEventJoypadButton:
+			id = "j%d" % event.button_index
+		if id == "":
+			return
+		if event.is_pressed():
+			_held[id] = true
+		else:
+			_held.erase(id)
 
 	func _input(event: InputEvent) -> void:
+		_track_hold(event)
 		if CinematicOverlay.is_playing():
 			return
 		if event.is_action_pressed("ui_cancel") and on_skip.is_valid():

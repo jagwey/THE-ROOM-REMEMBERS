@@ -1,5 +1,9 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=20 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/props/gate_leaf_closed.png" id="art_gate_leaf_closed"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_base.png" id="art_gate_wall_base"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_cap.png" id="art_gate_wall_cap"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_wall_shaft.png" id="art_gate_wall_shaft"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/lore_point.gd" id="lore_story"]
 [ext_resource type="Script" path="res://scripts/world/pressure_plate.gd" id="plate"]
@@ -16,10 +20,10 @@
 size = Vector2(44, 18)
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
-size = Vector2(32, 88)
+size = Vector2(32, 312)
 
 [sub_resource type="RectangleShape2D" id="StoneBox"]
-size = Vector2(22, 22)
+size = Vector2(22, 47)
 
 [sub_resource type="GDScript" id="SDiary5Script"]
 script/source = "extends Area2D
@@ -41,9 +45,8 @@ func _ready() -> void:
 		cs.position = Vector2(0, -12)
 		add_child(cs)
 	var spr := Sprite2D.new()
-	spr.texture = load(\"res://assets/props/ledger.png\")
+	spr.texture = load(\"res://assets/props/diary_small.png\")
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.scale = Vector2(0.45, 0.45)
 	spr.position = Vector2(0, -14)
 	add_child(spr)
 
@@ -150,6 +153,30 @@ script = ExtResource("gate_hint")
 gate_path = NodePath("../PathGate")
 line = "Noroi|Sürgü inik. Plakalardan biri hâlâ boş."
 
+[node name="PathGateWall" type="Node2D" parent="Interactive"]
+position = Vector2(1098, 0)
+
+[node name="Shaft" type="Sprite2D" parent="Interactive/PathGateWall"]
+texture_filter = 1
+position = Vector2(8, 28)
+texture = ExtResource("art_gate_wall_shaft")
+centered = false
+texture_repeat = 2
+region_enabled = true
+region_rect = Rect2(0, 0, 48, 142)
+
+[node name="Cap" type="Sprite2D" parent="Interactive/PathGateWall"]
+texture_filter = 1
+position = Vector2(0, 0)
+texture = ExtResource("art_gate_wall_cap")
+centered = false
+
+[node name="Base" type="Sprite2D" parent="Interactive/PathGateWall"]
+texture_filter = 1
+position = Vector2(0, 168)
+texture = ExtResource("art_gate_wall_base")
+centered = false
+
 [node name="PathGate" type="StaticBody2D" parent="Interactive"]
 position = Vector2(1130, 268)
 collision_layer = 1
@@ -163,14 +190,14 @@ ignore_world_flag = true
 latch_on_live = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactive/PathGate"]
+position = Vector2(0, -112)
 shape = SubResource("GateShape")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/PathGate"]
-texture_filter = 0
+texture_filter = 1
 position = Vector2(0, -28)
-texture = ExtResource("gate_tex")
+texture = ExtResource("art_gate_leaf_closed")
 centered = true
-modulate = Color(0.48, 0.42, 0.46, 1)
 
 [node name="GalleryStone" type="CharacterBody2D" parent="."]
 position = Vector2(280, 288)
@@ -182,15 +209,15 @@ min_x = 240.0
 max_x = 900.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="GalleryStone"]
-position = Vector2(0, -18)
+position = Vector2(0, -23.5)
 shape = SubResource("StoneBox")
 
 [node name="Sprite2D" type="Sprite2D" parent="GalleryStone"]
 texture_filter = 0
 texture = ExtResource("stone_art")
 centered = true
-position = Vector2(0, -18)
-scale = Vector2(0.375, 0.375)
+position = Vector2(0, -24)
+scale = Vector2(0.5, 0.5)
 modulate = Color(0.88, 0.85, 0.96, 1)
 
 [node name="RoomTouch" type="Node2D" parent="."]

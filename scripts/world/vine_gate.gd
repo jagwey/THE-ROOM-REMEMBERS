@@ -15,7 +15,7 @@ extends StaticBody2D
 @onready var sprite: Sprite2D = $Sprite2D
 
 var _hint_cooldown: float = 0.0
-var _closed_scale: Vector2
+var _burn_mat: ShaderMaterial
 var _fade: Tween
 
 
@@ -29,8 +29,6 @@ func _ready() -> void:
 	GameState.world_flag_changed.connect(_on_flag)
 	PuzzleManager.puzzle_solved.connect(_on_puzzle)
 	CorpseManager.corpses_changed.connect(_on_corpses_changed)
-	if sprite:
-		_closed_scale = sprite.scale
 	sync_from_state()
 	call_deferred("_check_burn")
 
@@ -97,16 +95,75 @@ func _apply(open: bool, animate := true) -> void:
 	if shape:
 		shape.set_deferred("disabled", open)
 	if animate and open and is_visible_in_tree() and sprite:
-		# Canlı açılış: sarmaşık yukarı çekilip solar.
-		_fade = create_tween().set_parallel(true)
-		_fade.tween_property(sprite, "scale:y", 0.1, 0.7)
-		_fade.tween_property(sprite, "modulate:a", 0.0, 0.7)
-		_fade.chain().tween_callback(hide)
+		# Canlı açılış: kök duvarı zeminden tavana düzensiz köz/kül kenarıyla yanıp eksilir; arkasındaki kütükler kalır.
+		_enable_burn_edge(true)
+		_fade = create_tween()
+		_fade.tween_method(_show_height, float(sprite.texture.get_height()), 0.0, 0.7)
+		_fade.tween_callback(_finish_burn)
 		return
 	visible = not open
 	if sprite:
-		sprite.scale = _closed_scale
-		sprite.modulate = Color(1, 1, 1, 0.0) if open else Color(0.55, 0.7, 0.45, 1.0)
+		_enable_burn_edge(false)
+		_show_height(0.0 if open else float(sprite.texture.get_height()))
+
+
+func _finish_burn() -> void:
+	_enable_burn_edge(false)
+	hide()
+
+
+func _enable_burn_edge(active: bool) -> void:
+	if sprite == null:
+		return
+	if not active:
+		sprite.material = null
+		return
+	if _burn_mat == null:
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+uniform float burn_h = 288.0;
+uniform vec2 tex_size = vec2(72.0, 288.0);
+void fragment() {
+	vec4 col = texture(TEXTURE, UV);
+	if (col.a < 0.5) {
+		discard;
+	}
+	vec2 px = floor(UV * tex_size);
+	float band = floor(px.x / 2.0);
+	float jag = floor(clamp(1.5 + 1.25 * sin(band * 1.15 + floor(burn_h * 0.12) * 0.65) + 0.85 * cos(px.x * 0.85 + band * 0.4), 0.0, 3.0));
+	float cut_y = burn_h + jag;
+	if (px.y > cut_y) {
+		discard;
+	}
+	float dist = cut_y - px.y;
+	if (burn_h < tex_size.y - 1.0 && dist < 4.0) {
+		float spark = fract(sin(px.x * 12.9898 + floor(px.y) * 78.233 + floor(burn_h * 0.25) * 37.719) * 43758.5453);
+		if (dist < 1.2) {
+			col.rgb = spark > 0.58 ? vec3(0.831, 0.706, 0.651) : vec3(0.620, 0.231, 0.294);
+		} else if (dist < 2.4) {
+			col.rgb = spark > 0.62 ? vec3(0.427, 0.345, 0.404) : vec3(0.494, 0.176, 0.227);
+		} else {
+			col.rgb = spark > 0.55 ? vec3(0.169, 0.118, 0.196) : vec3(0.133, 0.106, 0.153);
+		}
+	}
+	COLOR = vec4(col.rgb, 1.0);
+}
+"""
+		_burn_mat = ShaderMaterial.new()
+		_burn_mat.shader = sh
+	_burn_mat.set_shader_parameter("tex_size", Vector2(sprite.texture.get_width(), sprite.texture.get_height()))
+	sprite.material = _burn_mat
+
+
+## Kök duvarının üstten görünen kısmı (tam piksel; yanarken alt kenarda 1-3 px düzensiz köz/kül).
+func _show_height(h: float) -> void:
+	var th := float(sprite.texture.get_height())
+	var fh := clampf(floorf(h), 0.0, th)
+	if sprite.material == _burn_mat and _burn_mat != null:
+		_burn_mat.set_shader_parameter("burn_h", fh)
+		sprite.region_rect = Rect2(0, 0, sprite.texture.get_width(), clampf(fh + 4.0, 0.0, th))
+	else:
+		sprite.region_rect = Rect2(0, 0, sprite.texture.get_width(), fh)
 
 
 func _process(delta: float) -> void:

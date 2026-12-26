@@ -58,11 +58,13 @@ func _run() -> void:
 		for sz in RESOLUTIONS:
 			for large in ([false, true] if scale_idx == 2 else [false]):
 				GameSettings.font_large = large
+				root.get_node("UiTheme").rescale(root) ## ekrandaki etiketler de yeni boyutu alsın
 				var tag := "%dx%d%s%s" % [sz.x, sz.y, " large" if large else "", "" if scale_idx == 2 else " btn%d%%" % GameSettings.BUTTON_SCALE_PCT[scale_idx]]
 				var before := failures
 				await _audit_one(sz, tag)
 				print("ML ", "PASS " if failures == before else "FAIL ", tag)
 	GameSettings.font_large = false
+	root.get_node("UiTheme").rescale(root) ## ekrandaki etiketler de yeni boyutu alsın
 	GameSettings.button_scale_idx = saved_scale_idx
 	hud.apply_button_scale()
 	_ux_checks()

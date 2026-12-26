@@ -326,16 +326,22 @@ func _test_m3() -> void:
 	check(frame != null, "M3 oda genelinde ayna çerçevesi işareti var")
 	if frame != null:
 		var view := root.get_visible_rect().size
-		var sides: Array = [false, false, false, false]
-		for r: Control in frame.get_child(0).get_children():
-			var q := r.get_global_rect()
-			var tall := q.size.y >= view.y - 1.0 and q.size.x > 20.0
-			var wide := q.size.x >= view.x - 1.0 and q.size.y > 20.0
-			sides[0] = sides[0] or (tall and absf(q.position.x) < 1.0)
-			sides[1] = sides[1] or (tall and absf(q.end.x - view.x) < 1.0)
-			sides[2] = sides[2] or (wide and absf(q.position.y) < 1.0)
-			sides[3] = sides[3] or (wide and absf(q.end.y - view.y) < 1.0)
-		check(not sides.has(false), "M3 çerçeve dört kenarı da kaplar", [sides, view])
+		var corners: Array = [false, false, false, false]
+		for child in frame.get_children():
+			if not child is Control:
+				continue
+			var q := (child as Control).get_global_rect()
+			if q.size.x < 40.0 or q.size.y < 40.0:
+				continue
+			var left := absf(q.position.x) < 1.0
+			var right := absf(q.end.x - view.x) < 1.0
+			var top := absf(q.position.y) < 1.0
+			var bottom := absf(q.end.y - view.y) < 1.0
+			corners[0] = corners[0] or (left and top)
+			corners[1] = corners[1] or (right and top)
+			corners[2] = corners[2] or (left and bottom)
+			corners[3] = corners[3] or (right and bottom)
+		check(not corners.has(false), "M3 ayna kırığı çerçevesi dört köşeyi de sarar", [corners, view])
 	var obj := String(load("res://scripts/story/campaign_objectives.gd").objective_for_room("mirrors_reverse"))
 	check(obj.contains("ters"), "M3 hedef satırı terslikle uyumlu", obj)
 	await _enter(&"awakening")

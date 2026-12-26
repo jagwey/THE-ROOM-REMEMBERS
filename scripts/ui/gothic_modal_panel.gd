@@ -61,6 +61,7 @@ func setup(title: String, panel_size: Vector2, dim_alpha: float = 0.78) -> Gothi
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_outlined(title_label, UiTheme.SPEAKER, true)
+	UiTheme.track(title_label, UiTheme.SPEAKER)
 	col.add_child(title_label)
 	body = VBoxContainer.new()
 	body.name = "Body"
@@ -93,6 +94,7 @@ func add_label(text: String, size: int = UiTheme.HINT, wrap: bool = true) -> Lab
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiTheme.apply_outlined(l, size, false, Palette.PALE_LILAC)
+	UiTheme.track(l, size)
 	body.add_child(l)
 	return l
 
@@ -101,6 +103,7 @@ func add_button(text: String, on_pressed: Callable, parent: Control = null) -> B
 	var b := Button.new()
 	b.text = text
 	style_button(b)
+	UiTheme.track(b, UiTheme.BODY)
 	b.pressed.connect(on_pressed)
 	(parent if parent != null else body).add_child(b)
 	return b

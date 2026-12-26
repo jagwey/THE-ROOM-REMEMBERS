@@ -6,6 +6,10 @@ extends Area2D
 
 const TWIN_SCRIPT := preload("res://scripts/world/echo_twin.gd")
 const SWITCH_SCRIPT := preload("res://scripts/world/echo_switch.gd")
+const TOUCH_AVOID_PAD := 6.0
+## echo_altar_pedestal.png 64 px yüksek, üst 3 satırı boş: merkezden görünen tepeye 29 px.
+const PEDESTAL_HALF := 29.0
+const LABEL_GAP := 22.0
 
 @export var puzzle_id: StringName = &"experiment_circuit"
 @export var record_seconds: float = 8.0
@@ -73,7 +77,7 @@ class MirrorLever extends Area2D:
 		return altar != null and is_instance_valid(altar) and bool(altar.get("_recording"))
 
 	func get_interact_label() -> String:
-		return "Yansıma Kolu"
+		return "Yankı Kolu"
 
 	func get_glow_kind() -> StringName:
 		return &"normal"
@@ -119,6 +123,8 @@ func _ready() -> void:
 		UiTheme.call("apply_outlined", _label, 14)
 	else:
 		UiTheme.apply_label(_label, 14)
+	UiTheme.track(_label, UiTheme.HINT)
+	UiTheme.font_scale_changed.connect(_refit_label)
 	var scrim := StyleBoxFlat.new()
 	scrim.bg_color = Color("#19141F", 0.86)
 	scrim.border_width_left = 1
@@ -257,7 +263,7 @@ func _start_recording(player: Node2D) -> void:
 		GameState.player_progress_knowledge["echo_altar_tip_shown"] = true
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("queue_toast"):
-			hud.call("queue_toast", "8 sn hareketin kaydediliyor — süre bitince yankın tekrarlar.", 4.0)
+			hud.call("queue_toast", "Sekiz saniye boyunca yankın seni izler, sonra aynısını yapar.", 4.0)
 	var cam := get_tree().get_first_node_in_group("follow_camera")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.12)
@@ -365,7 +371,7 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	var spr := player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	_frames.append([_elapsed, player.global_position, spr.flip_h if spr else false, String(spr.animation) if spr else "idle"])
-	_set_label_text("● Kayıt Süresi %.1f" % maxf(0.0, record_seconds - _elapsed))
+	_set_label_text(("Yankı dinliyor · %.1f" % maxf(0.0, record_seconds - _elapsed)).replace(".", ","))
 	if _elapsed >= record_seconds:
 		_finish_recording()
 
@@ -443,7 +449,56 @@ func _set_label_text(t: String) -> void:
 	if font:
 		w = maxf(160.0, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _label.get_theme_font_size("font_size")).x + 20.0)
 	_label.size = Vector2(w, 26)
-	_label.position = Vector2(-w * 0.5, -80)
+	_place_label()
+
+
+func _refit_label() -> void:
+	_set_label_text(_label.text)
+
+
+func _process(_delta: float) -> void:
+	if _label.is_visible_in_tree():
+		_place_label()
+
+
+## Etiketin alt kenarı: kaidenin görünen tepesinden ölçülür; altlık hangi yükseklikte olursa olsun
+## yazı kaideye de arkasındaki insan boyu figürün başına da binmez.
+func _label_bottom() -> float:
+	var spr := get_node_or_null("Sprite2D") as Sprite2D
+	var top := (spr.position.y if spr else -32.0) - PEDESTAL_HALF
+	return top - LABEL_GAP
+
+
+func _place_label() -> void:
+	## Her karede sabit çıpadan başla, kamera uzaklaşınca etiketi yerine getir.
+	var anchor := Vector2(-_label.size.x * 0.5, _label_bottom() - _label.size.y)
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud == null or not hud.has_method("get_touch_button_screen_rects"):
+		_label.position = anchor
+		return
+	var buttons: Array[Rect2] = hud.get_touch_button_screen_rects()
+	if buttons.is_empty():
+		_label.position = anchor
+		return
+	var xf := get_global_transform_with_canvas()
+	var screen := xf * Rect2(anchor, _label.size)
+	var view := get_viewport_rect()
+	for _step in buttons.size():
+		var previous := screen.position
+		for button in buttons:
+			var padded := button.grow(TOUCH_AVOID_PAD)
+			if not screen.intersects(padded):
+				continue
+			var above := padded.position.y - screen.size.y
+			if above >= view.position.y:
+				screen.position.y = above
+			elif padded.position.x - screen.size.x >= view.position.x:
+				screen.position.x = padded.position.x - screen.size.x
+			else:
+				screen.position.x = padded.end.x
+		if screen.position == previous:
+			break
+	_label.position = xf.affine_inverse() * screen.position
 
 
 func _refresh_label() -> void:

@@ -1,5 +1,8 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=20 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/props/witness_seal.png" id="art_witness_seal"]
+[ext_resource type="Texture2D" path="res://assets/props/witness_flower.png" id="art_witness_flower"]
+[ext_resource type="Texture2D" path="res://assets/props/witness_clock.png" id="art_witness_clock"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/library/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/library/mid.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/library/front.png" id="3"]
@@ -130,9 +133,9 @@ echo_id = &"witness_clock"
 shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/ClockEcho"]
-texture_filter = 0
-position = Vector2(0, -11)
-texture = ExtResource("8")
+texture_filter = 1
+position = Vector2(0, -15)
+texture = ExtResource("art_witness_clock")
 centered = true
 
 [node name="FlowerEcho" type="Area2D" parent="Interactive"]
@@ -148,9 +151,9 @@ echo_id = &"witness_flower"
 shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/FlowerEcho"]
-texture_filter = 0
-position = Vector2(0, -13)
-texture = ExtResource("9")
+texture_filter = 1
+position = Vector2(0, -17)
+texture = ExtResource("art_witness_flower")
 centered = true
 
 [node name="SealEcho" type="Area2D" parent="Interactive"]
@@ -166,9 +169,9 @@ echo_id = &"witness_seal"
 shape = SubResource("Interact")
 
 [node name="Sprite2D" type="Sprite2D" parent="Interactive/SealEcho"]
-texture_filter = 0
-position = Vector2(0, -11)
-texture = ExtResource("10")
+texture_filter = 1
+position = Vector2(0, -15)
+texture = ExtResource("art_witness_seal")
 centered = true
 
 [node name="WitnessSeal" type="Area2D" parent="Interactive"]

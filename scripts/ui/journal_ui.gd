@@ -25,6 +25,7 @@ var _reading_section: String = "gunluk"
 var _menu_content: Control
 var _entries: Array = []
 var _selected_index: int = -1
+var _newest_note_index: int = -1
 var _list_offset: int = 0
 var _hint_next_btn: Button
 var _replay_btn: Button
@@ -70,13 +71,16 @@ func _ready() -> void:
 	detail_body.add_theme_color_override("default_color", INK)
 	empty_label.add_theme_color_override("font_color", INK_SOFT)
 	UiTheme.apply_label(list_title, UiTheme.SPEAKER, true)
+	UiTheme.track(list_title, UiTheme.SPEAKER)
 	UiTheme.apply_label(detail_title, UiTheme.HINT, true)
+	UiTheme.track(detail_title, UiTheme.HINT)
 	detail_title.max_lines_visible = 2
 	detail_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	apply_text_size_setting()
 	for tab in [tab_gunluk, tab_notlar, tab_izler, tab_harita, tab_menu, btn_close]:
 		if tab:
 			GothicModalPanel.style_button(tab, UiTheme.HINT)
+			UiTheme.track(tab, UiTheme.HINT)
 			tab.custom_minimum_size.y = 28.0
 	for tab in [tab_gunluk, tab_notlar, tab_izler, tab_harita, tab_menu]:
 		tab.pressed.connect(func(): AudioManager.play_sfx(&"ui_click", -6.0))
@@ -93,6 +97,7 @@ func _ready() -> void:
 	_hint_next_btn.custom_minimum_size = Vector2(0, 28.0)
 	_hint_next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GothicModalPanel.style_button(_hint_next_btn, UiTheme.HINT)
+	UiTheme.track(_hint_next_btn, UiTheme.HINT)
 	_hint_next_btn.pressed.connect(_on_reveal_next_hint)
 	_hint_next_btn.hide()
 	right_page.add_child(_hint_next_btn)
@@ -102,6 +107,7 @@ func _ready() -> void:
 	_replay_btn.custom_minimum_size = Vector2(0, 28.0)
 	_replay_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GothicModalPanel.style_button(_replay_btn, UiTheme.HINT)
+	UiTheme.track(_replay_btn, UiTheme.HINT)
 	_replay_btn.pressed.connect(_on_replay_cutscene)
 	_replay_btn.hide()
 	right_page.add_child(_replay_btn)
@@ -220,6 +226,7 @@ func _show_section(section: String) -> void:
 		right_page.hide()
 		return
 	_reading_section = section
+	var had_unseen := section != "harita" and GameState.journal_any_unseen()
 	if section != "harita":
 		for sec in ["gunluk", "notlar", "izler"]:
 			GameState.journal_mark_seen(sec) ## birleşik sekme açıldı: "yeni" rozeti söner
@@ -232,7 +239,7 @@ func _show_section(section: String) -> void:
 		map_view.refresh()
 		return
 	list_title.text = "Unutulanların Kitabı" if GameState.has_story_flag(&"memory_book_taken") else "Günlük"
-	list_title.add_theme_font_size_override("font_size", UiTheme.SPEAKER if list_title.text.length() < 12 else UiTheme.HINT + 2)
+	UiTheme.track(list_title, UiTheme.SPEAKER if list_title.text.length() < 12 else UiTheme.HINT + 2)
 	_entries = _build_unified_entries()
 	_rebuild_list()
 	scroll.size_flags_vertical = Control.SIZE_FILL if _entries.is_empty() else Control.SIZE_EXPAND_FILL
@@ -247,7 +254,10 @@ func _show_section(section: String) -> void:
 		empty_label.text = "Sayfa boş.\nHenüz bir kayıt yok."
 		return
 	empty_label.visible = false
-	_on_entry_selected(0)
+	var initial_index := 0
+	if _newest_note_index >= 0 and (had_unseen or int(_entries[0].get("tier", 0)) == 0):
+		initial_index = _newest_note_index
+	_on_entry_selected(initial_index)
 
 
 func _build_unified_entries() -> Array:
@@ -257,6 +267,7 @@ func _build_unified_entries() -> Array:
 	## Birleşik Günlük: gunluk + notlar + izler tek listede, keşif sırasıyla.
 	var _init_guard := EchoManager.get_notes_for_section("gunluk")
 	var _unused := _init_guard.size()
+	_newest_note_index = -1
 	var seen_ids: Dictionary = {}
 	var raw_notes: Variant = GameState.player_progress_knowledge.get("journal_notes", [])
 	if raw_notes is Array:
@@ -272,6 +283,7 @@ func _build_unified_entries() -> Array:
 					continue
 				seen_ids[eid] = true
 			out.append(n)
+			_newest_note_index = out.size() - 1
 	_append_cutscene_replays(out)
 	_append_world_traces(out)
 	return out
@@ -335,7 +347,7 @@ func _build_room_hint_entry() -> Dictionary:
 		return {
 			"kind": "room_hint",
 			"title": "Bu Oda · İpucu",
-			"body": "[b]Henüz Kilitli[/b]\nGünlüğün sayfaları bu odayı hatırlamıyor.\nİpuçları Arşiv'deki Unutulanların Kitabı alındığında açılır; aynı odada 3 kez takılırsan acil bir ipucu belirir.",
+			"body": "Sayfalar henüz boş. Unutulanların Kitabı bulununca dolacak.",
 			"tier": 0,
 			"has_puzzle": false,
 			"locked": true,
@@ -648,7 +660,7 @@ func _highlight_tabs() -> void:
 func _append_world_traces(notes: Array) -> void:
 	var flags: Dictionary = GameState.world_memory_state.get("flags", {})
 	if bool(flags.get("awakening_trap_sprung", false)):
-		notes.append({"title": "Yarık", "body": "Zemin çöküktü. Kırmızı halkaya bir daha basmam."})
+		notes.append({"title": "Yarık", "body": "Zemin çökmüştü. Kırmızı halkaya bir daha basmam."})
 	if bool(flags.get("awakening_door_opened", false)) or PuzzleManager.is_solved(&"awakening_corpse_plate"):
 		notes.append({"title": "Ağırlık", "body": "Plakaya bir beden yetti. Kapı açıldı."})
 	var codes: Dictionary = GameState.player_progress_knowledge.get("memory_codes", {})

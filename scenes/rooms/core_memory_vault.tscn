@@ -51,7 +51,7 @@ texture = ExtResource("w3d_1")
 
 [node name="VaultCandles" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(520, 271)
+position = Vector2(360, 271)
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("w3d_3")
 

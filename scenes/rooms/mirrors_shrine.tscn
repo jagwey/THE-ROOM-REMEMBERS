@@ -1,5 +1,6 @@
 [gd_scene load_steps=14 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/props/shadow_altar.png" id="art_shadow_altar"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="shard_door"]
 [ext_resource type="Script" path="res://scripts/world/built_room.gd" id="room"]
 [ext_resource type="Script" path="res://scripts/world/ability_pickup.gd" id="ability"]
@@ -8,9 +9,8 @@
 [ext_resource type="Script" path="res://scripts/world/reach_marker.gd" id="reach"]
 [ext_resource type="Script" path="res://scripts/world/room_touch.gd" id="touch"]
 [ext_resource type="Script" path="res://scripts/world/room_polish.gd" id="polish"]
-[ext_resource type="Texture2D" path="res://assets/layers/mirror_shards.png" id="w3d_0"]
+[ext_resource type="Texture2D" path="res://assets/trr_refresh/mirrors/hanging_mirror_shard.png" id="w3d_0"]
 [ext_resource type="Texture2D" path="res://assets/props/candles.png" id="w3d_1"]
-[ext_resource type="Texture2D" path="res://assets/trr_refresh/mirrors/fractured_glass_cluster.png" id="w3d_2"]
 
 [sub_resource type="RectangleShape2D" id="Interact"]
 size = Vector2(40, 48)
@@ -48,28 +48,20 @@ z_index = -1
 
 [node name="ShrineShardsA" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(400, 31)
-scale = Vector2(0.5, 0.5)
+position = Vector2(400, 38)
 texture = ExtResource("w3d_0")
 
 [node name="ShrineCandles" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(475, 272)
+position = Vector2(458, 272)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("w3d_1")
 
 [node name="ShrineShardsB" type="Sprite2D" parent="Decor"]
 texture_filter = 0
-position = Vector2(870, 31)
-scale = Vector2(0.5, 0.5)
+position = Vector2(870, 38)
 texture = ExtResource("w3d_0")
 flip_h = true
-
-[node name="ShrineGlass" type="Sprite2D" parent="Decor"]
-texture_filter = 0
-position = Vector2(1010, 267)
-scale = Vector2(0.45, 0.45)
-texture = ExtResource("w3d_2")
 
 [node name="Interactive" type="Node2D" parent="."]
 
@@ -92,13 +84,20 @@ walk_anim = "echo_walk"
 ghostly = true
 dialogue_sets = PackedStringArray("Yansıma|Buraya kadar düşe kalka geldin. Shilda hep bir adım gerindeydi.;;Yansıma|Bu kez ondan kaçma.", "Yansıma|Mührü kırmaya yaklaştın. Shilda hâlâ aynı kapının önünde.")
 
+[node name="ShadowAltar" type="Sprite2D" parent="Interactive"]
+texture_filter = 1
+position = Vector2(370, 242)
+texture = ExtResource("art_shadow_altar")
+centered = false
+
 [node name="ShadowDash" type="Area2D" parent="Interactive"]
+pedestal_lift = 44.0
 position = Vector2(410.0, 288.0)
 script = ExtResource("ability")
 grant_key = "ability_shadow_dash"
 title = "Gölge Atılması"
-texture_path = "res://assets/props/halo.png"
-tint = Color(0.6, 0.45, 0.9, 1)
+texture_path = "res://assets/props/shadow_ring.png"
+tint = Color(1, 1, 1, 1)
 lines = PackedStringArray("Noroi|Sunakta kendi gölgem duruyor ama benden önce kıpırdıyor.", "Noroi|İçime çekildiği an üstümden bir ağırlık kalktı.")
 tutorial = "%DASH%: Gölge Atılması. Atılırken lanetli bariyerlerden ve gelen darbelerden hasar almadan geçersin."
 

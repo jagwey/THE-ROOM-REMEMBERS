@@ -11,7 +11,7 @@ const CARD_W := 560.0
 const CARD_H := 84.0
 
 const TITLE_TEXT := "LANET SENİ ELE GEÇİRDİ"
-const SUB_TEXT := "Bilincin karanlığın içinde kayboldu.\nSon kayıt noktasından yeniden başlayacaksın."
+const SUB_TEXT := "Beden senin değil artık.\nSon kayıttan uyanacaksın."
 
 const SHADER := """
 shader_type canvas_item;

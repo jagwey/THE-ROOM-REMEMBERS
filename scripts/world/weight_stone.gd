@@ -13,7 +13,11 @@ const GRAVITY := 900.0
 const PUSH_SPEED := 180.0 ## apply_push (anlık hız)
 const FRICTION := 420.0
 const WALK_PUSH_FACTOR := 0.6 ## oyuncu hızının çarpanı (iterken yavaşlar)
-const CONTACT_DX := 30.0 ## oyuncu-taş merkez mesafesi üst sınırı (omuz teması)
+const CONTACT_DX := 49.5 ## oyuncu-taş merkez mesafesi üst sınırı (taş yarı genişliği 23.5 px + Noroi V4 push avucu x=75 -> +27.5 px = 51.0 px; itme başlangıcı 1.5 px kayma payıyla 49.5 -> canlı dx ~49.2-51.0 px, 0 px boşluk)
+const WALK_PUSH_PROBE := 4.0 ## omuz itişinde öne bakılan yol (px)
+const MIN_PUSH_ROOM := 0.5 ## bundan az yol kaldıysa taş dayanmış sayılır
+## Basılı plakaya oturan taş hafif koyulaşır (yerine oturdu); serbestken WHITE.
+const SETTLED_TINT := Color(0.84, 0.80, 0.86, 1.0)
 
 signal push_finished(completed: bool)
 
@@ -29,6 +33,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group("weight_stone")
+	z_index = -1 ## Noroi ve kucağındaki beden taşın önünde çizilir
 	collision_layer = 1 | 8  ## Layer 1 (World) + Layer 8 (Interact)
 	collision_mask = 1
 	_start_global = global_position
@@ -51,6 +56,7 @@ func reset_to_start() -> void:
 	global_position = _start_global
 	velocity = Vector2.ZERO
 	_stepping = false
+	modulate = Color.WHITE
 	if interrupted:
 		push_finished.emit(false)
 
@@ -64,7 +70,7 @@ func get_weight() -> int:
 
 
 func get_interact_label() -> String:
-	return "Kefaret Taşı"
+	return "Ağırlık Taşı"
 
 
 ## Etkileş: taşı baktığın yöne bir adım it.
@@ -79,8 +85,7 @@ func step_push(dir: float, by: Node = null) -> bool:
 	if _stepping or UiGate.pauses_world_threats():
 		return false
 	dir = signf(dir) if dir != 0.0 else 1.0
-	var dist := _clear_distance(dir, push_step)
-	dist = minf(dist, (max_x - global_position.x) if dir > 0.0 else (global_position.x - min_x))
+	var dist := _push_room(dir, push_step)
 	if dist < 1.0:
 		return false
 	if by and by.has_method("note_push"):
@@ -102,6 +107,12 @@ func _finish_push() -> void:
 	_stepping = false
 	_refresh_plates()
 	push_finished.emit(true)
+
+
+## Taşın bu yönde gidebileceği yol: duvar/uçurum ve odanın min_x/max_x sınırı birlikte.
+func _push_room(dir: float, want: float) -> float:
+	var limit := (max_x - global_position.x) if dir > 0.0 else (global_position.x - min_x)
+	return minf(_clear_distance(dir, want), limit)
 
 
 ## Verilen yönde en fazla `want` piksel gidilebilir mi (duvar + uçurum). 0 = engelli.
@@ -177,6 +188,11 @@ func _rests_on_plate(dir: float) -> bool:
 	return false
 
 
+func _update_settled_tint() -> void:
+	var settled := not _stepping and absf(velocity.x) < 0.5 and _rests_on_plate(0.0)
+	modulate = SETTLED_TINT if settled else Color.WHITE
+
+
 func _physics_process(delta: float) -> void:
 	if UiGate.pauses_world_threats():
 		if _push_tween != null and _push_tween.is_running():
@@ -192,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	if _stepping:
 		velocity.x = 0.0
 		move_and_slide()
+		_update_settled_tint()
 		return
 	var wd := _walk_push_dir()
 	if wd != 0.0 and _rests_on_plate(wd):
@@ -201,15 +218,20 @@ func _physics_process(delta: float) -> void:
 		var spd := 175.0 * WALK_PUSH_FACTOR
 		if "SPEED" in player:
 			spd = float(player.SPEED) * WALK_PUSH_FACTOR
-		if _clear_distance(wd, 4.0) > 0.5:
+		if _push_room(wd, WALK_PUSH_PROBE) > MIN_PUSH_ROOM:
 			velocity.x = wd * spd
 			if player.has_method("note_push"):
 				player.note_push(self)
+			if player is CharacterBody2D and player.velocity.x * wd > spd:
+				player.velocity.x = wd * spd
 		else:
 			velocity.x = 0.0
+			if player.has_method("note_push_blocked"):
+				player.note_push_blocked(wd)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
 	move_and_slide()
 	global_position.x = clampf(global_position.x, min_x, max_x)
 	if absf(velocity.x) > 0.5:
 		_refresh_plates()
+	_update_settled_tint()

@@ -78,10 +78,10 @@ flip_h = true
 position = Vector2(260, 288)
 script = ExtResource("lore")
 lore_id = &"s_wall_nooks_1"
-texture_path = "res://assets/props/pinned_notes.png"
+texture_path = "res://assets/props/notes_board.png"
 sprite_scale = 1.0
-sprite_lift = 34.0
-lines = PackedStringArray("Noroi|Duvara kâğıtlar iğnelenmiş. Hepsinin altında aynı harf: S.", "Kayıt|Balkon: “Her yıl merceğe bir çentik attım.” Kenarda: S.", "Kayıt|Sera: “Mayıs 1923'te kapatıldı.” Altında: “1927, mühürden sonra yine çiçek açtı.”", "Kayıt|Yasak kanat: “Deney aksarsa kayıtları S. tutacak.”", "Noroi|Notların hepsi aynı elden. Defteri de rafın yanında.")
+sprite_lift = 42.0
+lines = PackedStringArray("Noroi|Duvara kâğıtlar iğnelenmiş. Hepsinin altında aynı harf: S.", "Kayıt|Balkon: «Her yıl merceğe bir çentik attım.» Kenarda: S.", "Kayıt|Sera: «Mayıs 1923'te kapatıldı.» Altında: «1927, mühürden sonra yine çiçek açtı.»", "Kayıt|Yasak kanat: «Deney aksarsa kayıtları S. tutacak.»", "Noroi|Notların hepsi aynı elden. Defteri de rafın yanında.")
 repeat_line = "Noroi|Notların hepsi aynı elden. Altlarında aynı harf: S."
 
 [node name="SDiaryShelf" type="Area2D" parent="Interactive"]

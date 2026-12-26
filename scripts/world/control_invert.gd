@@ -3,8 +3,19 @@ extends Area2D
 ## room_wide (varsayılan): etki odanın TAMAMINDA, girişten çıkışa kesintisizdir; zıplama, ölüm/yeniden
 ## doğuş ve açılan sayfalar bozmaz, odadan çıkınca kesin biter. Kapalıysa yalnız `size` alanında geçerlidir.
 
-const EDGE_SIDE := 74.0
-const EDGE_TOP := 40.0
+const CORNER := Vector2i(112, 100)
+## Köşeden dışa doğru küçülen kırıklar (sol üst köşe; diğerleri aynalanır).
+const CORNER_SHARDS := [
+	[Vector2(0, 0), Vector2(44, 0), Vector2(0, 34)],
+	[Vector2(46, 0), Vector2(78, 0), Vector2(37, 17)],
+	[Vector2(0, 37), Vector2(0, 68), Vector2(16, 26)],
+	[Vector2(81, 0), Vector2(111, 0), Vector2(86, 8)],
+	[Vector2(0, 71), Vector2(0, 99), Vector2(8, 66)],
+	[Vector2(24, 22), Vector2(33, 16), Vector2(30, 31)],
+	[Vector2(13, 44), Vector2(20, 36), Vector2(15, 57)],
+]
+## Koyu kenar, iki cam yüzü, parlama.
+const GLASS_TONES: Array[Color] = [Color("221b27"), Color("4a5468"), Color("5f6c84"), Color("9eb0c9")]
 const LINE_DELAY := 0.5
 ## Uzun giriş satırı kayıt başına bir kez; sonraki her girişte terslik bu kısa satırla belli olur.
 const REENTRY_LINE := "Yine ters."
@@ -14,13 +25,13 @@ const REENTRY_LINE := "Yine ters."
 @export var enter_line: String = ""
 @export var exit_line: String = ""
 @export var tint_color: Color = Color(0.55, 0.7, 1.0, 0.10)
-@export var frame_color: Color = Color(0.62, 0.76, 1.0, 0.34)
 
 var _inside: bool = false
 var _spoke: bool = false  ## bu girişte giriş satırı söylendi mi
 var _line_wait: float = 0.0
 var _tint: ColorRect = null
 var _frame: CanvasLayer = null
+static var _corner: ImageTexture = null
 
 
 func _ready() -> void:
@@ -153,49 +164,60 @@ func _build_reflection_tint() -> void:
 	tw.tween_property(_tint, "modulate:a", 1.0, 1.4)
 
 
-## Oda geneli işaret: ekran kenarlarında ayna camı gibi soğuk, sakin bir parıltı (HUD'un altında).
+## Oda geneli işaret: ekranın dört köşesinde opak ayna kırıkları (HUD'un altında, ortası boş).
 func _build_mirror_frame() -> void:
 	_frame = CanvasLayer.new()
 	_frame.name = "MirrorFrame"
 	_frame.layer = 4
 	_frame.visible = false
 	add_child(_frame)
-	var holder := Control.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.add_child(holder)
-	## [çapalar (sol, üst, sağ, alt), kenar payları, dolgu başlangıcı, dolgu bitişi]
-	for e in [
-		[Vector4(0, 0, 0, 1), Vector4(0, 0, EDGE_SIDE, 0), Vector2(0, 0), Vector2(1, 0)],
-		[Vector4(1, 0, 1, 1), Vector4(-EDGE_SIDE, 0, 0, 0), Vector2(1, 0), Vector2(0, 0)],
-		[Vector4(0, 0, 1, 0), Vector4(0, 0, 0, EDGE_TOP), Vector2(0, 0), Vector2(0, 1)],
-		[Vector4(0, 1, 1, 1), Vector4(0, -EDGE_TOP, 0, 0), Vector2(0, 1), Vector2(0, 0)],
-	]:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.06, 0.09, 1.0])
-		var clear := frame_color
-		clear.a = 0.0
-		var soft := frame_color
-		soft.a *= 0.62
-		g.colors = PackedColorArray([frame_color, frame_color, soft, clear])
-		var tex := GradientTexture2D.new()
-		tex.gradient = g
-		tex.width = 64
-		tex.height = 64
-		tex.fill_from = e[2]
-		tex.fill_to = e[3]
-		var r := TextureRect.new()
-		r.texture = tex
-		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		r.stretch_mode = TextureRect.STRETCH_SCALE
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(r)
-		for side in 4:
-			r.set_anchor(side, e[0][side], true)
-			r.set_offset(side, e[1][side])
-	var tw := holder.create_tween().set_loops()
-	tw.tween_property(holder, "modulate:a", 0.7, 2.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(holder, "modulate:a", 1.0, 2.2).set_trans(Tween.TRANS_SINE)
+	if _corner == null:
+		_corner = ImageTexture.create_from_image(_corner_image())
+	for right in 2:
+		for bottom in 2:
+			var r := TextureRect.new()
+			r.name = "Corner%d%d" % [right, bottom]
+			r.texture = _corner
+			r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			r.flip_h = right == 1
+			r.flip_v = bottom == 1
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_frame.add_child(r)
+			r.anchor_left = right
+			r.anchor_right = right
+			r.anchor_top = bottom
+			r.anchor_bottom = bottom
+			r.offset_left = -CORNER.x * right
+			r.offset_right = CORNER.x * (1 - right)
+			r.offset_top = -CORNER.y * bottom
+			r.offset_bottom = CORNER.y * (1 - bottom)
+
+
+## Sol üst köşe: her üçgen bir cam parçası; koyu kenar, düz yüz, tek eğik parlama.
+static func _corner_image() -> Image:
+	var img := Image.create(CORNER.x, CORNER.y, false, Image.FORMAT_RGBA8)
+	for i in CORNER_SHARDS.size():
+		var t: Array = CORNER_SHARDS[i]
+		var a: Vector2 = t[0]
+		var b: Vector2 = t[1]
+		var c: Vector2 = t[2]
+		var turn := signf((b - a).cross(c - a))
+		for y in CORNER.y:
+			for x in CORNER.x:
+				var p := Vector2(x + 0.5, y + 0.5)
+				var inner := INF
+				for e in [[a, b], [b, c], [c, a]]:
+					var d: Vector2 = (e[1] - e[0]).normalized()
+					inner = minf(inner, d.cross(p - e[0]) * turn)
+				if inner < 0.0:
+					continue
+				var col: Color = GLASS_TONES[i % 2 + 1]
+				if inner < 1.3 and x > 0 and y > 0:
+					col = GLASS_TONES[0]
+				elif posmod(x + y + i * 7, 23) < 3:
+					col = GLASS_TONES[3]
+				img.set_pixel(x, y, col)
+	return img
 
 
 func _exit_tree() -> void:

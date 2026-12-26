@@ -35,9 +35,8 @@ evidence_title = "1927 Saati"
 evidence_body = "1927'de duvar saati 03:14'te durmuş, akrebi üçte. İçeri girdiğimde cep saatimin akrebi altıda kalmış."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1927"]
-texture_filter = 0
-position = Vector2(0, -54)
-scale = Vector2(0.8, 0.8)
+texture_filter = 1
+position = Vector2(0, -65)
 texture = ExtResource("clock_1927")
 
 [node name="Clock1995" type="Area2D" parent="Interactive"]
@@ -51,9 +50,8 @@ evidence_title = "1995 Saati"
 evidence_body = "1995 saatinin akrebi dokuzda. Saati dışarıdan getirmişler."
 
 [node name="RelicArt" type="Sprite2D" parent="Interactive/Clock1995"]
-texture_filter = 0
-position = Vector2(0, -54)
-scale = Vector2(0.8, 0.8)
+texture_filter = 1
+position = Vector2(0, -62)
 texture = ExtResource("clock_1995")
 
 [node name="ClockPhoto" type="Area2D" parent="Interactive"]

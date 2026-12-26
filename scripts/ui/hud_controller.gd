@@ -119,6 +119,7 @@ var _hint_chip_tween: Tween
 const OCCLUDED_ALPHA := 0.45
 const FADE_SPEED := 8.0
 var _hint_tick: float = 0.0
+var _hint_keeper: Node
 ## Masaüstünde sanal joystick/düğmeler gizli; ilk gerçek dokunuşta açılır.
 var _touch_seen: bool = false
 var _continue_tween: Tween
@@ -147,6 +148,8 @@ func _ready() -> void:
 	safe_area.resized.connect(apply_button_scale)
 	DeathManager.death_loop_helper.connect(_on_death_loop_helper)
 	DeathManager.rebirth_completed.connect(_flush_toasts)
+	DeathManager.rebirth_completed.connect(_refresh_objective_now)
+	CorpseManager.corpses_changed.connect(_on_corpses_changed_objective)
 	CorpseManager.corpse_lost_to_limit.connect(_on_corpse_lost_to_limit)
 	GameState.room_changed.connect(_check_puzzle_reset_notice)
 	SaveManager.game_loaded.connect(_check_puzzle_reset_notice)
@@ -182,6 +185,8 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_apply_safe_area)
 	UiGate.gate_changed.connect(_on_gate_changed)
 	_setup_guidance()
+	_bind_hint_keeper()
+	RoomManager.room_changed.connect(_bind_hint_keeper.unbind(2))
 	_setup_portrait()
 	_setup_room_header()
 	safe_area.resized.connect(_fit_room_header)
@@ -715,7 +720,7 @@ func _update_control_visibility() -> void:
 	btn_dash.modulate = Color("#e3bdff") if shadow else Color.WHITE
 	var dash_caption := btn_dash.get_node_or_null("DashCaption") as Label
 	if dash_caption:
-		dash_caption.text = "Gölge Atılması" if shadow else "Atıl"
+		dash_caption.text = "Gölge Atıl" if shadow else "Atıl"
 	btn_skill.visible = false
 	btn_jump.visible = touch and not blocked
 	btn_interact.visible = touch and not blocked
@@ -739,7 +744,12 @@ func get_touch_button_screen_rects() -> Array[Rect2]:
 	ctrls.append_array(_arrows)
 	for c in ctrls:
 		if c != null and c.is_visible_in_tree():
-			out.append(c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size))
+			var r: Rect2 = c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size)
+			if c == btn_dash:
+				var cap := btn_dash.get_node_or_null("DashCaption") as Control
+				if cap != null and cap.is_visible_in_tree():
+					r = r.merge(cap.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, cap.size))
+			out.append(r)
 	return out
 
 
@@ -886,12 +896,13 @@ func _setup_mobile_action_decorators() -> void:
 		cap.name = "DashCaption"
 		cap.text = "Atıl"
 		cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		cap.offset_top = 1.0
-		cap.offset_bottom = 15.0
+		cap.offset_bottom = 14.0
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiTheme.apply_outlined(cap, 10, true, Palette.IVORY)
+		UiTheme.apply_outlined(cap, 9, true, Palette.IVORY)
 		btn_dash.add_child(cap)
 
 
@@ -985,6 +996,8 @@ func _world_tap_target(screen_pos: Vector2) -> Node2D:
 		if not _is_in_active_room(n):
 			continue
 		if n.has_method("can_interact") and not bool(n.call("can_interact")):
+			continue
+		if player.has_method("is_interaction_suppressed") and player.is_interaction_suppressed(n):
 			continue
 		var r := _tap_rect(n)
 		var d := _rect_distance(r, world)
@@ -1639,14 +1652,33 @@ func _on_puzzle_live_changed(_puzzle_id: StringName, _live: bool) -> void:
 	_refresh_objective_now()
 
 
+func _on_corpses_changed_objective(_count: int) -> void:
+	_refresh_objective_now()
+
+
+const MULTI_WEIGHT_ROOMS := [&"decay_weight"]
 var _live_hint_timer: SceneTreeTimer = null
+
+
+func _needs_another_weight(puzzle_id: StringName) -> bool:
+	var room_id := RoomManager.get_active_room_id()
+	if room_id not in MULTI_WEIGHT_ROOMS:
+		return false
+	var list: Array = PuzzleManager.ROOM_PUZZLES.get(String(room_id), [])
+	if list.size() < 2:
+		return false
+	for candidate in list:
+		var other := StringName(String(candidate))
+		if other != puzzle_id and not PuzzleManager.is_solved(other) and not PuzzleManager.is_live(other):
+			return true
+	return false
 
 
 func _on_live_feedback(_puzzle_id: StringName, live: bool) -> void:
 	## Odadan çıkarken basılı plaka kapanış sinyali yollar; ağaç dışında zamanlayıcı yok.
 	if not live or hint_label == null or not is_inside_tree():
 		return
-	hint_label.text = "Bir şey açıldı."
+	hint_label.text = "Bir ağırlık daha gerekiyor." if _needs_another_weight(_puzzle_id) else "Bir şey açıldı."
 	hint_label.visible = true
 	var t := get_tree().create_timer(2.5)
 	_live_hint_timer = t
@@ -1827,6 +1859,32 @@ func _process(delta: float) -> void:
 		_objective.text = obj_text
 		_note_objective_text(obj_text)
 		_layout_objective_and_hint()
+	_refresh_interaction_hints()
+
+
+func _bind_hint_keeper() -> void:
+	var keeper := get_tree().get_first_node_in_group("keeper")
+	if keeper == _hint_keeper:
+		return
+	if is_instance_valid(_hint_keeper):
+		_hint_keeper.mode_changed.disconnect(_on_hint_keeper_mode_changed)
+	_hint_keeper = keeper
+	if keeper != null:
+		keeper.mode_changed.connect(_on_hint_keeper_mode_changed)
+
+
+func _on_hint_keeper_mode_changed(mode: int) -> void:
+	if mode not in [_hint_keeper.Mode.COMBAT, _hint_keeper.Mode.INTERVENE]:
+		return
+	## 150 ms yenileme aralığını beklemeden zorunlu hedefleri yeniden seç.
+	if UiGate.current_layer() == UiGate.Layer.NONE:
+		_refresh_interaction_hints()
+	else:
+		_hide_chooser()
+		_set_hint_chip(null)
+
+
+func _refresh_interaction_hints() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	_context_hint.text = ""
 	var touch_hint: bool = _touch_seen or MobileInputManager.is_touch_ui()
@@ -2018,6 +2076,8 @@ func _set_hint_chip(t: Node2D) -> void:
 		_hint_chip_text = ""
 		return
 	var txt := _target_label(t)
+	if t.is_in_group("blood_thorn") and _has_world_label(t):
+		txt = "Dikene dokun"
 	if txt != _hint_chip_text or not _hint_chip.visible:
 		_hint_chip_label.text = txt
 		_hint_chip_text = txt
@@ -2098,7 +2158,7 @@ func _friendly_target(node_name: String) -> String:
 	if "stone" in n:
 		return "Ağırlığı it"
 	if "reset" in n:
-		return "Taşı Sıfırla"
+		return "Taşı yerine çek"
 	if "lever" in n:
 		return "Kolu çek"
 	if "plate" in n:

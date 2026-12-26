@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://torimon_core"]
+[gd_scene load_steps=14 format=3 uid="uid://torimon_core"]
 
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/far.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/core/mid.png" id="2"]
@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://scripts/world/core_crystal.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/room_atmosphere.gd" id="5"]
 [ext_resource type="Texture2D" path="res://assets/layers/altar.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/layers/light_beam.png" id="8"]
 [ext_resource type="Texture2D" path="res://assets/layers/embers.png" id="9"]
 [ext_resource type="Script" path="res://scripts/world/room_transition.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/world/core_defense.gd" id="12"]
@@ -91,14 +90,6 @@ position = Vector2(480, 257)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("6")
 centered = true
-
-[node name="LightBeam" type="Sprite2D" parent="Decor"]
-z_index = 1
-texture_filter = 0
-position = Vector2(480, 160)
-texture = ExtResource("8")
-centered = true
-modulate = Color(1, 0.7, 0.75, 0.45)
 
 [node name="Embers" type="Sprite2D" parent="Decor"]
 z_index = 1

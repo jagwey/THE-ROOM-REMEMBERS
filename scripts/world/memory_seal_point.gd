@@ -43,7 +43,7 @@ func _ready() -> void:
 func get_interact_label() -> String:
 	if CurseManager == null or CurseManager.curse <= 0.0:
 		return "Arınma Mührü"
-	return "Laneti Mühürle (%d%%)" % int(round(CurseManager.curse))
+	return "Laneti Mühürle (%%%d)" % int(round(CurseManager.curse))
 
 
 func get_glow_kind() -> StringName:
@@ -103,6 +103,6 @@ func on_interact(_by: Node = null) -> void:
 	_glow = 1.0
 	AudioManager.play_sfx(&"seal_open")
 	if had_curse:
-		SealBanner.show_banner("LANET MÜHÜRLENDİ", "Lanet etkisi temizlendi (%d%%) ve mühre kazındı." % int(round(absorbed)))
+		SealBanner.show_banner("LANET MÜHÜRLENDİ", "Lanet etkisi temizlendi (%%%d) ve mühre kazındı." % int(round(absorbed)))
 	else:
-		SealBanner.show_banner("HAFIZA MÜHÜRLENDİ", "Hafızam mühürlendi.")
+		SealBanner.show_banner("HAFIZA MÜHÜRLENDİ", "Bu anı artık benden alınamaz.")

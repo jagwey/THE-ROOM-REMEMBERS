@@ -23,6 +23,7 @@ func _style_decor_labels() -> void:
 	for c in decor.get_children():
 		if c is Label:
 			UiTheme.apply_outlined(c as Label, UiTheme.HINT, false)
+			UiTheme.track_world(c as Label, UiTheme.HINT)
 
 
 func _register_room() -> void:

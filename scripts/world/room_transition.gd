@@ -41,9 +41,10 @@ const GothicDoorArt := preload("res://scripts/world/gothic_door_art.gd")
 const WALK_TIME := 0.22
 const FADE_OUT := 0.26
 const FADE_IN := 0.3
+const LABEL_H := 36.0
 const LABEL_MARGIN := 16.0
 const HUD_CORNER := Vector2(160, 76)
-const TOUCH_AVOID_PAD := 6.0 ## etiket ile dokunmatik düğme arası (ekran px)
+const TOUCH_AVOID_PAD := 8.0 ## etiket ile dokunmatik düğme arası (ekran px)
 var _label_base_y: float = 0.0
 const _REGION_CARD := preload("res://scripts/ui/region_title_card.gd")
 
@@ -88,9 +89,10 @@ func _ready() -> void:
 	scrim.set_corner_radius_all(3)
 	scrim.set_expand_margin_all(2.0)
 	_label.add_theme_stylebox_override("normal", scrim)
-	_label.size.y = 36
+	_label.size.y = LABEL_H
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 14)
+	UiTheme.track(_label, UiTheme.HINT)
+	UiTheme.font_scale_changed.connect(_fit_door_label)
 	_label.add_theme_color_override("font_outline_color", Palette.VOID)
 	_label.add_theme_constant_override("outline_size", 3)
 	_label.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -180,7 +182,7 @@ func _clamp_door_label() -> void:
 		var b := RoomManager.get_room_bounds(StringName(room.room_id))
 		if b.size.x > 0.0:
 			bounds = b
-	_label.position.y = _label_base_y ## dokunmatik kaçınma kalıcı kaymasın: her karede tabandan hesapla
+	_label.position.y = _label_base_y - maxf(0.0, _label.size.y - LABEL_H) ## büyük yazı yukarı büyür; dokunmatik kaçınma kalıcı kaymasın: her karede tabandan hesapla
 	var w := _label.size.x
 	# Önce kapı ortasına geri al, sonra sınırlara sıkıştır (kamera kayarken yeniden hesaplanır).
 	var gx := global_position.x - w * 0.5
@@ -237,17 +239,29 @@ func _avoid_touch_buttons(view: Rect2) -> void:
 				return
 			break ## yukarı kadraj dışına çıktı: yana kay
 		_label.global_position.y -=(lr.end.y - top + TOUCH_AVOID_PAD) / sc.y
-	# Hâlâ çakışıyor (yukarı sığmadı): başlangıca dön, yana kay.
+	# Hâlâ çakışıyor (yukarı sığmadı): başlangıca dön, yana kay (sol yarı → sağa, sağ yarı → sola).
 	_label.global_position = Vector2(start_x, start_y)
+	var vp := get_viewport().get_visible_rect()
+	var lr0: Rect2 = _label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _label.size)
+	var push_right := lr0.get_center().x < vp.get_center().x
 	for _i in 4:
 		var lr2: Rect2 = _label.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _label.size)
-		var left := INF
-		for r in rects:
-			if lr2.intersects(r as Rect2):
-				left = minf(left, (r as Rect2).position.x)
-		if left == INF:
-			return
-		_label.global_position.x -= (lr2.end.x - left + TOUCH_AVOID_PAD) / sc.x
+		if push_right:
+			var right := -INF
+			for r in rects:
+				if lr2.intersects(r as Rect2):
+					right = maxf(right, (r as Rect2).end.x)
+			if right == -INF:
+				return
+			_label.global_position.x += (right - lr2.position.x + TOUCH_AVOID_PAD) / sc.x
+		else:
+			var left := INF
+			for r in rects:
+				if lr2.intersects(r as Rect2):
+					left = minf(left, (r as Rect2).position.x)
+			if left == INF:
+				return
+			_label.global_position.x -= (lr2.end.x - left + TOUCH_AVOID_PAD) / sc.x
 
 
 ## Aktif Camera2D'nin dünya koordinatındaki görüş dikdörtgeni; kamera yoksa boş Rect2.
@@ -352,7 +366,12 @@ func _refresh_door_state() -> void:
 	var caption := "%s\n%s" % [get_display_name(), hint]
 	if _label.text != caption:
 		_label.text = caption
-		_label.size.x = _label.get_minimum_size().x + 12.0
+		_fit_door_label()
+
+
+## Tabela kutusu yazıyı tam sarar; yazı boyutu ayarı değişince de yeniden ölçülür.
+func _fit_door_label() -> void:
+	_label.size = Vector2(_label.get_minimum_size().x + 12.0, LABEL_H)
 
 
 ## Sahnelerde elle konmuş eski küçük kapı görsellerini gizle (çift kapı görünmesin).

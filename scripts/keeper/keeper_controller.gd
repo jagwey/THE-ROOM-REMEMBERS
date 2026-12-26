@@ -653,7 +653,8 @@ func _mark_mourn_flower(corpse_id: String) -> void:
 		GameState.world_memory_state["flowers_left"] = int(GameState.world_memory_state["flowers_left"]) + 1
 
 
-const MOURN_SIDE_OFFSETS: Array[float] = [34.0, -34.0, 58.0, -58.0, 84.0, -84.0, 116.0, -116.0, 150.0, -150.0]
+## Önce ruhu ve bedeni örtmeyen uzaklıklar; dar odada yakın yerler yedek kalır.
+const MOURN_SIDE_OFFSETS: Array[float] = [92.0, -92.0, 108.0, -108.0, 76.0, -76.0, 128.0, -128.0, 150.0, -150.0, 58.0, -58.0, 34.0, -34.0]
 
 
 ## Bedenin yanında, duvarın bu tarafında ve gerçek zemini olan en yakın yer (çukur ve ceset köprüsü sayılmaz).
@@ -707,6 +708,8 @@ func mourn_corpse(death_pos: Vector2, corpse_id: String) -> void:
 	z_index = 0
 	if death_pos != Vector2.ZERO:
 		global_position = _mourn_spot(death_pos)
+		## Yanına çöktüğü bedene dönük başlar; yoksa eski yönüyle sırtını dönebiliyor.
+		sprite.flip_h = global_position.x > death_pos.x
 	var first := DeathManager.cinematic
 	var fast := DeathManager._fast_mode()
 	sprite.speed_scale = 1.0

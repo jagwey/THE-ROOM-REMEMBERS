@@ -7,7 +7,9 @@ extends Area2D
 @export var refusal_line: String = ""
 @export var hint_line: String = "Çizgiyi yürüyerek geçemem; Gölge Atılması ile içinden atılmalıyım."
 
-const VEIL := preload("res://assets/props/curse_barrier.png")
+## Demir çerçeveli kumaş perde: 47×134; kumaş 120, korniş 14 piksel. Açılınca iki yana bağlanır.
+const VEIL := preload("res://assets/props/curse_curtain.png")
+const VEIL_OPEN := preload("res://assets/props/curse_curtain_open.png")
 
 var _t: float = 0.0
 var _warned: bool = false
@@ -31,7 +33,6 @@ func _ready() -> void:
 	add_child(cs)
 	z_index = 3
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	body_entered.connect(_on_enter)
 	body_exited.connect(_on_exit)
 
@@ -67,9 +68,9 @@ func _hold_back(b: CharacterBody2D) -> void:
 
 
 func _draw() -> void:
-	var alpha := 0.12 if is_open() else 0.89 + 0.11 * sin(_t * 3.9)
-	var rect := Rect2(-8, -roundf(height), 16, roundf(height))
-	draw_texture_rect(VEIL, rect, true, Color(Color.WHITE, alpha))
+	var tex: Texture2D = VEIL_OPEN if is_open() else VEIL
+	var k := 1.0 if is_open() else 0.92 + 0.08 * sin(_t * 3.9)
+	draw_texture(tex, Vector2(-23, -tex.get_height()), Color(k, k, k))
 
 
 func _on_exit(b: Node) -> void:

@@ -30,6 +30,14 @@ const FRONT_HALF_ROWS := {
 	"mirrors": Vector2i(294, 265),
 	"core": Vector2i(274, 255),
 }
+## Sol yarıdaki nesnenin (ayna kümesi, sunak) giriş kapısının kemerinden çıkması için yatay kaydırma.
+const FRONT_LEFT_SHIFT := {"core": 90.0}
+## Sol yarıdaki ayna kümesi havada duruyor; kapının, sunağın, taşın ya da Shilda'nın üstüne geliyordu.
+const FRONT_LEFT_HIDDEN := ["mirrors"]
+## 960 piksellik Çekirdek odalarında 640'lık tekrar, ikinci sunağı Shilda'nın ve çıkışın arkasına koyuyordu.
+const FRONT_REPEAT := {"core": 1280.0}
+## Zemini çoğunlukla boşluk olan odalar: ön düzlemdeki moloz ve cam çukurun üstünde havada kalır.
+const FRONTLESS_ROOMS := [&"mirrors_labyrinth"]
 ## Uyanış yatağı/kapsülü resmi yalnız ODA 01'e (awakening) aittir;
 ## diğer Uyanış odaları soğuk taş tonlu gotik kemer duvarını kullanır.
 const AWAKENING_CORRIDOR_ROOMS := [&"awakening_vigil", &"awakening_bellroom"]
@@ -129,7 +137,12 @@ func _align_backdrop() -> void:
 	_curate_middle_plane(mid)
 	_place_plane(front, -4, FRONT_BASE - float(FRONT_BOTTOM_ROW.get(region, FRONT_BASE)))
 	if FRONT_HALF_ROWS.has(region):
-		_split_front(front, FRONT_HALF_ROWS[region])
+		_split_front(front, FRONT_HALF_ROWS[region], float(FRONT_LEFT_SHIFT.get(region, 0.0)))
+		front.repeat_size.x = float(FRONT_REPEAT.get(region, front.repeat_size.x))
+		if FRONT_LEFT_HIDDEN.has(region):
+			(front.get_child(0) as Sprite2D).hide()
+	if front and FRONTLESS_ROOMS.has(room_id):
+		front.hide()
 	var back := Node2D.new()
 	back.set_script(BackdropScript)
 	back.name = "BackdropFill"
@@ -139,7 +152,7 @@ func _align_backdrop() -> void:
 	call_deferred("_refresh_backdrop_width", back)
 
 
-func _split_front(plane: Parallax2D, rows: Vector2i) -> void:
+func _split_front(plane: Parallax2D, rows: Vector2i, left_shift: float = 0.0) -> void:
 	# Aynı dokuyu ve yatay parallax tekrarını paylaş, yalnız tabanları bağımsız hizala.
 	var left := plane.get_child(0) as Sprite2D
 	var half := left.texture.get_size() * Vector2(0.5, 1.0)
@@ -150,6 +163,7 @@ func _split_front(plane: Parallax2D, rows: Vector2i) -> void:
 	right.name = "FrontRight"
 	right.region_rect = Rect2(Vector2(half.x, 0), half)
 	right.position = Vector2(left.position.x + half.x, FRONT_BASE - rows.y)
+	left.position.x += left_shift
 	plane.add_child(right)
 	plane.move_child(right, left.get_index() + 1) # MirrorLayer gibi ek katmanlar önde kalsın.
 
@@ -192,8 +206,8 @@ func _curate_middle_plane(plane: Parallax2D) -> void:
 				else:
 					sprite.modulate = Color(0.46, 0.44, 0.72, 0.22)
 			"res://assets/backgrounds/mirrors/mid.png":
-				# Havada asılı cam kırıkları sağ yarıda (x=493..587, y=113..235).
-				sprite.modulate.a = 0.72
+				# Ön düzlemdeki kümenin aynısı; farklı hızda kayıp Shilda'nın ve ilk kümenin üstüne biniyordu.
+				sprite.hide()
 			"res://assets/backgrounds/core/mid.png":
 				# Dağınık çiçek parçaları duvarda yüzmesin. Zambaklar ön düzlemde kalır.
 				sprite.hide()

@@ -153,7 +153,7 @@ Anlatıcı. İçeride **alev yok**: önce ışık gelir. X adı söylenmez, "bir
 
 | Resim | Kim, açı, kadraj, duygu | Yazı | Kamera · efekt |
 |---|---|---|---|
-| `cs05_memory_book_s1` **hazır** (videodan; istenirse aynı kompozisyonla 1920×1080 temiz çizim) | Mumlu gotik kütüphane. Noroi solda, kürsüde açık kızıl ciltli kitap, sağa savrulan resimli sayfalar. | "Kızıl cildin üstünde kendi adın yazıyor." / "Sayfalar eski ölümlerinle dolu." | soldan kitaba yavaş kayma · **uçan sayfalar**, kitaptan yükselen kızıl parıltı, kor, mum ışığı |
+| `cs05_memory_book_s1` **hazır** (videodan; istenirse aynı kompozisyonla 1920×1080 temiz çizim) | Mumlu gotik kütüphane. Noroi solda, kürsüde açık kızıl ciltli kitap, sağa savrulan resimli sayfalar. | "Kızıl ciltli kitap kendi adınla açılıyor." / "Sayfalar eski ölümlerinle dolu." | soldan kitaba yavaş kayma · **uçan sayfalar**, kitaptan yükselen kızıl parıltı, kor, mum ışığı |
 | `cs05_memory_book_s2` **yeni** | Aynı an, Noroi'nin omzunun üstünden kitabın içine. İki açık sayfada kurşun kalem çizimler: yerde yatan aynı genç, farklı odalarda, her birinin yanında aynı çiçek. Noroi'nin parmakları sayfanın kenarında. Kızıl ışık sayfalardan yukarı vuruyor. Sayfalarda okunur yazı yok. *Yer tutucu: s1'in kitap ve sayfalara yakın kadrajı.* | "Her düşüşte unuttuğun ne varsa burada." / "Unutulanların Kitabı hepsini senin için saklamış." | sayfalara yaklaşma · uçan sayfalar, güçlü parıltı, kor |
 
 ## 6. cs01_awakening_rift · resimler hazır, değişmez

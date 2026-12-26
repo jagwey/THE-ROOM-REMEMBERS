@@ -291,7 +291,7 @@ func test_rift_code() -> void:
 const THORN_ROOMS := [&"awakening", &"awakening_balcony", &"awakening_passage", &"decay_weight", &"decay_greenhouse",
 	&"decay_shilda_wall", &"experiment_cells", &"experiment_quarantine", &"mirrors_labyrinth", &"core_threshold"]
 const DEATH_WARNING := "Bir kez daha dokunursam ölürüm, bedenim burada kalır."
-const THORN_ORNAMENT := "Dikenleri nabız gibi atıyor."
+const THORN_ORNAMENT := "Uçları nabız gibi atıyor."
 
 
 func _thorns(room: Node) -> Array[Node]:

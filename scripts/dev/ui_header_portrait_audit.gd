@@ -119,7 +119,7 @@ func _run() -> void:
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	var intro := main_src.substr(main_src.find("func _play_intro"), 1800)
 	var rx := RegEx.new()
-	rx.compile('say\\("([^"]*)", "(Gözlerin|Duvardaki çizikler|Yine bu yatak)')
+	rx.compile('say\\("([^"]*)", "(Gözlerin|Duvardaki çizikler|Yine bu oda)')
 	var intro_hits := rx.search_all(intro)
 	var intro_ok := intro_hits.size() == 3
 	for m in intro_hits:
